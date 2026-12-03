@@ -15,6 +15,9 @@ const emptyText: Record<string, string> = {
   want: 'Shows and movies you’ve added but haven’t started show up here.',
   finished: 'Movies you’ve seen and shows you’ve watched to the very end show up here.',
   dropped: 'Shows you gave up on show up here. Drop a show from its page.',
+  'smart-rated': 'Rate shows and movies ★4 or higher and they’ll collect here.',
+  'smart-friends': 'When friends rate something ★4 or higher, it shows up here.',
+  'smart-services': 'Add your streaming services (Profile → Streaming Services), then titles you want to watch that are on them show up here.',
 };
 
 export function ListDetail({ id }: { id: string }) {
@@ -91,6 +94,7 @@ export function ListDetail({ id }: { id: string }) {
           {countText}
           {custom ? '' : ' · updates automatically'}
         </p>
+        {list.blurb && <p className="list-detail__blurb">{list.blurb}</p>}
       </div>
 
       {mixed && (

@@ -27,7 +27,7 @@ interface SharedListsApi {
   ready: boolean;
   lists: SharedList[];
   get: (id: string) => SharedList | undefined;
-  create: (name: string, memberIds: string[], firstTitleId?: string) => Promise<{ id?: string; error?: string }>;
+  create: (name: string, memberIds: string[], titleIds?: string | string[]) => Promise<{ id?: string; error?: string }>;
   rename: (id: string, name: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
   leave: (id: string) => Promise<string | null>;
@@ -109,12 +109,13 @@ export function SharedListsProvider({ children }: { children: ReactNode }) {
       ready,
       lists,
       get: (id) => lists.find((l) => l.id === id),
-      create: async (name, memberIds, firstTitleId) => {
+      create: async (name, memberIds, titleIds) => {
         const { data, error } = await supabase.from('shared_lists').insert({ name: name.trim().slice(0, 60) || 'Untitled list' }).select('id').single();
         if (error || !data) return { error: oops };
         const id = (data as { id: string }).id;
         if (memberIds.length) await supabase.from('shared_list_members').insert(memberIds.map((u) => ({ list_id: id, user_id: u })));
-        if (firstTitleId) await supabase.from('shared_list_items').insert({ list_id: id, title_id: firstTitleId });
+        const titles = titleIds === undefined ? [] : Array.isArray(titleIds) ? titleIds : [titleIds];
+        if (titles.length) await supabase.from('shared_list_items').insert(titles.map((t) => ({ list_id: id, title_id: t })));
         await refresh();
         return { id };
       },

@@ -9,10 +9,25 @@ import { shareInvite } from '../Friends/Friends';
 import { PickFriends } from './PickFriends';
 
 /** Make a list with friends: name it, pick who's in. Optionally start it with a title. */
-export function NewSharedListSheet({ onClose, firstTitleId, stay = false }: { onClose: () => void; firstTitleId?: string; stay?: boolean }) {
+export function NewSharedListSheet({
+  onClose,
+  firstTitleId,
+  titleIds,
+  initialName = '',
+  onCreated,
+  stay = false,
+}: {
+  onClose: () => void;
+  firstTitleId?: string;
+  /** Start it with these titles (sharing one of your lists). */
+  titleIds?: string[];
+  initialName?: string;
+  onCreated?: (id: string) => void;
+  stay?: boolean;
+}) {
   const fr = useFriends();
   const shared = useSharedLists();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -20,10 +35,11 @@ export function NewSharedListSheet({ onClose, firstTitleId, stay = false }: { on
     e.preventDefault();
     if (!name.trim() || busy) return;
     setBusy(true);
-    const res = await shared.create(name, picked, firstTitleId);
+    const res = await shared.create(name, picked, titleIds ?? firstTitleId);
     setBusy(false);
     if (res.error) return showToast(res.error);
     showToast(`Made ${name.trim()}${picked.length ? ` with ${picked.length} friend${picked.length === 1 ? '' : 's'}` : ''}`);
+    if (res.id) onCreated?.(res.id);
     onClose();
     if (!stay && res.id) navigate({ name: 'shared', id: res.id });
   };
