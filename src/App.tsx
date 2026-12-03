@@ -16,6 +16,9 @@ import { AccountProvider } from './state/account';
 import { FriendsProvider, useFriends } from './state/friends';
 import { SharedListsProvider } from './state/sharedLists';
 import { ChatProvider, useChat } from './state/chat';
+import { PicksProvider } from './state/picks';
+import { NewPick } from './screens/Pick/NewPick';
+import { PickPage } from './screens/Pick/PickPage';
 import { ChatPage } from './screens/Chat/ChatPage';
 import { SharedListPage } from './screens/Shared/SharedListPage';
 import { FriendPage } from './screens/Friends/FriendPage';
@@ -49,6 +52,7 @@ export function App() {
       <FriendsProvider>
       <SharedListsProvider>
       <ChatProvider>
+      <PicksProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -68,10 +72,13 @@ export function App() {
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
+          {route.name === 'pickNew' && <NewPick />}
+          {route.name === 'pick' && <PickPage key={route.id} id={route.id} />}
           <BadgeWatcher />
           <Toaster />
-          {route.name !== 'chat' && <FriendsTabBar active={activeTab} />}
+          {route.name !== 'chat' && route.name !== 'pick' && <FriendsTabBar active={activeTab} />}
         </div>
+      </PicksProvider>
       </ChatProvider>
       </SharedListsProvider>
       </FriendsProvider>

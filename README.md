@@ -32,7 +32,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Friends: invite links, search, requests, friend profiles, activity feed, friends’ ratings | ✅ Working (needs supabase/02_friends.sql) |
 | Shared lists: make with friends, everyone adds/removes, "added by", members, rename/leave/delete | ✅ Working (needs supabase/03_shared_lists.sql) |
 | Chat: one-on-one and groups, live, unread badges, spoiler tags that blur for friends not caught up | ✅ Working (needs supabase/04_chat.sql) |
-| Flick Pick | Next |
+| Flick Pick: mood / rewatch / time questions, deck from your lists + popular picks, swipe Flick it / Ice it / Nope, live matches, results | ✅ Working (needs supabase/06_flick_pick.sql) |
 | Chat, Flick Pick | Phase 2 |
 
 Shows are real (a starter library with sample progress). Friends and their activity are placeholders until accounts exist.

@@ -367,3 +367,14 @@ export function genresFor(kind: Kind): Promise<Genre[]> {
   }
   return job;
 }
+
+/** Popular titles for Flick Pick: any of these genres (by id), optionally short ones only. */
+export const discoverFor = (kind: Kind, opts: { genreIds?: number[]; maxRuntime?: number; page?: number } = {}) =>
+  list(`/discover/${kind}`, kind, {
+    sort_by: 'popularity.desc',
+    'vote_count.gte': kind === 'movie' ? '300' : '150',
+    include_adult: 'false',
+    page: String(opts.page ?? 1),
+    ...(opts.genreIds?.length ? { with_genres: opts.genreIds.join('|') } : {}),
+    ...(opts.maxRuntime ? { 'with_runtime.lte': String(opts.maxRuntime) } : {}),
+  });

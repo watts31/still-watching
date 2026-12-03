@@ -12,6 +12,7 @@ import { upcomingFor } from '../../lib/upcoming';
 import { UpcomingRow } from '../Upcoming/Upcoming';
 import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
+import { PickOnHome } from '../Pick/PickOnHome';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
@@ -110,6 +111,8 @@ export function Home() {
             </div>
           </section>
         )}
+
+        <PickOnHome />
 
         {upcoming.length > 0 && (
           <section className="section" aria-labelledby="coming-up">
