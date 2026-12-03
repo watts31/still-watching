@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { TabBar, type TabId } from './components/TabBar';
 import { Toaster } from './components/Toaster';
 import { navigate, useRoute } from './lib/router';
+import { useOnline } from './lib/useOnline';
 import { Discover } from './screens/Discover/Discover';
 import { Home } from './screens/Home/Home';
 import { Profile } from './screens/Profile/Profile';
@@ -25,6 +26,7 @@ const placeholders: Record<'friends', { title: string; body: string }> = {
 
 export function App() {
   const route = useRoute();
+  const online = useOnline();
   const routeKey = route.name === 'show' || route.name === 'list' ? `${route.name}:${route.id}` : route.name;
 
   // Each new screen starts at the top.
@@ -39,6 +41,11 @@ export function App() {
     <LibraryProvider>
       <CatalogProvider>
         <div className="app">
+          {!online && (
+            <p className="offline-pill" role="status">
+              Offline · showing what’s saved
+            </p>
+          )}
           {route.name === 'home' && <Home />}
           {route.name === 'search' && <Search />}
           {route.name === 'show' && <ShowPage key={route.id} id={route.id} />}

@@ -768,3 +768,24 @@
     animation: none;
   }
 }
+
+/* No connection */
+.offline-pill {
+  position: fixed;
+  z-index: 60;
+  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 22, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: coach-in 220ms ease-out both;
+}

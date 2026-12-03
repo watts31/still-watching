@@ -27,7 +27,8 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | First-time rating tutorial (slide the arc, tap the number to lock) | ✅ Working |
-| Accounts, friends, sharing (Supabase) | After TMDB |
+| Works offline (app + posters saved on the phone) | ✅ Working |
+| Accounts, friends, sharing (Supabase) | Next |
 | Chat, Flick Pick | Phase 2 |
 
 Shows are real (a starter library with sample progress). Friends and their activity are placeholders until accounts exist.
