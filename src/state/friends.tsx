@@ -53,7 +53,8 @@ interface FriendsApi {
   accept: (id: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
   inviteLink: () => Promise<string | null>;
-  inviteInfo: (code: string) => Promise<string | null>;
+  /** Who sent an invite: their name, `null` if the code doesn't exist, or an error (lookup failed). */
+  inviteInfo: (code: string) => Promise<{ name: string | null; error?: string }>;
   acceptInvite: (code: string) => Promise<{ name?: string; error?: string }>;
   refresh: () => Promise<void>;
 }
@@ -151,7 +152,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const acceptInvite = useCallback(
     async (code: string) => {
       const { data, error } = await supabase.rpc('accept_invite', { invite_code: code });
-      if (error) return { error: /not found/i.test(error.message) ? 'That invite link isn’t valid anymore.' : 'Couldn’t accept the invite. Try again.' };
+      if (error) return { error: /not found/i.test(error.message) ? 'That invite link isn’t valid anymore.' : `Couldn’t accept the invite: ${error.message}` };
       try {
         localStorage.removeItem(PENDING_INVITE);
       } catch {
@@ -268,7 +269,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       },
       inviteInfo: async (code) => {
         const { data, error } = await supabase.rpc('invite_info', { invite_code: code });
-        return error || !data ? null : (data as string);
+        if (error) return { name: null, error: `${error.message}${'code' in error && error.code ? ` (${String(error.code)})` : ''}` };
+        return { name: (data as string | null) ?? null };
       },
       acceptInvite,
       refresh,

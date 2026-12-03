@@ -12,11 +12,16 @@ export function InvitePage({ code }: { code: string }) {
   const account = useAccount();
   const fr = useFriends();
   const [name, setName] = useState<string | null | undefined>(undefined);
+  const [lookupError, setLookupError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
-    fr.inviteInfo(code).then(setName);
+    fr.inviteInfo(code).then((r) => {
+      // If the lookup itself failed, still let them accept: accepting checks the code again.
+      setLookupError(r.error);
+      setName(r.error ? 'Your friend' : r.name);
+    });
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accept = async () => {
@@ -44,6 +49,7 @@ export function InvitePage({ code }: { code: string }) {
         ) : (
           <>
             <h2>{name} invited you</h2>
+            {lookupError && <p className="sync-error">{lookupError}</p>}
             <p>Be friends on Still Watching? to see what each other is watching and rating.</p>
             {account.session ? (
               <Button variant="primary" disabled={busy} onClick={accept}>

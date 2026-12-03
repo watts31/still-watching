@@ -111,3 +111,13 @@ begin
   return owner;
 end $$;
 grant execute on function public.accept_invite(text) to authenticated;
+
+-- Fix (Dec 3): invites still work if the sender has no profile row yet; backfill missing profiles.
+create or replace function public.invite_info(invite_code text) returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce(nullif(p.name, ''), 'A friend')
+  from public.invites i left join public.profiles p on p.id = i.user_id
+  where i.code = invite_code;
+$$;
+grant execute on function public.invite_info(text) to anon, authenticated;
+insert into public.profiles (id) select id from auth.users on conflict (id) do nothing;
