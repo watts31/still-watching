@@ -5,19 +5,33 @@ import { Sheet } from '../../components/Sheet';
 import type { Show } from '../../data/types';
 import { showToast } from '../../lib/toast';
 import { countTitles } from '../../state/catalog';
-import { useLibrary } from '../../state/library';
+import { TOP_MAX, useLibrary } from '../../state/library';
 
 interface AddToListSheetProps {
   show: Show;
   onClose: () => void;
 }
 
-/** Put a show or movie in your custom lists, make a new list, or drop / resume a show. */
+/** Put a show or movie in your Top 10 or your custom lists, make a new list, or drop / resume a show. */
 export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
   const lib = useLibrary();
-  const [naming, setNaming] = useState(lib.lists.length === 0);
+  const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const dropped = lib.isDropped(show.id);
+  const rank = lib.top.indexOf(show.id) + 1;
+  const topFull = !rank && lib.top.length >= TOP_MAX;
+
+  const toggleTop = () => {
+    if (rank) {
+      lib.setTop(lib.top.filter((id) => id !== show.id));
+      showToast('Removed from your Top 10');
+    } else if (topFull) {
+      showToast('Your Top 10 is full. Remove one on your profile first');
+    } else {
+      lib.setTop([...lib.top, show.id]);
+      showToast(`Added to your Top 10 at #${lib.top.length + 1}`);
+    }
+  };
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -30,6 +44,14 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
 
   return (
     <Sheet title="Add to list" subtitle={show.title} onClose={onClose}>
+      <button type="button" className={`pick-list pick-list--top${topFull ? ' is-full' : ''}`} role="checkbox" aria-checked={rank > 0} onClick={toggleTop}>
+        <span className="pick-list__name">Your Top 10</span>
+        <span className="t-caption">{rank ? `#${rank}` : topFull ? 'Full' : `${lib.top.length} of ${TOP_MAX}`}</span>
+        <span className={`pick-list__box${rank ? ' is-on' : ''}`} aria-hidden="true">
+          {rank > 0 && <Icon name="check" size={14} strokeWidth={3} />}
+        </span>
+      </button>
+      <div className="sheet__divider" />
       {lib.lists.length > 0 && (
         <ul className="pick-lists">
           {lib.lists.map((l) => {

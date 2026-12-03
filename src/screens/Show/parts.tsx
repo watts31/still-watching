@@ -4,10 +4,12 @@ import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Show } from '../../data/types';
-import { goBack } from '../../lib/router';
+import { goBack, navigate } from '../../lib/router';
+import { useLibrary } from '../../state/library';
 
 export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
   const line = meta.filter(Boolean);
+  const rank = useLibrary().top.indexOf(show.id) + 1;
   return (
     <section className="show__hero">
       <Artwork art={show.artwork} kind="backdrop" size="w1280" className="show__art" priority />
@@ -23,6 +25,11 @@ export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string
         </button>
       )}
       <div className="show__titles">
+        {rank > 0 && (
+          <button type="button" className="top-badge" onClick={() => navigate({ name: 'profile' })}>
+            <span className="top-badge__rank">#{rank}</span> in your Top 10
+          </button>
+        )}
         <h1 className="t-show-title">{show.title || ' '}</h1>
         <p className="show__meta">{line.length ? line.join(' · ') : ' '}</p>
       </div>

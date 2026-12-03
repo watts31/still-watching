@@ -22,7 +22,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
   const watched = lib.watchedSet(movie.id).has(MOVIE_KEY);
   const onWatchlist = lib.has(movie.id);
   const myRating = lib.ratings[movie.id];
-  const inCustomLists = lib.lists.some((l) => l.showIds.includes(movie.id));
+  const inCustomLists = lib.top.includes(movie.id) || lib.lists.some((l) => l.showIds.includes(movie.id));
   const upcoming = movie.releaseDate && movie.releaseDate > new Date().toISOString().slice(0, 10);
 
   const meta = [

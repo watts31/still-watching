@@ -592,3 +592,41 @@
 .credits-list .t-eyebrow {
   color: var(--text-muted);
 }
+
+/* Top 10 in the add-to-list sheet and on title pages */
+.pick-list--top .pick-list__name::before {
+  content: '★';
+  margin-right: 8px;
+  color: var(--accent);
+}
+.pick-list--top.is-full {
+  opacity: 0.55;
+}
+.top-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(7, 8, 11, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.top-badge__rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 11px/1 var(--font-display);
+}

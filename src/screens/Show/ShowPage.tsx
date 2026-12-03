@@ -59,7 +59,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const inLibrary = lib.has(show.id);
   const dropped = lib.isDropped(show.id);
   const myRating = lib.ratings[show.id];
-  const inCustomLists = lib.lists.some((l) => l.showIds.includes(show.id));
+  const inCustomLists = lib.top.includes(show.id) || lib.lists.some((l) => l.showIds.includes(show.id));
   const next = show.loaded ? nextEpisode(show, watched) : null;
   const upcoming = nextUpcoming(show);
   const seasons = seasonsOf(show);
