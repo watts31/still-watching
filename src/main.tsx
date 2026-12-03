@@ -12,6 +12,7 @@ import './styles/discover.css';
 import './styles/profile.css';
 import './styles/upcoming.css';
 import './styles/friends.css';
+import './styles/chat.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

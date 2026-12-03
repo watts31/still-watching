@@ -15,6 +15,8 @@ import { CatalogProvider } from './state/catalog';
 import { AccountProvider } from './state/account';
 import { FriendsProvider, useFriends } from './state/friends';
 import { SharedListsProvider } from './state/sharedLists';
+import { ChatProvider, useChat } from './state/chat';
+import { ChatPage } from './screens/Chat/ChatPage';
 import { SharedListPage } from './screens/Shared/SharedListPage';
 import { FriendPage } from './screens/Friends/FriendPage';
 import { Friends } from './screens/Friends/Friends';
@@ -38,7 +40,7 @@ export function App() {
   }, [routeKey]);
 
   const activeTab: TabId =
-    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
@@ -46,6 +48,7 @@ export function App() {
       <CatalogProvider>
       <FriendsProvider>
       <SharedListsProvider>
+      <ChatProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -64,10 +67,12 @@ export function App() {
           {route.name === 'friend' && <FriendPage key={route.id} id={route.id} />}
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
+          {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
           <BadgeWatcher />
           <Toaster />
-          <FriendsTabBar active={activeTab} />
+          {route.name !== 'chat' && <FriendsTabBar active={activeTab} />}
         </div>
+      </ChatProvider>
       </SharedListsProvider>
       </FriendsProvider>
       </CatalogProvider>
@@ -76,8 +81,9 @@ export function App() {
   );
 }
 
-/** Tab bar with a dot on Friends when someone sent you a request. */
+/** Tab bar with a dot on Friends for friend requests and unread chats. */
 function FriendsTabBar({ active }: { active: TabId }) {
   const fr = useFriends();
-  return <TabBar active={active} onSelect={(id) => navigate({ name: id })} unreadChats={fr.incoming.length > 0} />;
+  const chat = useChat();
+  return <TabBar active={active} onSelect={(id) => navigate({ name: id })} unreadChats={fr.incoming.length > 0 || chat.unreadTotal > 0} />;
 }

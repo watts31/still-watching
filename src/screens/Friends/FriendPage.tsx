@@ -10,6 +10,8 @@ import { statusOf } from '../../lib/status';
 import { showToast } from '../../lib/toast';
 import { kindOf, parseTitleId, useCatalog } from '../../state/catalog';
 import { useFriends } from '../../state/friends';
+import { useChat } from '../../state/chat';
+import { Button } from '../../components/Button';
 import type { LibraryApi, LibraryState } from '../../state/library';
 import { FeedList } from './FeedList';
 
@@ -28,6 +30,8 @@ export function FriendPage({ id }: { id: string }) {
   const person = fr.person(id);
   const lib = fr.libraryOf(id);
   const [confirm, setConfirm] = useState(false);
+  const chat = useChat();
+  const [opening, setOpening] = useState(false);
 
   // Load the titles we're about to show.
   const ids = useMemo(() => (lib ? [...new Set([...lib.top, ...lib.recent.slice(0, 20), ...Object.keys(lib.watched)])] : []), [lib]);
@@ -71,6 +75,23 @@ export function FriendPage({ id }: { id: string }) {
           <span className="t-caption">Friend</span>
         </div>
       </section>
+      <div className="friend-page__actions">
+        <Button
+          variant="primary"
+          grow
+          disabled={opening}
+          icon={<Icon name="chat" size={18} />}
+          onClick={async () => {
+            setOpening(true);
+            const res = await chat.openDirect(id);
+            setOpening(false);
+            if (res.id) navigate({ name: 'chat', id: res.id });
+            else showToast(res.error ?? 'Couldn’t open the chat');
+          }}
+        >
+          Message
+        </Button>
+      </div>
 
       {stats && (
         <section className="profile__stats" aria-label={`${person.name}’s stats`}>

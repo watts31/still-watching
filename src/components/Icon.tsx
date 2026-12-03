@@ -33,6 +33,14 @@ const paths = {
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   chevronLeft: <path d="m15 18-6-6 6-6" />,
   grip: <path d="M5 9h14M5 15h14" />,
+  send: <path d="M4 12 20 4l-6 16-3-7z" />,
+  tag: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <path d="m10 10 4 2-4 2z" fill="currentColor" />
+    </>
+  ),
+  chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
 } as const;
 
 export type IconName = keyof typeof paths;

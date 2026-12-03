@@ -8,6 +8,7 @@ import { useFriends, type Person } from '../../state/friends';
 import { useLibrary } from '../../state/library';
 import { SignInSheet } from '../Profile/SignInSheet';
 import { PersonRow } from './PersonRow';
+import { ChatList } from '../Chat/ChatList';
 
 /** Share your invite link: the phone's share menu, or copy it. */
 export async function shareInvite(getLink: () => Promise<string | null>) {
@@ -102,6 +103,8 @@ export function Friends() {
           <Icon name="chevronRight" size={18} />
         </button>
       )}
+
+      <ChatList />
 
       <section className="invite-card">
         <div>
