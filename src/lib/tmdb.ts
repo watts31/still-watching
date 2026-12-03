@@ -315,6 +315,22 @@ export const trendingAll = () => list('/trending/all/week', undefined);
 const byGenre = (kind: Kind, genreId: number) =>
   list(`/discover/${kind}`, kind, { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false' });
 
+const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10);
+
+/**
+ * New movies in US theaters: first released in the last 6 weeks, in theaters (not straight to streaming).
+ * TMDB's "now playing" also counts re-releases (an IMAX re-run of an old hit), so we don't use it.
+ */
+const inTheaters = () =>
+  list('/discover/movie', 'movie', {
+    region: REGION,
+    with_release_type: '3|2', // theatrical, limited
+    'primary_release_date.gte': isoDay(-42),
+    'primary_release_date.lte': isoDay(0),
+    sort_by: 'popularity.desc',
+    include_adult: 'false',
+  });
+
 /** The rows on Discover, per kind. */
 export const discoverRails: Record<Kind, { key: string; title: string; load: () => Promise<SearchResult[]> }[]> = {
   tv: [
@@ -324,7 +340,7 @@ export const discoverRails: Record<Kind, { key: string; title: string; load: () 
   ],
   movie: [
     { key: 'movie-trending', title: 'Trending This Week', load: () => list('/trending/movie/week', 'movie') },
-    { key: 'movie-theaters', title: 'In Theaters', load: () => list('/movie/now_playing', 'movie', { region: REGION }) },
+    { key: 'movie-theaters', title: 'In Theaters', load: inTheaters },
     { key: 'movie-top', title: 'Top Rated', load: () => list('/movie/top_rated', 'movie') },
   ],
 };
