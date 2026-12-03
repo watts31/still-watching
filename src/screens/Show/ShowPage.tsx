@@ -292,8 +292,8 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           onRate={(n) => {
             lib.rate(show.id, n);
             showToast(n ? `Rated ${show.title} ★ ${fmtStars(toStars(n))}` : 'Rating removed');
-            // A beat to see where you landed, then close.
-            if (n) setTimeout(closeSheet, 350);
+            // Let the ✓ play, then close.
+            if (n) setTimeout(closeSheet, 600);
             else closeSheet();
           }}
         />

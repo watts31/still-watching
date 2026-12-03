@@ -523,10 +523,82 @@
   font-weight: 600;
   fill: var(--text-secondary);
 }
+.arc__svg.is-locked .arc__fill,
+.arc__svg.is-locked .arc__star-fill,
+.arc__svg.is-locked .arc__thumb {
+  opacity: 0.55;
+}
+.arc__svg.is-locked {
+  cursor: default;
+}
+.arc__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.arc__lock {
+  width: 100%;
+}
+.arc__change {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
 .arc__hint {
   text-align: center;
   min-height: 16px;
-  margin-top: 2px;
+}
+.arc__num.is-hidden-briefly {
+  animation: arc-hide 520ms linear;
+}
+.arc__ok {
+  animation: arc-ok 520ms var(--ease-out) forwards;
+  transform-origin: 150px 140px;
+}
+.arc__ok circle {
+  fill: var(--accent);
+}
+.arc__ok path {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes arc-ok {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes arc-hide {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 @keyframes arc-pop {
   0% {

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtStars, ratingWord } from '../lib/rating';
+import { Icon } from './Icon';
 
 interface ArcRatingProps {
-  /** Stars, 0.5–5, or undefined if not rated yet. */
+  /** Your saved rating in stars (0.5–5), or undefined if not rated yet. */
   value?: number;
-  /** Called when you let go (or press an arrow key): the rating to save. */
+  /** Called when you lock a rating in. */
   onCommit: (stars: number) => void;
   label: string;
   /** Shown under the arc at 5 stars. */
@@ -15,14 +16,20 @@ interface ArcRatingProps {
 const CX = 150;
 const CY = 185;
 const R = 125;
+const NUM_Y = 145;
 const STAR = 'M0,-10 L2.9,-4 9.5,-3.1 4.7,1.5 5.9,8.1 0,5 -5.9,8.1 -4.7,1.5 -9.5,-3.1 -2.9,-4 Z';
 
 const pointAt = (t: number, r = R): [number, number] => {
   const a = Math.PI - t * Math.PI;
   return [CX + r * Math.cos(a), CY - r * Math.sin(a)];
 };
-
 const clamp = (v: number) => Math.min(5, Math.max(0.5, v));
+/** Only touches that start on (or near) the curve move the rating. */
+const onCurve = (x: number, y: number) => {
+  const d = Math.hypot(x - CX, y - CY);
+  return d > R - 34 && d < R + 30 && y < CY + 22;
+};
+const onNumber = (x: number, y: number) => Math.hypot(x - CX, y - NUM_Y) < 42;
 
 function buzz() {
   try {
@@ -33,20 +40,28 @@ function buzz() {
 }
 
 /**
- * The Arc: slide your thumb along a curve of five stars. Snaps to half-stars,
- * updates on every finger move (no lag), pops and ticks on each step, saves when you let go.
+ * The Arc. Drag along the curve to preview (snaps to half-stars, instant updates, pop + tick per step).
+ * Nothing saves until you tap "Lock it in" or the big number. Once saved it locks, so a stray swipe
+ * can't change it; tap Change to adjust.
  */
 export function ArcRating({ value, onCommit, label, fiveStarHint = 'Top 10 material?' }: ArcRatingProps) {
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState<number | undefined>(value);
+  const [locked, setLocked] = useState(value !== undefined);
   const [popKey, setPopKey] = useState(0);
+  const [justSaved, setJustSaved] = useState(0);
+  const [note, setNote] = useState('');
   const dragging = useRef(false);
 
+  // The saved rating changed from outside (e.g. removed): start over from it.
   useEffect(() => {
-    if (!dragging.current) setLive(value);
+    setLive(value);
+    setLocked(value !== undefined);
   }, [value]);
 
-  const set = (v: number) => {
+  const dirty = live !== undefined && live !== value;
+
+  const preview = (v: number) => {
     setLive((prev) => {
       if (prev === v) return prev;
       buzz();
@@ -55,55 +70,62 @@ export function ArcRating({ value, onCommit, label, fiveStarHint = 'Top 10 mater
     });
   };
 
-  const fromPointer = (e: PointerEvent<SVGSVGElement>) => {
-    const el = svg.current;
-    const ctm = el?.getScreenCTM();
-    if (!el || !ctm) return undefined;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
-    let a = Math.atan2(CY - p.y, p.x - CX);
-    if (a < 0) a = p.x < CX ? Math.PI : 0; // below the arc: snap to the nearer end
+  const lockIn = () => {
+    if (locked || live === undefined || !dirty) return;
+    buzz();
+    setLocked(true);
+    setJustSaved((k) => k + 1);
+    setNote('');
+    onCommit(live);
+  };
+
+  const toSvg = (e: PointerEvent<SVGSVGElement>) => {
+    const ctm = svg.current?.getScreenCTM();
+    return ctm ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()) : null;
+  };
+  const valueAt = (x: number, y: number) => {
+    let a = Math.atan2(CY - y, x - CX);
+    if (a < 0) a = x < CX ? Math.PI : 0; // below the arc: the nearer end
     return clamp(Math.round((1 - a / Math.PI) * 10) / 2);
   };
 
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    const p = toSvg(e);
+    if (!p) return;
+    if (!locked && dirty && onNumber(p.x, p.y)) return lockIn();
+    if (locked) return setNote('Locked · tap Change to adjust');
+    if (!onCurve(p.x, p.y)) return; // a swipe elsewhere never changes your rating
     dragging.current = true;
-    const v = fromPointer(e);
-    if (v !== undefined) set(v);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    preview(valueAt(p.x, p.y));
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     if (!dragging.current) return;
-    const v = fromPointer(e);
-    if (v !== undefined) set(v);
+    const p = toSvg(e);
+    if (p) preview(valueAt(p.x, p.y));
   };
-  const onUp = (e: PointerEvent<SVGSVGElement>) => {
-    if (!dragging.current) return;
+  const onUp = () => {
     dragging.current = false;
-    const v = fromPointer(e) ?? live;
-    if (v !== undefined) {
-      set(v);
-      onCommit(v);
-    }
   };
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === 'Enter') return lockIn();
+    if (locked) return;
     const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 0.5 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -0.5 : 0;
     if (!step) return;
     e.preventDefault();
-    const v = clamp((live ?? 0) + step);
-    set(v);
-    onCommit(v);
+    preview(clamp((live ?? 0) + step));
   };
 
   const v = live;
-  const t = (v ?? 0) / 5;
-  const [tx, ty] = pointAt(t);
   const rated = v !== undefined;
+  const [tx, ty] = pointAt((v ?? 0) / 5);
+  const hint = note || (v === 5 && !locked ? fiveStarHint : locked && value !== undefined && justSaved ? `Saved · ★ ${fmtStars(value)}` : ' ');
 
   return (
     <div className="arc">
       <svg
         ref={svg}
-        className="arc__svg"
+        className={`arc__svg${locked ? ' is-locked' : ''}`}
         viewBox="0 0 300 215"
         role="slider"
         tabIndex={0}
@@ -111,7 +133,8 @@ export function ArcRating({ value, onCommit, label, fiveStarHint = 'Top 10 mater
         aria-valuemin={0.5}
         aria-valuemax={5}
         aria-valuenow={v ?? 0}
-        aria-valuetext={rated ? `${fmtStars(v)} stars, ${ratingWord[v]}` : 'Not rated'}
+        aria-valuetext={rated ? `${fmtStars(v)} stars, ${ratingWord[v]}${locked ? ', saved' : ', press Enter to save'}` : 'Not rated'}
+        aria-disabled={locked}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -134,18 +157,46 @@ export function ArcRating({ value, onCommit, label, fiveStarHint = 'Top 10 mater
           );
         })}
         <circle className={`arc__thumb${rated ? '' : ' is-idle'}`} cx={rated ? tx : 25} cy={rated ? ty : CY} r="15" />
-        <g key={popKey} className={popKey ? 'arc__center is-pop' : 'arc__center'}>
-          <text className="arc__num" x="150" y="160" textAnchor="middle">
+        <g key={`n${popKey}`} className={popKey ? 'arc__center is-pop' : 'arc__center'}>
+          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="160" textAnchor="middle">
             {rated ? fmtStars(v) : '–'}
           </text>
         </g>
+        {justSaved > 0 && (
+          <g key={`ok${justSaved}`} className="arc__ok" aria-hidden="true">
+            <circle cx="150" cy="140" r="34" />
+            <path d="M134 140 l11 11 21-22" />
+          </g>
+        )}
         <text className="arc__word" x="150" y="188" textAnchor="middle">
           {rated ? ratingWord[v] : 'Slide to rate'}
         </text>
       </svg>
-      <p className="arc__hint t-caption" aria-live="polite">
-        {v === 5 ? fiveStarHint : ' '}
-      </p>
+
+      <div className="arc__controls">
+        {locked ? (
+          <button
+            type="button"
+            className="arc__change"
+            onClick={() => {
+              setLocked(false);
+              setNote('');
+              setJustSaved(0);
+            }}
+          >
+            <Icon name="lock" size={14} strokeWidth={2.2} />
+            Change
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary arc__lock" disabled={!dirty} onClick={lockIn}>
+            <Icon name="check" size={18} strokeWidth={2.4} />
+            Lock it in
+          </button>
+        )}
+        <p className="arc__hint t-caption" aria-live="polite">
+          {hint}
+        </p>
+      </div>
     </div>
   );
 }
