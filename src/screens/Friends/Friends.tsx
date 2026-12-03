@@ -12,9 +12,11 @@ import { PersonRow } from './PersonRow';
 export async function shareInvite(getLink: () => Promise<string | null>) {
   const url = await getLink();
   if (!url) return showToast('Couldn’t make your invite link. Try again');
-  const text = 'Add me on Still Watching? so we can see what each other is watching.';
+  // The link goes inside the text (no separate url/title): Android's share preview otherwise fetches the
+  // main icon for watts31.github.io, which belongs to another app.
+  const text = `Add me on Still Watching? so we can see what each other is watching.\n${url}`;
   try {
-    if (navigator.share) return await navigator.share({ title: 'Still Watching?', text, url });
+    if (navigator.share) return await navigator.share({ text });
   } catch (e) {
     if ((e as Error).name === 'AbortError') return; // closed the share menu
   }
