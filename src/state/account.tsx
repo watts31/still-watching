@@ -7,7 +7,9 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { navigate } from '../lib/router';
+import { showToast } from '../lib/toast';
+import { appUrl, openedFromSignInLink, signInLinkError, supabase } from '../lib/supabase';
 import { fingerprint, isPristine, mergeLibraries } from '../lib/sync';
 import { normalize, starterLibrary, useLibrary, type LibraryState } from './library';
 
@@ -73,7 +75,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const pushing = useRef(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      if (openedFromSignInLink) {
+        // Tidy the address (it held the sign-in) and land on your profile.
+        navigate({ name: 'profile' }, { replace: true });
+        if (data.session) showToast('Signed in. Your library is saved to your account');
+        else if (signInLinkError) showToast(/expired|invalid/i.test(signInLinkError) ? 'That sign-in link expired. Send a new one' : 'That sign-in link didn’t work. Send a new one');
+      }
+    });
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -176,7 +186,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [lib.data, userId, push]);
 
   const sendCode = useCallback(async (email: string) => {
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: appUrl() } });
     return error ? friendlyError(error.message) : null;
   }, []);
 

@@ -22,6 +22,7 @@ export type Route =
   | { name: 'list'; id: string };
 
 export function parse(hash: string): Route {
+  if (/access_token=|error_description=/.test(hash)) return { name: 'profile' }; // returning from a sign-in link
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   switch (parts[0]) {
     case 'discover':

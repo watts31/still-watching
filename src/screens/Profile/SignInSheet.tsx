@@ -4,7 +4,10 @@ import { Sheet } from '../../components/Sheet';
 import { showToast } from '../../lib/toast';
 import { useAccount } from '../../state/account';
 
-/** Sign in or sign up in one flow: type your email, get a code, type the code. No passwords. */
+/**
+ * Sign in or sign up in one flow, no passwords: type your email, then tap the link in the email.
+ * (If the email has a code instead, it can be typed here.)
+ */
 export function SignInSheet({ onClose }: { onClose: () => void }) {
   const account = useAccount();
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -14,6 +17,15 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeInput = useRef<HTMLInputElement>(null);
+  const [showCode, setShowCode] = useState(false);
+
+  // The link signs you in (here or in another tab of the app): close once it does.
+  useEffect(() => {
+    if (step === 'code' && account.session) {
+      showToast('Signed in. Your library is saved to your account');
+      onClose();
+    }
+  }, [step, account.session, onClose]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -33,7 +45,6 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
     if (err) return setError(err);
     setStep('code');
     setWait(60);
-    setTimeout(() => codeInput.current?.focus(), 50);
   };
 
   const verify = async (value = code) => {
@@ -50,8 +61,8 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet
-      title={step === 'email' ? 'Sign in' : 'Enter your code'}
-      subtitle={step === 'email' ? 'New here? This creates your account.' : `We sent a code to ${email.trim()}`}
+      title={step === 'email' ? 'Sign in' : 'Check your email'}
+      subtitle={step === 'email' ? 'New here? This creates your account.' : `We sent a sign-in link to ${email.trim()}`}
       onClose={onClose}
     >
       {step === 'email' ? (
@@ -72,9 +83,9 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
           />
           {error && <p className="signin__error" role="alert">{error}</p>}
           <Button variant="primary" type="submit" disabled={!validEmail || busy}>
-            {busy ? 'Sending…' : 'Send Code'}
+            {busy ? 'Sending…' : 'Send Link'}
           </Button>
-          <p className="signin__note">No password needed. We’ll email you a code each time you sign in.</p>
+          <p className="signin__note">No password needed. We’ll email you a sign-in link.</p>
         </form>
       ) : (
         <form
@@ -84,6 +95,24 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             verify();
           }}
         >
+          <div className="signin__check">
+            <span className="signin__mail" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
+            </span>
+            <p>
+              Open the email (from <b>Supabase Auth</b>) and tap <b>Sign in</b>. It brings you right back here, signed in.
+            </p>
+            <p className="signin__note">Not there? Check spam or promotions. It can take a minute.</p>
+          </div>
+          {!showCode && (
+            <button type="button" className="section__link signin__code-toggle" onClick={() => { setShowCode(true); setTimeout(() => codeInput.current?.focus(), 50); }}>
+              Got a code instead?
+            </button>
+          )}
+          {showCode && <>
           <label className="visually-hidden" htmlFor="signin-code">
             Code from your email
           </label>
@@ -102,10 +131,11 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
               if (v.length === 6 || v.length === 8) verify(v); // pasted or fully typed: go
             }}
           />
-          {error && <p className="signin__error" role="alert">{error}</p>}
           <Button variant="primary" type="submit" disabled={code.length < 6 || busy}>
             {busy ? 'Checking…' : 'Sign In'}
           </Button>
+          </>}
+          {error && <p className="signin__error" role="alert">{error}</p>}
           <div className="signin__row">
             <button type="button" className="section__link" onClick={() => { setStep('email'); setCode(''); setError(null); }}>
               Use a different email
