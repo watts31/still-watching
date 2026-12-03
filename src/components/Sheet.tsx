@@ -15,7 +15,7 @@ export function Sheet({ title, subtitle, onClose, children }: SheetProps) {
   const titleId = useRef(`sheet-${Math.random().toString(36).slice(2)}`).current;
 
   useEffect(() => {
-    sheet.current?.focus();
+    sheet.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;

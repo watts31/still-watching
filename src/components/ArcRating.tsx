@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtStars, ratingWord } from '../lib/rating';
 
 interface ArcRatingProps {
@@ -45,6 +45,8 @@ function buzz() {
  */
 export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const svg = useRef<SVGSVGElement>(null);
+  const numRef = useRef<SVGTextElement>(null);
+  const [numWidth, setNumWidth] = useState(0);
   const [live, setLive] = useState<number | undefined>(value);
   const [locked, setLocked] = useState(value !== undefined);
   const [popKey, setPopKey] = useState(0);
@@ -93,6 +95,12 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
     return clamp(Math.round((1 - a / Math.PI) * 10) / 2);
   };
 
+  useLayoutEffect(() => {
+    const measure = () => setNumWidth(numRef.current?.getBBox().width ?? 0);
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+  }, [live]);
+
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     const p = toSvg(e);
     if (!p) return;
@@ -124,10 +132,9 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const v = live;
   const rated = v !== undefined;
   const [tx, ty] = pointAt((v ?? 0) / 5);
-  // Lock sits just right of the number; its x depends on how wide the number is.
+  // Lock sits just right of the number, measured from the number as drawn.
   const shown = rated ? fmtStars(v) : '';
-  const numHalfWidth = (shown.replace('.', '').length * 30 + (shown.includes('.') ? 14 : 0)) / 2;
-  const lockX = 150 + numHalfWidth + 16;
+  const lockX = 150 + numWidth / 2 + 16;
   const showLock = rated; // open while you can change it, closed once locked
 
   return (
@@ -167,7 +174,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
         })}
         <circle className={`arc__thumb${rated ? '' : ' is-idle'}`} cx={rated ? tx : CX - R} cy={rated ? ty : CY} r="15" />
         <g key={`n${popKey}`} className={popKey ? 'arc__center is-pop' : 'arc__center'}>
-          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="160" textAnchor="middle">
+          <text ref={numRef} className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="160" textAnchor="middle">
             {rated ? fmtStars(v) : '–'}
           </text>
         </g>

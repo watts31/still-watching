@@ -3,12 +3,13 @@ import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
+import { RatingScreen } from '../../components/RatingScreen';
 import { Sheet } from '../../components/Sheet';
 import { TrailerPlayer } from '../../components/TrailerPlayer';
 import { ProviderLogo, WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, isBefore, nextEpisode, nextUpcoming, seasonsOf, shortDate } from '../../lib/progress';
-import { fmtPublic, fmtStars, toStars } from '../../lib/rating';
+import { fmtPublic, fmtStars, toStars, toStored } from '../../lib/rating';
 import { goBack } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { tmdbIdFrom, useCatalog } from '../../state/catalog';
@@ -16,7 +17,6 @@ import { useLibrary } from '../../state/library';
 import { AddToListSheet } from './AddToListSheet';
 import { EpisodeRow } from './EpisodeRow';
 import { EpisodeSheet } from './EpisodeSheet';
-import { RateSheet } from './RateSheet';
 import { RatingTrio } from './RatingTrio';
 
 type OpenSheet =
@@ -285,16 +285,18 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
       {sheet?.kind === 'lists' && <AddToListSheet show={show} onClose={closeSheet} />}
       {sheet?.kind === 'episode' && <EpisodeSheet show={show} ep={sheet.ep} onToggle={toggle} onClose={closeSheet} />}
       {sheet?.kind === 'rate' && (
-        <RateSheet
+        <RatingScreen
           title={show.title}
-          current={myRating}
+          art={show.artwork}
+          value={myRating ? toStars(myRating) : undefined}
           onClose={closeSheet}
-          onRate={(n) => {
-            lib.rate(show.id, n);
-            showToast(n ? `Rated ${show.title} ★ ${fmtStars(toStars(n))}` : 'Rating removed');
-            // Let the ✓ play, then close.
-            if (n) setTimeout(closeSheet, 600);
-            else closeSheet();
+          onCommit={(stars) => {
+            lib.rate(show.id, toStored(stars));
+            showToast(`Rated ${show.title} ★ ${fmtStars(stars)}`);
+          }}
+          onRemove={() => {
+            lib.rate(show.id, null);
+            showToast('Rating removed');
           }}
         />
       )}

@@ -1,7 +1,8 @@
 import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
-import { ArcRating } from '../../components/ArcRating';
+import { useState } from 'react';
+import { RatingScreen } from '../../components/RatingScreen';
 import { Sheet } from '../../components/Sheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, shortDate } from '../../lib/progress';
@@ -24,6 +25,7 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
   const watched = lib.watchedSet(show.id).has(key);
   const rating = lib.episodeRating(show.id, key);
   const aired = hasAired(ep);
+  const [rating_open, setRating] = useState(false);
   const meta = [ep.runtimeMin ? `${ep.runtimeMin}m` : '', aired ? shortDate(ep.airDate) : ep.airDate ? `Airs ${airDayLabel(ep.airDate)}` : 'Date to be announced']
     .filter(Boolean)
     .join(' · ');
@@ -37,26 +39,11 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
       <p className="ep-sheet__overview">{ep.overview || 'No description yet.'}</p>
 
       {aired && (
-        <section className="ep-sheet__rate" aria-label="Rate this episode">
-          <div className="ep-sheet__rate-head">
-            <h3 className="t-eyebrow">Your rating</h3>
-            {rating && (
-              <button type="button" className="ep-sheet__clear" onClick={() => lib.rateEpisode(show.id, key, null)}>
-                Clear
-              </button>
-            )}
-          </div>
-          <ArcRating
-            value={rating ? toStars(rating) : undefined}
-            label={`Rate ${epLabel(ep)}`}
-            onCommit={(stars) => {
-              lib.rateEpisode(show.id, key, toStored(stars));
-              // Rating an episode means you've seen it.
-              if (!watched) lib.markWatched(show.id, key);
-              showToast(`Rated ${epLabel(ep)} ★ ${fmtStars(stars)}`);
-            }}
-          />
-        </section>
+        <button type="button" className="ep-sheet__rate-row" onClick={() => setRating(true)}>
+          <span className="t-eyebrow ep-sheet__rate-label">Your rating</span>
+          <span className={`ep-sheet__rate-value${rating ? '' : ' is-empty'}`}>{rating ? `★ ${fmtStars(toStars(rating))}` : '★ Rate'}</span>
+          <Icon name="chevronRight" size={18} strokeWidth={2} />
+        </button>
       )}
 
       <div className="ep-sheet__actions">
@@ -75,6 +62,23 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
           <p className="t-caption ep-sheet__upcoming">You can log this once it airs.</p>
         )}
       </div>
+
+      {rating_open && (
+        <RatingScreen
+          title={ep.title || `Episode ${ep.number}`}
+          subtitle={`${show.title} · ${epLabel(ep)}`}
+          art={ep.stillPath ? { tone: show.artwork.tone, backdropPath: ep.stillPath } : show.artwork}
+          value={rating ? toStars(rating) : undefined}
+          onClose={() => setRating(false)}
+          onCommit={(stars) => {
+            lib.rateEpisode(show.id, key, toStored(stars));
+            // Rating an episode means you've seen it.
+            if (!watched) lib.markWatched(show.id, key);
+            showToast(`Rated ${epLabel(ep)} ★ ${fmtStars(stars)}`);
+          }}
+          onRemove={() => lib.rateEpisode(show.id, key, null)}
+        />
+      )}
     </Sheet>
   );
 }

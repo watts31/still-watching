@@ -537,21 +537,36 @@
   font-size: 15px;
   line-height: 22px;
 }
-.ep-sheet__rate {
-  margin-top: var(--space-5);
-}
-.ep-sheet__rate-head {
+.ep-sheet__rate-row {
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--fill-subtle);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
+  gap: var(--space-3);
   color: var(--text-muted);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
-.ep-sheet__clear {
-  min-height: 32px;
-  font-size: 13px;
+.ep-sheet__rate-row:active {
+  background: var(--fill);
+}
+.ep-sheet__rate-label {
+  flex: 1;
+  text-align: left;
+}
+.ep-sheet__rate-value {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.ep-sheet__rate-value.is-empty {
+  font-family: var(--font-sans);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--text-secondary);
 }
 .ep-sheet__actions {
   margin-top: var(--space-5);
