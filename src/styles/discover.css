@@ -1,0 +1,115 @@
+/* ---------- Discover ---------- */
+.discover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.genre-chips {
+  display: flex;
+  gap: 6px;
+  padding: 0 var(--space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.genre-chips::-webkit-scrollbar {
+  display: none;
+}
+.genre-chip {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.genre-chip.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.discover__rail .rail {
+  gap: 10px;
+}
+.discover__error {
+  padding: 0 var(--space-5);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.discover__genre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.discover__genre-title {
+  padding: 0 var(--space-5);
+}
+.discover__grid {
+  padding: 0 var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) 10px;
+}
+
+/* Poster tile: open + quick add */
+.poster-tile {
+  position: relative;
+  flex: 0 0 var(--poster-width);
+  min-width: 0;
+}
+.poster-tile--grid {
+  flex: none;
+}
+.poster-tile.is-skeleton {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+.poster-tile__open {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.poster-tile__open:active {
+  transform: scale(0.97);
+}
+.poster-tile__title {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.poster-tile__add {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 6px;
+}
+.poster-tile__add svg {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: rgba(7, 8, 11, 0.7);
+  -webkit-backdrop-filter: var(--blur-button);
+  backdrop-filter: var(--blur-button);
+  color: var(--text);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.poster-tile__add.is-added svg {
+  background: var(--primary);
+  color: var(--on-primary);
+}

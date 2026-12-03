@@ -8,6 +8,7 @@ import './styles/home.css';
 import './styles/search.css';
 import './styles/show.css';
 import './styles/lists.css';
+import './styles/discover.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

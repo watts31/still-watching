@@ -240,3 +240,48 @@ export function trendingTv(): Promise<SearchResult[]> {
   });
   return trendingCache;
 }
+
+/* ---------- Discover lists ---------- */
+
+const listCache = new Map<string, Promise<SearchResult[]>>();
+
+/** A TMDB TV list, cached for the session (retried if it failed). */
+function tvList(path: string, params: Record<string, string> = {}): Promise<SearchResult[]> {
+  const key = path + JSON.stringify(params);
+  let job = listCache.get(key);
+  if (!job) {
+    job = get<RawSearch>(path, { language: 'en-US', page: '1', ...params })
+      .then((r) => toResults(r).filter((x) => x.posterPath))
+      .catch((e) => {
+        listCache.delete(key);
+        throw e;
+      });
+    listCache.set(key, job);
+  }
+  return job;
+}
+
+export const discoverLists = {
+  trending: () => trendingTv(),
+  airing: () => tvList('/tv/on_the_air'),
+  topRated: () => tvList('/tv/top_rated'),
+  byGenre: (genreId: number) =>
+    tvList('/discover/tv', { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false' }),
+};
+
+export interface Genre {
+  id: number;
+  name: string;
+}
+
+let genreCache: Promise<Genre[]> | null = null;
+/** TV genres, e.g. Drama, Comedy, Sci-Fi & Fantasy. */
+export function tvGenres(): Promise<Genre[]> {
+  genreCache ??= get<{ genres: Genre[] }>('/genre/tv/list', { language: 'en-US' })
+    .then((r) => r.genres)
+    .catch((e) => {
+      genreCache = null;
+      throw e;
+    });
+  return genreCache;
+}

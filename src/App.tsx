@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { TabBar, type TabId } from './components/TabBar';
 import { Toaster } from './components/Toaster';
 import { navigate, useRoute } from './lib/router';
+import { Discover } from './screens/Discover/Discover';
 import { Home } from './screens/Home/Home';
 import { ListDetail } from './screens/Lists/ListDetail';
 import { Lists } from './screens/Lists/Lists';
@@ -10,8 +11,7 @@ import { ShowPage } from './screens/Show/ShowPage';
 import { CatalogProvider } from './state/catalog';
 import { LibraryProvider } from './state/library';
 
-const placeholders: Record<'discover' | 'friends', { title: string; body: string }> = {
-  discover: { title: 'Discover', body: 'Top rated, trending and Flick Pick land here next.' },
+const placeholders: Record<'friends', { title: string; body: string }> = {
   friends: { title: 'Friends', body: 'Chats, activity and friend requests arrive with accounts.' },
 };
 
@@ -36,7 +36,8 @@ export function App() {
           {route.name === 'show' && <ShowPage key={route.id} id={route.id} />}
           {route.name === 'lists' && <Lists />}
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
-          {(route.name === 'discover' || route.name === 'friends') && (
+          {route.name === 'discover' && <Discover />}
+          {route.name === 'friends' && (
             <main className="screen placeholder">
               <h1 className="t-page-title">{placeholders[route.name].title}</h1>
               <p>{placeholders[route.name].body}</p>

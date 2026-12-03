@@ -19,7 +19,8 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Episode details (still, description) and episode ratings | ✅ Working |
 | Lists: Watching / Want to Watch / Finished / Dropped (automatic) | ✅ Working |
 | Custom lists: create, rename, delete, add/remove shows | ✅ Working |
-| Discover, Friends tabs | Placeholders |
+| Discover: trending, airing this week, top rated, browse by genre, quick add | ✅ Working |
+| Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | First-time rating tutorial (swipe the arc, tap the number to lock) | Planned |
 | Accounts, friends, sharing (Supabase) | After TMDB |
