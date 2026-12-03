@@ -523,6 +523,10 @@
   font-weight: 600;
   fill: var(--text-secondary);
 }
+.arc__lock-icon {
+  transform-box: fill-box;
+  transform-origin: center;
+}
 .arc__svg.is-locked .arc__fill,
 .arc__svg.is-locked .arc__star-fill,
 .arc__svg.is-locked .arc__thumb {
@@ -531,30 +535,37 @@
 .arc__svg.is-locked {
   cursor: default;
 }
-.arc__controls {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
+.arc__lock-icon rect {
+  fill: var(--text);
 }
-.arc__lock {
-  width: 100%;
+.arc__lock-icon path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
-.arc__change {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-full);
-  background: var(--fill);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
+.arc__lock-icon.is-open {
+  opacity: 0.45;
+  animation: fade-in var(--dur-fast) var(--ease-out);
 }
-.arc__hint {
-  text-align: center;
-  min-height: 16px;
+.arc__lock-icon.is-closed {
+  /* appears as the check fades */
+  animation: lock-in 640ms var(--ease-out) both;
+}
+@keyframes lock-in {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 .arc__num.is-hidden-briefly {
   animation: arc-hide 520ms linear;

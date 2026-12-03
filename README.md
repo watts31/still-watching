@@ -21,6 +21,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Custom lists: create, rename, delete, add/remove shows | ✅ Working |
 | Discover, Friends tabs | Placeholders |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
+| First-time rating tutorial (swipe the arc, tap the number to lock) | Planned |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |
 
