@@ -116,7 +116,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     writeMeta({ userId: uid, dirty: false });
     setSync('saved');
     // Keep your name findable by friends.
-    supabase.from('profiles').update({ name: state.name }).eq('id', uid).then(() => {});
+    supabase.from('profiles').upsert({ id: uid, name: state.name }, { onConflict: 'id' }).then(() => {}); // creates it if missing
   }, []);
 
   /** Load the account's library and combine it with this phone's. */
