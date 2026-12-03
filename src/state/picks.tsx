@@ -120,8 +120,8 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     // Live: friends' votes and "done" as they happen.
     const channel = supabase
       .channel('flick-pick')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pick_votes' }, (payload: { new: { pick_id: string; user_id: string; title_id: string; vote: Vote } }) => {
-        const v = payload.new;
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pick_votes' }, (payload) => {
+        const v = payload.new as { pick_id: string; user_id: string; title_id: string; vote: Vote };
         if (!v?.pick_id) return;
         let known = false;
         setPicks((ps) =>
@@ -133,8 +133,8 @@ export function PicksProvider({ children }: { children: ReactNode }) {
         );
         if (!known) refresh();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pick_members' }, (payload: { new: { pick_id: string; user_id: string; done: boolean } }) => {
-        const m = payload.new;
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pick_members' }, (payload) => {
+        const m = payload.new as { pick_id: string; user_id: string; done: boolean };
         if (!m?.pick_id) return;
         let known = false;
         setPicks((ps) =>
