@@ -13,6 +13,10 @@ import { Search } from './screens/Search/Search';
 import { ShowPage } from './screens/Show/ShowPage';
 import { CatalogProvider } from './state/catalog';
 import { AccountProvider } from './state/account';
+import { FriendsProvider, useFriends } from './state/friends';
+import { FriendPage } from './screens/Friends/FriendPage';
+import { Friends } from './screens/Friends/Friends';
+import { InvitePage } from './screens/Friends/InvitePage';
 import { LibraryProvider } from './state/library';
 import { useBadgeUnlocks } from './state/useBadgeUnlocks';
 
@@ -21,14 +25,10 @@ function BadgeWatcher() {
   return null;
 }
 
-const placeholders: Record<'friends', { title: string; body: string }> = {
-  friends: { title: 'Friends', body: 'Chats, activity and friend requests arrive with accounts.' },
-};
-
 export function App() {
   const route = useRoute();
   const online = useOnline();
-  const routeKey = route.name === 'show' || route.name === 'list' ? `${route.name}:${route.id}` : route.name;
+  const routeKey = 'id' in route ? `${route.name}:${route.id}` : route.name;
 
   // Each new screen starts at the top.
   useEffect(() => {
@@ -36,12 +36,13 @@ export function App() {
   }, [routeKey]);
 
   const activeTab: TabId =
-    route.name === 'list' ? 'lists' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' ? 'lists' : route.name === 'friend' || route.name === 'invite' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
       <AccountProvider>
       <CatalogProvider>
+      <FriendsProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -56,18 +57,22 @@ export function App() {
           {route.name === 'discover' && <Discover />}
           {route.name === 'profile' && <Profile />}
           {route.name === 'upcoming' && <Upcoming />}
-          {route.name === 'friends' && (
-            <main className="screen placeholder">
-              <h1 className="t-page-title">{placeholders[route.name].title}</h1>
-              <p>{placeholders[route.name].body}</p>
-            </main>
-          )}
+          {route.name === 'friends' && <Friends />}
+          {route.name === 'friend' && <FriendPage key={route.id} id={route.id} />}
+          {route.name === 'invite' && <InvitePage code={route.id} />}
           <BadgeWatcher />
           <Toaster />
-          <TabBar active={activeTab} onSelect={(id) => navigate({ name: id })} unreadChats />
+          <FriendsTabBar active={activeTab} />
         </div>
+      </FriendsProvider>
       </CatalogProvider>
       </AccountProvider>
     </LibraryProvider>
   );
+}
+
+/** Tab bar with a dot on Friends when someone sent you a request. */
+function FriendsTabBar({ active }: { active: TabId }) {
+  const fr = useFriends();
+  return <TabBar active={active} onSelect={(id) => navigate({ name: id })} unreadChats={fr.incoming.length > 0} />;
 }

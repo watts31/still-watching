@@ -3,7 +3,7 @@
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { starterShows } from '../data/starter';
 
 export interface CustomList {
@@ -34,6 +34,11 @@ export interface LibraryState {
 }
 
 export const TOP_MAX = 10;
+
+/** Something you did (not a sync from your account): used to post activity for friends. */
+export type LibraryEvent =
+  | { type: 'rate'; showId: string; rating: number | null }
+  | { type: 'mark'; showId: string; keys: string[]; before: string[] };
 
 type Action =
   | { type: 'add'; showId: string }
@@ -193,6 +198,8 @@ export interface LibraryApi {
   data: LibraryState;
   /** Swap in a whole library (from your account, or a fresh one on sign-out). */
   replaceAll: (state: LibraryState) => void;
+  /** Hear about ratings and watched episodes as you log them. Returns an unsubscribe function. */
+  subscribe: (fn: (e: LibraryEvent) => void) => () => void;
 }
 
 const LibraryContext = createContext<LibraryApi | null>(null);
@@ -200,6 +207,10 @@ const asList = (k: string | string[]) => (Array.isArray(k) ? k : [k]);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
+  const listeners = useRef(new Set<(e: LibraryEvent) => void>());
+  const current = useRef(state);
+  current.current = state;
+  const emit = (e: LibraryEvent) => listeners.current.forEach((fn) => fn(e));
 
   useEffect(() => {
     try {
@@ -219,9 +230,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     () => ({
       addShow: (showId: string) => dispatch({ type: 'add', showId }),
       removeShow: (showId: string) => dispatch({ type: 'remove', showId }),
-      markWatched: (showId: string, key: string | string[]) => dispatch({ type: 'mark', showId, keys: asList(key) }),
+      markWatched: (showId: string, key: string | string[]) => {
+        const before = current.current.watched[showId] ?? [];
+        dispatch({ type: 'mark', showId, keys: asList(key) });
+        emit({ type: 'mark', showId, keys: asList(key), before });
+      },
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
-      rate: (showId: string, rating: number | null) => dispatch({ type: 'rate', showId, rating }),
+      rate: (showId: string, rating: number | null) => {
+        dispatch({ type: 'rate', showId, rating });
+        emit({ type: 'rate', showId, rating });
+      },
       rateEpisode: (showId: string, key: string, rating: number | null) => dispatch({ type: 'rateEpisode', showId, key, rating }),
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       createList: (name: string, firstShowId?: string) => {
@@ -235,6 +253,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setTop: (ids: string[]) => dispatch({ type: 'setTop', ids }),
       setName: (name: string) => dispatch({ type: 'setName', name }),
       replaceAll: (s: LibraryState) => dispatch({ type: 'replace', state: s }),
+      subscribe: (fn: (e: LibraryEvent) => void) => {
+        listeners.current.add(fn);
+        return () => void listeners.current.delete(fn);
+      },
     }),
     [],
   );

@@ -17,6 +17,7 @@ import { EpisodeRow } from './EpisodeRow';
 import { EpisodeSheet } from './EpisodeSheet';
 import { MovieDetail } from './MoviePage';
 import { Overview, TitleHero, WhereToWatchSection } from './parts';
+import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 
 type OpenSheet =
@@ -59,6 +60,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const inLibrary = lib.has(show.id);
   const dropped = lib.isDropped(show.id);
   const myRating = lib.ratings[show.id];
+  const friendRatings = useFriends().ratingsFor(show.id);
   const inCustomLists = lib.top.includes(show.id) || lib.lists.some((l) => l.showIds.includes(show.id));
   const next = show.loaded ? nextEpisode(show, watched) : null;
   const upcoming = nextUpcoming(show);
@@ -145,7 +147,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           </p>
         )}
 
-        <RatingTrio mine={myRating} everyone={show.rating} onRate={() => setSheet({ kind: 'rate' })} />
+        <RatingTrio mine={myRating} everyone={show.rating} friends={friendRatings} title={show.title} onRate={() => setSheet({ kind: 'rate' })} />
 
         {aired.length > 0 && (
           <div className="show__progress">

@@ -30,7 +30,7 @@ export function TabBar({ active, onSelect, unreadChats }: TabBarProps) {
             onClick={() => onSelect(t.id)}
           >
             <Icon name={t.icon} strokeWidth={on ? 2.1 : 1.6} />
-            {t.id === 'friends' && unreadChats && <span className="tab-bar__dot" aria-label="Unread messages" />}
+            {t.id === 'friends' && unreadChats && <span className="tab-bar__dot" aria-label="New friend requests" />}
             <span className="tab-bar__label">{t.label}</span>
           </button>
         );

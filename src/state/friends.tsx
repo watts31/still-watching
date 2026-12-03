@@ -1,0 +1,285 @@
+/**
+ * Friends: requests, invite links, what friends are watching (activity), and their ratings.
+ * Everything here needs an account; signed out, it's simply empty.
+ * Your own activity (rated, watched, started, finished) is posted as you log it.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MOVIE_KEY } from '../data/types';
+import { appUrl, supabase } from '../lib/supabase';
+import { showToast } from '../lib/toast';
+import { statusOf } from '../lib/status';
+import { useAccount } from './account';
+import { kindOf, useCatalog } from './catalog';
+import { normalize, useLibrary, type LibraryEvent, type LibraryState } from './library';
+
+export interface Person {
+  id: string;
+  name: string;
+  initials: string;
+  avatarColor: string;
+}
+
+export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10';
+
+export interface ActivityItem {
+  id: number;
+  person: Person;
+  kind: ActivityKind;
+  titleId: string;
+  title: string;
+  /** 1–10 */
+  rating?: number;
+  at: string;
+}
+
+export interface FriendRating {
+  person: Person;
+  /** 1–10 */
+  rating: number;
+}
+
+interface FriendsApi {
+  ready: boolean;
+  friends: Person[];
+  incoming: Person[];
+  outgoing: Person[];
+  feed: ActivityItem[];
+  /** A friend's whole library (ratings, watching, Top 10). */
+  libraryOf: (id: string) => LibraryState | undefined;
+  person: (id: string) => Person | undefined;
+  ratingsFor: (titleId: string) => FriendRating[];
+  search: (q: string) => Promise<Person[]>;
+  request: (id: string) => Promise<string | null>;
+  accept: (id: string) => Promise<string | null>;
+  remove: (id: string) => Promise<string | null>;
+  inviteLink: () => Promise<string | null>;
+  inviteInfo: (code: string) => Promise<string | null>;
+  acceptInvite: (code: string) => Promise<{ name?: string; error?: string }>;
+  refresh: () => Promise<void>;
+}
+
+const FriendsContext = createContext<FriendsApi | null>(null);
+
+const COLORS = ['var(--avatar-1)', 'var(--avatar-2)', 'var(--avatar-3)', 'var(--avatar-4)'];
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+export function toPerson(id: string, name?: string | null): Person {
+  const n = name?.trim() || 'New friend';
+  const initials =
+    n
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || '?';
+  return { id, name: n, initials, avatarColor: COLORS[hash(id) % COLORS.length] };
+}
+
+const PENDING_INVITE = 'still-watching.invite';
+export const rememberInvite = (code: string) => {
+  try {
+    localStorage.setItem(PENDING_INVITE, code);
+  } catch {
+    /* ignore */
+  }
+};
+
+interface Row {
+  requester: string;
+  addressee: string;
+  status: 'pending' | 'accepted';
+}
+
+export function FriendsProvider({ children }: { children: ReactNode }) {
+  const account = useAccount();
+  const lib = useLibrary();
+  const { get } = useCatalog();
+  const me = account.userId;
+  const [rows, setRows] = useState<Row[]>([]);
+  const [people, setPeople] = useState<Record<string, Person>>({});
+  const [libs, setLibs] = useState<Record<string, LibraryState>>({});
+  const [feed, setFeed] = useState<ActivityItem[]>([]);
+  const [ready, setReady] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!me) return;
+    const { data: fr } = await supabase.from('friendships').select('requester, addressee, status');
+    const list = (fr ?? []) as Row[];
+    const other = (r: Row) => (r.requester === me ? r.addressee : r.requester);
+    const ids = [...new Set(list.map(other))];
+    const friendIds = list.filter((r) => r.status === 'accepted').map(other);
+
+    const [profiles, libraries, activity] = await Promise.all([
+      ids.length ? supabase.from('profiles').select('id, name').in('id', ids) : Promise.resolve({ data: [] }),
+      friendIds.length ? supabase.from('libraries').select('user_id, data').in('user_id', friendIds) : Promise.resolve({ data: [] }),
+      friendIds.length
+        ? supabase.from('activity').select('id, user_id, kind, title_id, title, rating, created_at').in('user_id', friendIds).order('created_at', { ascending: false }).limit(60)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const ppl: Record<string, Person> = {};
+    for (const id of ids) ppl[id] = toPerson(id);
+    for (const p of (profiles.data ?? []) as { id: string; name: string }[]) ppl[p.id] = toPerson(p.id, p.name);
+    const lb: Record<string, LibraryState> = {};
+    for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
+    const items = ((activity.data ?? []) as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; created_at: string }[]).map(
+      (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, at: a.created_at }),
+    );
+    setRows(list);
+    setPeople(ppl);
+    setLibs(lb);
+    setFeed(items);
+    setReady(true);
+  }, [me]);
+
+  // Load when signed in; refresh when you come back to the app.
+  useEffect(() => {
+    if (!me) {
+      setRows([]);
+      setPeople({});
+      setLibs({});
+      setFeed([]);
+      setReady(false);
+      return;
+    }
+    refresh();
+    const onVisible = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [me, refresh]);
+
+  // Opened someone's invite link before signing in: accept it now.
+  const acceptInvite = useCallback(
+    async (code: string) => {
+      const { data, error } = await supabase.rpc('accept_invite', { invite_code: code });
+      if (error) return { error: /not found/i.test(error.message) ? 'That invite link isn’t valid anymore.' : 'Couldn’t accept the invite. Try again.' };
+      try {
+        localStorage.removeItem(PENDING_INVITE);
+      } catch {
+        /* ignore */
+      }
+      await refresh();
+      const id = data as string;
+      const { data: p } = await supabase.from('profiles').select('id, name').eq('id', id).maybeSingle();
+      return { name: toPerson(id, (p as { name?: string } | null)?.name).name };
+    },
+    [refresh],
+  );
+
+  useEffect(() => {
+    if (!me) return;
+    let code: string | null = null;
+    try {
+      code = localStorage.getItem(PENDING_INVITE);
+    } catch {
+      /* ignore */
+    }
+    if (code) acceptInvite(code).then((r) => showToast(r.error ?? `You and ${r.name ?? 'your friend'} are now friends`));
+  }, [me, acceptInvite]);
+
+  // Post your activity for friends. Ratings wait a few seconds so adjusting one posts it once.
+  const getRef = useRef(get);
+  getRef.current = get;
+  const pendingRatings = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const subscribe = lib.subscribe; // stable
+  useEffect(() => {
+    if (!me) return;
+    const post = (kind: ActivityKind, titleId: string, rating?: number) => {
+      const title = getRef.current(titleId)?.title ?? '';
+      supabase.from('activity').insert({ kind, title_id: titleId, title, rating: rating ?? null }).then(() => {});
+    };
+    const timers = pendingRatings.current;
+    const off = subscribe((e: LibraryEvent) => {
+      if (e.type === 'rate') {
+        clearTimeout(timers.get(e.showId));
+        if (e.rating === null) return void timers.delete(e.showId);
+        const rating = e.rating;
+        timers.set(e.showId, setTimeout(() => (timers.delete(e.showId), post('rated', e.showId, Math.round(rating))), 6000));
+        return;
+      }
+      const added = e.keys.filter((k) => !e.before.includes(k));
+      if (!added.length) return;
+      if (kindOf(e.showId) === 'movie') {
+        if (added.includes(MOVIE_KEY)) post('watched', e.showId);
+        return;
+      }
+      if (e.before.length === 0) post('started', e.showId);
+      const show = getRef.current(e.showId);
+      const after = new Set([...e.before, ...added]);
+      const wasDone = show?.loaded && statusOf(show, new Set(e.before), false) === 'finished';
+      if (show?.loaded && !wasDone && statusOf(show, after, false) === 'finished') post('finished', e.showId);
+    });
+    return () => {
+      off();
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, [me, subscribe]);
+
+  const api = useMemo<FriendsApi>(() => {
+    const other = (r: Row) => (r.requester === me ? r.addressee : r.requester);
+    const pick = (f: (r: Row) => boolean) => rows.filter(f).map((r) => people[other(r)] ?? toPerson(other(r)));
+    const friends = pick((r) => r.status === 'accepted').sort((a, b) => a.name.localeCompare(b.name));
+    const incoming = pick((r) => r.status === 'pending' && r.addressee === me);
+    const outgoing = pick((r) => r.status === 'pending' && r.requester === me);
+    const done = (error: { message: string } | null) => (error ? 'Couldn’t update. Check your connection and try again.' : null);
+    return {
+      ready,
+      friends,
+      incoming,
+      outgoing,
+      feed,
+      libraryOf: (id) => libs[id],
+      person: (id) => people[id],
+      ratingsFor: (titleId) =>
+        friends.flatMap((p) => {
+          const r = libs[p.id]?.ratings[titleId];
+          return r ? [{ person: p, rating: r }] : [];
+        }),
+      search: async (q) => {
+        const term = q.trim().replace(/[%_,()]/g, '');
+        if (term.length < 2 || !me) return [];
+        const { data } = await supabase.from('profiles').select('id, name').ilike('name', `%${term}%`).neq('id', me).limit(20);
+        return ((data ?? []) as { id: string; name: string }[]).filter((p) => p.name).map((p) => toPerson(p.id, p.name));
+      },
+      request: async (id) => {
+        // They already asked you: just accept.
+        if (incoming.some((p) => p.id === id)) {
+          const { error } = await supabase.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', me!);
+          await refresh();
+          return done(error);
+        }
+        const { error } = await supabase.from('friendships').insert({ addressee: id });
+        await refresh();
+        return done(error);
+      },
+      accept: async (id) => {
+        const { error } = await supabase.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', me!);
+        await refresh();
+        return done(error);
+      },
+      remove: async (id) => {
+        const { error } = await supabase.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
+        await refresh();
+        return done(error);
+      },
+      inviteLink: async () => {
+        const { data, error } = await supabase.rpc('my_invite_code');
+        return error || !data ? null : `${appUrl()}#/invite/${data as string}`;
+      },
+      inviteInfo: async (code) => {
+        const { data, error } = await supabase.rpc('invite_info', { invite_code: code });
+        return error || !data ? null : (data as string);
+      },
+      acceptInvite,
+      refresh,
+    };
+  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite]);
+
+  return <FriendsContext.Provider value={api}>{children}</FriendsContext.Provider>;
+}
+
+export function useFriends() {
+  const ctx = useContext(FriendsContext);
+  if (!ctx) throw new Error('useFriends must be used inside FriendsProvider');
+  return ctx;
+}

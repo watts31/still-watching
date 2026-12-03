@@ -1,22 +1,18 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
-import { FriendRow } from '../../components/FriendRow';
 import { Icon } from '../../components/Icon';
 import { ShowCard } from '../../components/ShowCard';
-import { activity, friends } from '../../data/starter';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
 import { navigate } from '../../lib/router';
 import { statusOf } from '../../lib/status';
-import { comingSoon } from '../../lib/toast';
 import { kindOf, useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { upcomingFor } from '../../lib/upcoming';
 import { UpcomingRow } from '../Upcoming/Upcoming';
+import { FriendsOnHome } from './FriendsOnHome';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
-
-const friendsById = new Map(friends.map((f) => [f.id, f]));
 
 const statusNotice: Partial<Record<CatalogStatus, string>> = {
   'no-token': 'Real show data is off. Add a TMDB token (VITE_TMDB_TOKEN) to load shows.',
@@ -133,32 +129,7 @@ export function Home() {
 
         <MoviesToWatch />
 
-        <section className="section" aria-labelledby="friends-feed">
-          <div className="section__head">
-            <h2 id="friends-feed" className="t-section-title">
-              Friends
-            </h2>
-            <button type="button" className="section__link" onClick={() => comingSoon('The full friends feed')}>
-              See all
-            </button>
-          </div>
-          <ul className="friend-list">
-            {activity.map((item) => {
-              const friend = friendsById.get(item.friendId);
-              if (!friend) return null;
-              const showId = item.showId;
-              return (
-                <FriendRow
-                  key={item.id}
-                  item={item}
-                  friend={friend}
-                  show={showId ? catalog.get(showId) : undefined}
-                  onOpen={() => (showId ? open(showId) : comingSoon('Shared lists'))}
-                />
-              );
-            })}
-          </ul>
-        </section>
+        <FriendsOnHome />
 
         <footer className="credits">
           <a className="credits__tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">

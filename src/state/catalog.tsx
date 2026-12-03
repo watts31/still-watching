@@ -3,7 +3,7 @@
  * (title, color, any artwork we already have), then fills in from TMDB (cached on the device).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { activity, starterShows } from '../data/starter';
+import { starterShows } from '../data/starter';
 import type { Artwork, Kind, Show } from '../data/types';
 import { loadShow, tmdbEnabled } from '../lib/tmdb';
 import { useLibrary } from './library';
@@ -113,7 +113,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       ...Object.keys(lib.watched).filter((id) => lib.watched[id].length > 0),
       ...Object.keys(lib.ratings),
       ...lib.top,
-      ...activity.flatMap((a) => (a.showId ? [a.showId] : [])),
     ]);
     for (const id of ids) {
       const parsed = parseTitleId(id);

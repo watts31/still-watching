@@ -160,6 +160,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     [push, replaceAll],
   );
 
+  // Signed in with Google and no name yet: use the name on the Google account.
+  const setName = lib.setName;
+  const hasName = Boolean(lib.name);
+  useEffect(() => {
+    const full = (session?.user as { user_metadata?: { full_name?: string; name?: string } } | undefined)?.user_metadata;
+    const googleName = full?.full_name || full?.name;
+    if (ready.current && !hasName && googleName) setName(googleName);
+  }, [session, hasName, setName, sync]);
+
   // Signed in: load from the account, then keep it updated.
   useEffect(() => {
     if (!userId) {

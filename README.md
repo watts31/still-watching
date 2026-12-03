@@ -29,7 +29,8 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | First-time rating tutorial (slide the arc, tap the number to lock) | ✅ Working |
 | Works offline (app + posters saved on the phone) | ✅ Working |
 | Accounts: email sign-in link (no password), library saved to your account, works across devices | ✅ Working (needs the Supabase setup in supabase/) |
-| Friends, sharing (Supabase) | Next |
+| Friends: invite links, search, requests, friend profiles, activity feed, friends’ ratings | ✅ Working (needs supabase/02_friends.sql) |
+| Shared lists, chat, Flick Pick | Next |
 | Chat, Flick Pick | Phase 2 |
 
 Shows are real (a starter library with sample progress). Friends and their activity are placeholders until accounts exist.

@@ -11,6 +11,7 @@ import './styles/lists.css';
 import './styles/discover.css';
 import './styles/profile.css';
 import './styles/upcoming.css';
+import './styles/friends.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

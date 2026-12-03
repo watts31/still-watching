@@ -11,6 +11,7 @@ import { showToast } from '../../lib/toast';
 import type { useLibrary } from '../../state/library';
 import { AddToListSheet } from './AddToListSheet';
 import { Overview, TitleHero, WhereToWatchSection, fmtRuntime } from './parts';
+import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 
 type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists';
@@ -22,6 +23,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
   const watched = lib.watchedSet(movie.id).has(MOVIE_KEY);
   const onWatchlist = lib.has(movie.id);
   const myRating = lib.ratings[movie.id];
+  const friendRatings = useFriends().ratingsFor(movie.id);
   const inCustomLists = lib.top.includes(movie.id) || lib.lists.some((l) => l.showIds.includes(movie.id));
   const upcoming = movie.releaseDate && movie.releaseDate > new Date().toISOString().slice(0, 10);
 
@@ -97,7 +99,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
           />
         </div>
 
-        <RatingTrio mine={myRating} everyone={movie.rating} onRate={() => setSheet('rate')} />
+        <RatingTrio mine={myRating} everyone={movie.rating} friends={friendRatings} title={movie.title} onRate={() => setSheet('rate')} />
 
         <WhereToWatchSection show={movie} onOpen={() => setSheet('watch')} />
 
