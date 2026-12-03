@@ -260,6 +260,23 @@
   border-radius: var(--radius-md);
   margin-bottom: 6px;
 }
+.episode__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  align-self: stretch;
+  text-align: left;
+  border-radius: var(--radius-md);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.episode__open:active {
+  opacity: 0.6;
+}
+.episode__rating {
+  color: var(--accent);
+}
 .episode__num {
   flex: 0 0 30px;
   font-family: var(--font-display);
@@ -267,7 +284,24 @@
   font-weight: 700;
   color: var(--text-muted);
 }
-.episode.is-next .episode__num {
+.episode.is-next .episode__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  align-self: stretch;
+  text-align: left;
+  border-radius: var(--radius-md);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.episode__open:active {
+  opacity: 0.6;
+}
+.episode__rating {
+  color: var(--accent);
+}
+.episode__num {
   color: var(--accent);
 }
 .episode__text {
@@ -509,4 +543,41 @@
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+/* Episode details sheet */
+.ep-sheet__still {
+  margin-bottom: var(--space-3);
+}
+.ep-sheet__meta {
+  margin-bottom: var(--space-2);
+}
+.ep-sheet__overview {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+.ep-sheet__rate {
+  margin-top: var(--space-5);
+}
+.ep-sheet__rate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+}
+.ep-sheet__clear {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.ep-sheet__actions {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+}
+.ep-sheet__upcoming {
+  text-align: center;
 }

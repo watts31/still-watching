@@ -12,6 +12,9 @@ export interface Episode {
   runtimeMin: number;
   /** "YYYY-MM-DD", or "" if not announced. In the future means it hasn't aired. */
   airDate: string;
+  overview?: string;
+  /** TMDB image path of a still from the episode. */
+  stillPath?: string;
 }
 
 export interface Provider {

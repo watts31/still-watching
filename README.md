@@ -16,6 +16,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Show pages: seasons, episodes, catch-up marking | ✅ Working |
 | Back button / swipe-back between screens | ✅ Working |
 | Ratings (1–10) with You / Friends / Everyone | ✅ Working (friends' scores arrive with accounts) |
+| Episode details (still, description) and episode ratings | ✅ Working |
 | Lists: Watching / Want to Watch / Finished / Dropped (automatic) | ✅ Working |
 | Custom lists: create, rename, delete, add/remove shows | ✅ Working |
 | Discover, Friends tabs | Placeholders |

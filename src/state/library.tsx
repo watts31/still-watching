@@ -22,6 +22,8 @@ interface LibraryState {
   recent: string[];
   /** showId → your rating, 1–10 */
   ratings: Record<string, number>;
+  /** showId → episode key ("s2e5") → your rating, 1–10 */
+  episodeRatings: Record<string, Record<string, number>>;
   /** Shows you've given up on. */
   dropped: string[];
   lists: CustomList[];
@@ -33,6 +35,7 @@ type Action =
   | { type: 'mark'; showId: string; keys: string[] }
   | { type: 'unmark'; showId: string; keys: string[] }
   | { type: 'rate'; showId: string; rating: number | null }
+  | { type: 'rateEpisode'; showId: string; key: string; rating: number | null }
   | { type: 'drop'; showId: string; dropped: boolean }
   | { type: 'createList'; list: CustomList }
   | { type: 'renameList'; listId: string; name: string }
@@ -75,6 +78,12 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       else ratings[action.showId] = Math.min(10, Math.max(1, Math.round(action.rating)));
       return { ...state, ratings };
     }
+    case 'rateEpisode': {
+      const forShow = { ...(state.episodeRatings[action.showId] ?? {}) };
+      if (action.rating === null) delete forShow[action.key];
+      else forShow[action.key] = Math.min(10, Math.max(1, Math.round(action.rating)));
+      return { ...state, episodeRatings: { ...state.episodeRatings, [action.showId]: forShow } };
+    }
     case 'drop':
       return {
         ...state,
@@ -106,7 +115,7 @@ function reducer(state: LibraryState, action: Action): LibraryState {
 
 function load(): LibraryState {
   const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, dropped: [], lists: [] };
+  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, episodeRatings: {}, dropped: [], lists: [] };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -117,6 +126,7 @@ function load(): LibraryState {
       watched: saved.watched ?? {},
       recent: saved.recent ?? starter,
       ratings: saved.ratings ?? {},
+      episodeRatings: saved.episodeRatings ?? {},
       dropped: saved.dropped ?? [],
       lists: saved.lists ?? [],
     };
@@ -131,6 +141,7 @@ export interface LibraryApi {
   ratings: Record<string, number>;
   dropped: string[];
   lists: CustomList[];
+  episodeRating: (showId: string, key: string) => number | undefined;
   has: (showId: string) => boolean;
   isDropped: (showId: string) => boolean;
   watchedSet: (showId: string) => ReadonlySet<string>;
@@ -139,6 +150,7 @@ export interface LibraryApi {
   markWatched: (showId: string, key: string | string[]) => void;
   unmarkWatched: (showId: string, key: string | string[]) => void;
   rate: (showId: string, rating: number | null) => void;
+  rateEpisode: (showId: string, key: string, rating: number | null) => void;
   setDropped: (showId: string, dropped: boolean) => void;
   createList: (name: string, firstShowId?: string) => string;
   renameList: (listId: string, name: string) => void;
@@ -173,6 +185,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       markWatched: (showId: string, key: string | string[]) => dispatch({ type: 'mark', showId, keys: asList(key) }),
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
       rate: (showId: string, rating: number | null) => dispatch({ type: 'rate', showId, rating }),
+      rateEpisode: (showId: string, key: string, rating: number | null) => dispatch({ type: 'rateEpisode', showId, key, rating }),
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -195,6 +208,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       ratings: state.ratings,
       dropped: state.dropped,
       lists: state.lists,
+      episodeRating: (showId, key) => state.episodeRatings[showId]?.[key],
       has,
       isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),

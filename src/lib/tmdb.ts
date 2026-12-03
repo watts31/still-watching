@@ -9,12 +9,12 @@ import type { Episode, Provider, Show, WatchOptions } from '../data/types';
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v4.'; // v4 adds ended status
+const CACHE_PREFIX = 'still-watching.tmdb.v5.'; // v5 adds episode descriptions and stills
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
 
-export type ImageSize = 'w92' | 'w154' | 'w342' | 'w500' | 'w780' | 'w1280';
+export type ImageSize = 'w92' | 'w154' | 'w300' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original';
 
 export const imageUrl = (path: string | undefined, size: ImageSize) =>
   path ? `https://image.tmdb.org/t/p/${size}${path}` : undefined;
@@ -50,6 +50,8 @@ interface RawEpisode {
   name: string;
   runtime?: number | null;
   air_date?: string | null;
+  overview?: string | null;
+  still_path?: string | null;
 }
 
 interface RawSeason {
@@ -111,6 +113,8 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
       title: e.name,
       runtimeMin: e.runtime ?? fallbackRuntime,
       airDate: e.air_date ?? '',
+      overview: e.overview || undefined,
+      stillPath: e.still_path ?? undefined,
     }))
     .sort((a, b) => a.season - b.season || a.number - b.number);
 

@@ -14,6 +14,7 @@ import { tmdbIdFrom, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { AddToListSheet } from './AddToListSheet';
 import { EpisodeRow } from './EpisodeRow';
+import { EpisodeSheet } from './EpisodeSheet';
 import { RateSheet } from './RateSheet';
 import { RatingTrio } from './RatingTrio';
 
@@ -23,6 +24,7 @@ type OpenSheet =
   | { kind: 'trailer' }
   | { kind: 'rate' }
   | { kind: 'lists' }
+  | { kind: 'episode'; ep: Episode }
   | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
 export function ShowPage({ id }: { id: string }) {
@@ -269,7 +271,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
                     watched={watched.has(episodeKey(ep))}
                     isNext={next ? episodeKey(next) === episodeKey(ep) : false}
                     meta={episodeMeta(ep)}
+                    rating={lib.episodeRating(show.id, episodeKey(ep))}
                     onToggle={() => toggle(ep)}
+                    onOpen={() => setSheet({ kind: 'episode', ep })}
                   />
                 ))}
           </ol>
@@ -278,6 +282,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}
       {sheet?.kind === 'lists' && <AddToListSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'episode' && <EpisodeSheet show={show} ep={sheet.ep} onToggle={toggle} onClose={closeSheet} />}
       {sheet?.kind === 'rate' && (
         <RateSheet
           title={show.title}
