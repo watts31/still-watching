@@ -11,6 +11,8 @@ import { statusOf } from '../../lib/status';
 import { comingSoon } from '../../lib/toast';
 import { kindOf, useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
+import { upcomingFor } from '../../lib/upcoming';
+import { UpcomingRow } from '../Upcoming/Upcoming';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
@@ -43,7 +45,8 @@ export function Home() {
   const shows = order
     .filter((id) => lib.shows.includes(id) && !lib.isDropped(id)) // skip removed or dropped shows
     .map((id) => catalog.get(id))
-    .filter((s): s is Show => Boolean(s));
+    // Also skip finished shows whose details arrived after Home opened.
+    .filter((s): s is Show => Boolean(s) && !(s!.loaded && statusOf(s, lib.watchedSet(s!.id), false) === 'finished'));
   const [lead, ...rest] = shows;
 
   const mark = (show: Show, ep: Episode) => {
@@ -52,6 +55,7 @@ export function Home() {
   };
 
   const notice = statusNotice[catalog.status];
+  const upcoming = upcomingFor(lib, catalog.get, 30);
 
   return (
     <main className="screen home">
@@ -106,6 +110,24 @@ export function Home() {
                 );
               })}
             </div>
+          </section>
+        )}
+
+        {upcoming.length > 0 && (
+          <section className="section" aria-labelledby="coming-up">
+            <div className="section__head">
+              <h2 id="coming-up" className="t-section-title">
+                Coming Up
+              </h2>
+              <button type="button" className="section__link" onClick={() => navigate({ name: 'upcoming' })}>
+                See all
+              </button>
+            </div>
+            <ul className="up-list">
+              {upcoming.slice(0, 3).map((it) => (
+                <UpcomingRow key={it.key} item={it} showDay />
+              ))}
+            </ul>
           </section>
         )}
 

@@ -10,6 +10,7 @@ import './styles/show.css';
 import './styles/lists.css';
 import './styles/discover.css';
 import './styles/profile.css';
+import './styles/upcoming.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

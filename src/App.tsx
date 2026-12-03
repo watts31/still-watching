@@ -5,6 +5,7 @@ import { navigate, useRoute } from './lib/router';
 import { Discover } from './screens/Discover/Discover';
 import { Home } from './screens/Home/Home';
 import { Profile } from './screens/Profile/Profile';
+import { Upcoming } from './screens/Upcoming/Upcoming';
 import { ListDetail } from './screens/Lists/ListDetail';
 import { Lists } from './screens/Lists/Lists';
 import { Search } from './screens/Search/Search';
@@ -39,6 +40,7 @@ export function App() {
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
           {route.name === 'discover' && <Discover />}
           {route.name === 'profile' && <Profile />}
+          {route.name === 'upcoming' && <Upcoming />}
           {route.name === 'friends' && (
             <main className="screen placeholder">
               <h1 className="t-page-title">{placeholders[route.name].title}</h1>

@@ -22,6 +22,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Custom lists: create, rename, delete, mix shows and movies, All · Shows · Movies filter | ✅ Working |
 | Discover: Shows / Movies switch, trending, airing / in theaters, top rated, genres, quick add | ✅ Working |
 | Profile: stats, all-time Top 10 (drag to rank), favorite genres, how you rate | ✅ Working |
+| Coming Up: new episodes and movie release days, by day (Home + full screen) | ✅ Working |
 | Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | First-time rating tutorial (swipe the arc, tap the number to lock) | Planned |
