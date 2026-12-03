@@ -38,7 +38,9 @@ export const TOP_MAX = 10;
 /** Something you did (not a sync from your account): used to post activity for friends. */
 export type LibraryEvent =
   | { type: 'rate'; showId: string; rating: number | null }
-  | { type: 'mark'; showId: string; keys: string[]; before: string[] };
+  | { type: 'mark'; showId: string; keys: string[]; before: string[] }
+  /** Put on a list: your watchlist (listName undefined), a custom list, or your Top 10. `added` false = taken off. */
+  | { type: 'listed'; showId: string; listName?: string; top?: boolean; added: boolean };
 
 type Action =
   | { type: 'add'; showId: string }
@@ -228,8 +230,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo(
     () => ({
-      addShow: (showId: string) => dispatch({ type: 'add', showId }),
-      removeShow: (showId: string) => dispatch({ type: 'remove', showId }),
+      addShow: (showId: string) => {
+        const was = current.current.shows.includes(showId);
+        dispatch({ type: 'add', showId });
+        if (!was) emit({ type: 'listed', showId, added: true });
+      },
+      removeShow: (showId: string) => {
+        dispatch({ type: 'remove', showId });
+        emit({ type: 'listed', showId, added: false });
+      },
       markWatched: (showId: string, key: string | string[]) => {
         const before = current.current.watched[showId] ?? [];
         dispatch({ type: 'mark', showId, keys: asList(key) });
@@ -245,12 +254,22 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         dispatch({ type: 'createList', list: { id, name: name.trim() || 'Untitled list', showIds: firstShowId ? [firstShowId] : [], createdAt: Date.now() } });
+        if (firstShowId) emit({ type: 'listed', showId: firstShowId, listName: name.trim() || 'Untitled list', added: true });
         return id;
       },
       renameList: (listId: string, name: string) => dispatch({ type: 'renameList', listId, name: name.trim() || 'Untitled list' }),
       deleteList: (listId: string) => dispatch({ type: 'deleteList', listId }),
-      toggleInList: (listId: string, showId: string) => dispatch({ type: 'toggleInList', listId, showId }),
-      setTop: (ids: string[]) => dispatch({ type: 'setTop', ids }),
+      toggleInList: (listId: string, showId: string) => {
+        const list = current.current.lists.find((l) => l.id === listId);
+        dispatch({ type: 'toggleInList', listId, showId });
+        if (list) emit({ type: 'listed', showId, listName: list.name, added: !list.showIds.includes(showId) });
+      },
+      setTop: (ids: string[]) => {
+        const before = current.current.top;
+        dispatch({ type: 'setTop', ids });
+        for (const id of ids.slice(0, TOP_MAX)) if (!before.includes(id)) emit({ type: 'listed', showId: id, top: true, added: true });
+        for (const id of before) if (!ids.includes(id)) emit({ type: 'listed', showId: id, top: true, added: false });
+      },
       setName: (name: string) => dispatch({ type: 'setName', name }),
       replaceAll: (s: LibraryState) => dispatch({ type: 'replace', state: s }),
       subscribe: (fn: (e: LibraryEvent) => void) => {

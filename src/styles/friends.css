@@ -284,3 +284,19 @@ span.person-row__main {
 .name-nudge b {
   color: #e8bf4f;
 }
+
+.friend-list li {
+  position: relative;
+}
+.feed-mine {
+  color: #9db6ff;
+  font-weight: 600;
+}
+.feed-chat {
+  position: absolute;
+  right: 64px;
+  bottom: 10px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}

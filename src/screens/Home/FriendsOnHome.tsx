@@ -3,7 +3,8 @@ import { Button } from '../../components/Button';
 import { navigate } from '../../lib/router';
 import { useAccount } from '../../state/account';
 import { useFriends } from '../../state/friends';
-import { FeedList } from '../Friends/FeedList';
+import { FeedList, relevantToMe } from '../Friends/FeedList';
+import { useLibrary } from '../../state/library';
 import { shareInvite } from '../Friends/Friends';
 import { SignInSheet } from '../Profile/SignInSheet';
 
@@ -12,7 +13,8 @@ export function FriendsOnHome() {
   const account = useAccount();
   const fr = useFriends();
   const [signingIn, setSigningIn] = useState(false);
-  const items = fr.feed.slice(0, 6);
+  const lib = useLibrary();
+  const items = fr.feed.filter((a) => relevantToMe(a, lib)).slice(0, 6);
 
   return (
     <section className="section" aria-labelledby="friends-feed">

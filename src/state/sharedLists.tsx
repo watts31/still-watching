@@ -43,7 +43,7 @@ const oops = 'Couldn’t update the list. Check your connection and try again.';
 export function SharedListsProvider({ children }: { children: ReactNode }) {
   const account = useAccount();
   const fr = useFriends();
-  const { ensure } = useCatalog();
+  const { ensure, get: getTitle } = useCatalog();
   const me = account.userId;
   const [lists, setLists] = useState<SharedList[]>([]);
   const [ready, setReady] = useState(false);
@@ -160,11 +160,12 @@ export function SharedListsProvider({ children }: { children: ReactNode }) {
           ? await supabase.from('shared_list_items').delete().eq('list_id', id).eq('title_id', titleId)
           : await supabase.from('shared_list_items').insert({ list_id: id, title_id: titleId });
         if (error) await refresh();
+        else if (!has) supabase.from('activity').insert({ kind: 'added', title_id: titleId, title: getTitle(titleId)?.title ?? '', list_name: list?.name.slice(0, 60) }).then(() => {});
         return error ? oops : null;
       },
       refresh,
     };
-  }, [lists, ready, me, refresh]);
+  }, [lists, ready, me, refresh, getTitle]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

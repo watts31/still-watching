@@ -19,7 +19,7 @@ export interface Person {
   avatarColor: string;
 }
 
-export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10';
+export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added';
 
 export interface ActivityItem {
   id: number;
@@ -29,6 +29,8 @@ export interface ActivityItem {
   title: string;
   /** 1–10 */
   rating?: number;
+  /** For 'added': which list ("Weekend"); none = their watchlist. */
+  listName?: string;
   at: string;
 }
 
@@ -76,6 +78,13 @@ export function toPerson(id: string, name?: string | null): Person {
   return { id, name: n, initials, avatarColor: COLORS[hash(id) % COLORS.length] };
 }
 
+/** Friends' recent activity. Works before and after the list_name column exists (05_activity_added.sql). */
+async function loadActivity(ids: string[]) {
+  const q = (cols: string) => supabase.from('activity').select(cols).in('user_id', ids).order('created_at', { ascending: false }).limit(80);
+  const res = await q('id, user_id, kind, title_id, title, rating, list_name, created_at');
+  return res.error ? q('id, user_id, kind, title_id, title, rating, created_at') : res;
+}
+
 const PENDING_INVITE = 'still-watching.invite';
 export const rememberInvite = (code: string) => {
   try {
@@ -113,17 +122,15 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const [profiles, libraries, activity] = await Promise.all([
       ids.length ? supabase.from('profiles').select('id, name').in('id', ids) : Promise.resolve({ data: [] }),
       friendIds.length ? supabase.from('libraries').select('user_id, data').in('user_id', friendIds) : Promise.resolve({ data: [] }),
-      friendIds.length
-        ? supabase.from('activity').select('id, user_id, kind, title_id, title, rating, created_at').in('user_id', friendIds).order('created_at', { ascending: false }).limit(60)
-        : Promise.resolve({ data: [] }),
+      friendIds.length ? loadActivity(friendIds) : Promise.resolve({ data: [] }),
     ]);
     const ppl: Record<string, Person> = {};
     for (const id of ids) ppl[id] = toPerson(id);
     for (const p of (profiles.data ?? []) as { id: string; name: string }[]) ppl[p.id] = toPerson(p.id, p.name);
     const lb: Record<string, LibraryState> = {};
     for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
-    const items = ((activity.data ?? []) as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; created_at: string }[]).map(
-      (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, at: a.created_at }),
+    const items = ((activity.data ?? []) as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; created_at: string }[]).map(
+      (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, at: a.created_at }),
     );
     setRows(list);
     setPeople(ppl);
@@ -184,12 +191,20 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const subscribe = lib.subscribe; // stable
   useEffect(() => {
     if (!me) return;
-    const post = (kind: ActivityKind, titleId: string, rating?: number) => {
+    const post = (kind: ActivityKind, titleId: string, rating?: number, listName?: string) => {
       const title = getRef.current(titleId)?.title ?? '';
-      supabase.from('activity').insert({ kind, title_id: titleId, title, rating: rating ?? null }).then(() => {});
+      supabase.from('activity').insert({ kind, title_id: titleId, title, rating: rating ?? null, ...(listName ? { list_name: listName } : {}) }).then(() => {});
     };
     const timers = pendingRatings.current;
     const off = subscribe((e: LibraryEvent) => {
+      if (e.type === 'listed') {
+        const key = `${e.showId}|${e.top ? 'top' : e.listName ?? 'watchlist'}`;
+        clearTimeout(timers.get(key));
+        timers.delete(key);
+        if (!e.added) return; // taken off within a few seconds: never posted
+        timers.set(key, setTimeout(() => (timers.delete(key), e.top ? post('top10', e.showId) : post('added', e.showId, undefined, e.listName)), 6000));
+        return;
+      }
       if (e.type === 'rate') {
         clearTimeout(timers.get(e.showId));
         if (e.rating === null) return void timers.delete(e.showId);
