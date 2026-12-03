@@ -165,6 +165,9 @@ export function Home() {
             TMDB
           </a>
           <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</p>
+          <a className="credits__link" href={`${import.meta.env.BASE_URL}privacy.html`}>
+            Privacy Policy
+          </a>
         </footer>
       </div>
 

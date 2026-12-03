@@ -224,3 +224,8 @@
 .movie-tile.is-seen .art {
   opacity: 0.45;
 }
+.credits__link {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
