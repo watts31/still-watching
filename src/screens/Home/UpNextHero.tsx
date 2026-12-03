@@ -18,12 +18,14 @@ interface UpNextHeroProps {
   onMark: (ep: Episode) => void;
   onAnnounce: (text: string) => void;
   onOpen: () => void;
+  /** Opens Flick Pick. */
+  onPick?: () => void;
 }
 
 const me = { name: 'Your profile', avatarColor: 'var(--avatar-3)' };
 
 /** The big featured block at the top of Home: your next episode and one tap to log it. */
-export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }: UpNextHeroProps) {
+export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, onPick }: UpNextHeroProps) {
   const lib = useLibrary();
   const [flash, trigger] = useFlash(700);
   const [justMarked, setJustMarked] = useState('');
@@ -51,6 +53,11 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }:
           Still Watching<span className="logo__mark">?</span>
         </span>
         <div className="hero__actions">
+          {onPick && (
+            <button type="button" className="icon-btn" aria-label="Flick Pick" onClick={onPick}>
+              <Icon name="spark" />
+            </button>
+          )}
           <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
             <Icon name="search" />
           </button>

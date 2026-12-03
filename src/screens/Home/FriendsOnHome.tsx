@@ -20,7 +20,7 @@ export function FriendsOnHome() {
     <section className="section" aria-labelledby="friends-feed">
       <div className="section__head">
         <h2 id="friends-feed" className="t-section-title">
-          Friends
+          From Friends
         </h2>
         {account.session && (
           <button type="button" className="section__link" onClick={() => navigate({ name: 'friends' })}>

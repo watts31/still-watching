@@ -12,7 +12,7 @@ import { upcomingFor } from '../../lib/upcoming';
 import { UpcomingRow } from '../Upcoming/Upcoming';
 import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
-import { PickOnHome } from '../Pick/PickOnHome';
+import { FlickPickSheet, PickOnHome } from '../Pick/PickOnHome';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
@@ -39,6 +39,7 @@ export function Home() {
     return [...ids.filter(hasNext), ...ids.filter((id) => !hasNext(id))];
   });
   const [announcement, setAnnouncement] = useState('');
+  const [picking, setPicking] = useState(false);
 
   const shows = order
     .filter((id) => lib.shows.includes(id) && !lib.isDropped(id)) // skip removed or dropped shows
@@ -65,6 +66,7 @@ export function Home() {
           onMark={(ep) => lib.markWatched(lead.id, episodeKey(ep))}
           onAnnounce={setAnnouncement}
           onOpen={() => open(lead.id)}
+          onPick={() => setPicking(true)}
         />
       ) : (
         <section className="home-empty">
@@ -76,18 +78,19 @@ export function Home() {
           <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>
             Find a Show
           </Button>
+          <Button variant="secondary" icon={<Icon name="spark" size={18} />} onClick={() => setPicking(true)}>
+            Flick Pick
+          </Button>
         </section>
       )}
 
       <div className="home__sections">
         {notice && <p className="home__notice">{notice}</p>}
-        <InstallCard dismissible />
-
         {rest.length > 0 && (
           <section className="section" aria-labelledby="your-shows">
             <div className="section__head">
               <h2 id="your-shows" className="t-section-title">
-                Your Shows
+                Continue Watching
               </h2>
               <button type="button" className="section__link" onClick={() => navigate({ name: 'search' })}>
                 Add
@@ -136,6 +139,8 @@ export function Home() {
 
         <FriendsOnHome />
 
+        <InstallCard dismissible />
+
         <footer className="credits">
           <a className="credits__tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">
             TMDB
@@ -150,6 +155,7 @@ export function Home() {
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
+      {picking && <FlickPickSheet onClose={() => setPicking(false)} />}
     </main>
   );
 }
