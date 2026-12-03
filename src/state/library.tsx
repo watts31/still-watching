@@ -3,7 +3,7 @@
  * Later this syncs to your account; components won't need to change.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { initialRecent, initialWatched } from '../data/mock';
+import { starterShows } from '../data/starter';
 
 interface LibraryState {
   /** showId → watched episode keys ("s2e5") */
@@ -13,14 +13,19 @@ interface LibraryState {
 }
 
 type Action =
+  | { type: 'seed'; showId: string; keys: string[] }
   | { type: 'mark'; showId: string; key: string }
   | { type: 'unmark'; showId: string; key: string };
 
-const STORAGE_KEY = 'still-watching.library.v1';
+const STORAGE_KEY = 'still-watching.library.v2';
 
 function reducer(state: LibraryState, action: Action): LibraryState {
   const current = state.watched[action.showId] ?? [];
   switch (action.type) {
+    case 'seed':
+      // Sample progress for starter shows, applied once; never overwrites your own.
+      if (action.showId in state.watched || action.keys.length === 0) return state;
+      return { ...state, watched: { ...state.watched, [action.showId]: action.keys } };
     case 'mark':
       if (current.includes(action.key)) return state;
       return {
@@ -33,7 +38,7 @@ function reducer(state: LibraryState, action: Action): LibraryState {
 }
 
 function load(): LibraryState {
-  const fallback = { watched: initialWatched, recent: initialRecent };
+  const fallback: LibraryState = { watched: {}, recent: starterShows.filter((s) => s.inLibrary).map((s) => s.id) };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -46,6 +51,7 @@ function load(): LibraryState {
 interface LibraryApi {
   watchedSet: (showId: string) => ReadonlySet<string>;
   recent: string[];
+  seed: (showId: string, keys: string[]) => void;
   markWatched: (showId: string, key: string) => void;
   unmarkWatched: (showId: string, key: string) => void;
 }
@@ -69,6 +75,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     return out;
   }, [state.watched]);
 
+  const seed = useCallback((showId: string, keys: string[]) => dispatch({ type: 'seed', showId, keys }), []);
   const markWatched = useCallback((showId: string, key: string) => dispatch({ type: 'mark', showId, key }), []);
   const unmarkWatched = useCallback((showId: string, key: string) => dispatch({ type: 'unmark', showId, key }), []);
 
@@ -76,10 +83,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     () => ({
       watchedSet: (id) => sets[id] ?? new Set(),
       recent: state.recent,
+      seed,
       markWatched,
       unmarkWatched,
     }),
-    [sets, state.recent, markWatched, unmarkWatched],
+    [sets, state.recent, seed, markWatched, unmarkWatched],
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

@@ -32,7 +32,7 @@ export function FriendRow({ item, friend, show, onOpen }: FriendRowProps) {
           {item.detail} · {ago(item.hoursAgo)}
         </span>
       </div>
-      {show && <Artwork art={show.artwork} kind="poster" className="friend-row__thumb" />}
+      {show && <Artwork art={show.artwork} kind="poster" size="w154" className="friend-row__thumb" />}
       </button>
     </li>
   );

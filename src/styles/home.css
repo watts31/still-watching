@@ -14,6 +14,15 @@
   border-radius: 0;
   z-index: -2;
 }
+.hero__scrim-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 120px;
+  background: linear-gradient(180deg, rgba(7, 8, 11, 0.55) 0%, rgba(7, 8, 11, 0) 100%);
+  z-index: -1;
+}
 .hero__scrim {
   position: absolute;
   left: 0;
@@ -88,6 +97,35 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.home__notice {
+  margin: 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--fill-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- Credits (required by TMDB and JustWatch) ---------- */
+.credits {
+  padding: var(--space-2) var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+.credits__tmdb {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #01b4e4;
 }
 
 /* ---------- Placeholder tabs ---------- */

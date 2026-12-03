@@ -17,7 +17,9 @@ interface ShowCardProps {
 /** 16:9 card in "Your Shows" with a one-tap ✓ for the next episode. */
 export function ShowCard({ show, next, upcoming, progress, onMark, onOpen }: ShowCardProps) {
   const [flash, trigger] = useFlash();
-  const meta = next
+  const meta = !show.loaded
+    ? '\u00a0'
+    : next
     ? `Next: ${epLabel(next)}`
     : upcoming
       ? `New episode ${airDayLabel(upcoming.airDate)}`
@@ -26,7 +28,7 @@ export function ShowCard({ show, next, upcoming, progress, onMark, onOpen }: Sho
   return (
     <article className="show-card">
       <button type="button" className="show-card__open" onClick={onOpen} aria-label={`Open ${show.title}`}>
-        <Artwork art={show.artwork} kind="backdrop" alt="" className="show-card__art">
+        <Artwork art={show.artwork} kind="backdrop" size="w780" alt="" className="show-card__art">
           <ProgressBar value={progress} label={`${show.title} progress`} className="progress--edge" />
         </Artwork>
       </button>

@@ -347,3 +347,112 @@
     transform: none;
   }
 }
+
+/* ---------- Bottom sheet ---------- */
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-bubble) var(--radius-bubble) 0 0;
+  background: var(--surface-1);
+  outline: none;
+  animation: sheet-up var(--dur-base) var(--ease-out);
+}
+.sheet__grip {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--fill-strong);
+}
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.sheet__close {
+  margin: -8px -10px 0 0;
+  background: var(--fill);
+}
+.sheet__empty {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+  padding: var(--space-4) 0;
+}
+.sheet__foot {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.sheet__more {
+  width: 100%;
+}
+.sheet__credit {
+  text-align: center;
+}
+.wtw-group + .wtw-group {
+  margin-top: var(--space-5);
+}
+.wtw-group__label {
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+.wtw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wtw-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.wtw-row__logo {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  flex: 0 0 auto;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

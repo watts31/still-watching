@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TabBar, type TabId } from './components/TabBar';
 import { Toaster } from './components/Toaster';
 import { Home } from './screens/Home/Home';
+import { CatalogProvider } from './state/catalog';
 import { LibraryProvider } from './state/library';
 
 const placeholders: Record<Exclude<TabId, 'home'>, { title: string; body: string }> = {
@@ -20,6 +21,7 @@ export function App({ initialTab = 'home' }: { initialTab?: TabId }) {
 
   return (
     <LibraryProvider>
+      <CatalogProvider>
       <div className="app">
         {tab === 'home' ? (
           <Home />
@@ -32,6 +34,7 @@ export function App({ initialTab = 'home' }: { initialTab?: TabId }) {
         <Toaster />
         <TabBar active={tab} onSelect={select} unreadChats />
       </div>
+      </CatalogProvider>
     </LibraryProvider>
   );
 }

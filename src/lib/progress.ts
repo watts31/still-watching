@@ -1,7 +1,14 @@
 import type { Episode, Show } from '../data/types';
 import { episodeKey } from '../data/types';
 
-export const hasAired = (ep: Episode, now = Date.now()) => Date.parse(ep.airDate) <= now;
+/** "2026-12-05" as midnight local time (TMDB dates are plain days, not UTC moments). */
+const localDay = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+};
+
+/** Unannounced episodes (no date) count as not aired. */
+export const hasAired = (ep: Episode, now = Date.now()) => ep.airDate !== '' && localDay(ep.airDate) <= now;
 
 /** The next episode you can watch: the first aired one you haven't logged. */
 export function nextEpisode(show: Show, watched: ReadonlySet<string>, now = Date.now()): Episode | null {
@@ -31,12 +38,15 @@ export const epLabel = (ep: Pick<Episode, 'season' | 'number'>) => `S${ep.season
 
 /** "Friday", "Tomorrow", "Dec 14" */
 export function airDayLabel(iso: string, now = new Date()) {
-  const d = new Date(iso);
+  if (!iso) return 'soon';
+  // TMDB dates are plain days ("2026-12-05"): read them as local dates, not UTC.
+  const [y, m, day] = iso.slice(0, 10).split('-').map(Number);
+  const d = new Date(y, m - 1, day);
   const days = Math.round((d.setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Tomorrow';
-  if (days < 7) return new Date(iso).toLocaleDateString('en-US', { weekday: 'long' });
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (days < 7) return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'long' });
+  return new Date(y, m - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** "2h", "1d" */

@@ -1,40 +1,54 @@
 import { useState } from 'react';
 import { FriendRow } from '../../components/FriendRow';
 import { ShowCard } from '../../components/ShowCard';
-import { activity, friends, shows } from '../../data/mock';
-import { episodeKey, type Show } from '../../data/types';
+import { activity, friends, starterShows } from '../../data/starter';
+import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
 import { comingSoon } from '../../lib/toast';
+import { useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { UpNextHero } from './UpNextHero';
 
-const showsById = new Map(shows.map((s) => [s.id, s]));
+const libraryIds = new Set(starterShows.filter((s) => s.inLibrary).map((s) => s.id));
 const friendsById = new Map(friends.map((f) => [f.id, f]));
+
+const statusNotice: Partial<Record<CatalogStatus, string>> = {
+  'no-token': 'Real show data is off. Add a TMDB token (VITE_TMDB_TOKEN) to load shows.',
+  offline: 'Can’t reach TMDB right now. Showing what’s saved on this device.',
+};
 
 export function Home() {
   const lib = useLibrary();
+  const catalog = useCatalog();
   // Order is fixed when Home opens, so cards don't jump around as you log episodes.
-  const [order] = useState(() => lib.recent.filter((id) => showsById.has(id)));
+  const [order] = useState(() => lib.recent.filter((id) => libraryIds.has(id)));
   const [announcement, setAnnouncement] = useState('');
 
-  const lead = showsById.get(order[0]);
-  const rest = order.slice(1).map((id) => showsById.get(id)!) as Show[];
+  const shows = order.map((id) => catalog.get(id)).filter((s): s is Show => Boolean(s));
+  const [lead, ...rest] = shows;
 
-  const mark = (show: Show) => (ep: Parameters<typeof episodeKey>[0]) => lib.markWatched(show.id, episodeKey(ep));
+  const mark = (show: Show, ep: Episode) => {
+    lib.markWatched(show.id, episodeKey(ep));
+    setAnnouncement(`Marked ${show.title} S${ep.season} E${ep.number} watched`);
+  };
+
+  const notice = statusNotice[catalog.status];
 
   return (
     <main className="screen home">
       {lead && (
         <UpNextHero
           show={lead}
-          next={nextEpisode(lead, lib.watchedSet(lead.id))}
+          next={lead.loaded ? nextEpisode(lead, lib.watchedSet(lead.id)) : null}
           upcoming={nextUpcoming(lead)}
-          onMark={mark(lead)}
+          onMark={(ep) => lib.markWatched(lead.id, episodeKey(ep))}
           onAnnounce={setAnnouncement}
         />
       )}
 
       <div className="home__sections">
+        {notice && <p className="home__notice">{notice}</p>}
+
         <section className="section" aria-labelledby="your-shows">
           <div className="section__head">
             <h2 id="your-shows" className="t-section-title">
@@ -48,14 +62,11 @@ export function Home() {
                 <ShowCard
                   key={show.id}
                   show={show}
-                  next={nextEpisode(show, watched)}
+                  next={show.loaded ? nextEpisode(show, watched) : null}
                   upcoming={nextUpcoming(show)}
                   progress={showProgress(show, watched)}
+                  onMark={(ep) => mark(show, ep)}
                   onOpen={() => comingSoon('Show pages')}
-                  onMark={(ep) => {
-                    mark(show)(ep);
-                    setAnnouncement(`Marked ${show.title} S${ep.season} E${ep.number} watched`);
-                  }}
                 />
               );
             })}
@@ -80,13 +91,20 @@ export function Home() {
                   key={item.id}
                   item={item}
                   friend={friend}
-                  show={item.showId ? showsById.get(item.showId) : undefined}
+                  show={item.showId ? catalog.get(item.showId) : undefined}
                   onOpen={() => comingSoon(item.showId ? 'Show pages' : 'Shared lists')}
                 />
               );
             })}
           </ul>
         </section>
+
+        <footer className="credits">
+          <a className="credits__tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">
+            TMDB
+          </a>
+          <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</p>
+        </footer>
       </div>
 
       <p className="visually-hidden" aria-live="polite">

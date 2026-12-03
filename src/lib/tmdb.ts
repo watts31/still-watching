@@ -1,0 +1,167 @@
+/**
+ * TMDB client. Show data comes from TMDB; where-to-watch data comes from JustWatch via TMDB.
+ * Both must be credited in the app (see the credits on Home).
+ *
+ * Responses are cached on the device so repeat visits are instant and TMDB isn't asked twice.
+ */
+import type { Episode, Provider, Show, WatchOptions } from '../data/types';
+
+const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
+const API = 'https://api.themoviedb.org/3';
+const REGION = 'US';
+const CACHE_PREFIX = 'still-watching.tmdb.v1.';
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+export const tmdbEnabled = Boolean(TOKEN);
+
+export type ImageSize = 'w92' | 'w154' | 'w342' | 'w500' | 'w780' | 'w1280';
+
+export const imageUrl = (path: string | undefined, size: ImageSize) =>
+  path ? `https://image.tmdb.org/t/p/${size}${path}` : undefined;
+
+async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  if (!TOKEN) throw new Error('TMDB token missing');
+  const url = new URL(API + path);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`TMDB ${res.status} for ${path}`);
+  return (await res.json()) as T;
+}
+
+/* ---------- Raw TMDB shapes (only the fields we use) ---------- */
+
+interface RawProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path?: string | null;
+}
+
+interface RawProviders {
+  results?: Record<string, { link?: string; flatrate?: RawProvider[]; free?: RawProvider[]; ads?: RawProvider[]; rent?: RawProvider[]; buy?: RawProvider[] }>;
+}
+
+interface RawEpisode {
+  season_number: number;
+  episode_number: number;
+  name: string;
+  runtime?: number | null;
+  air_date?: string | null;
+}
+
+interface RawSeason {
+  season_number: number;
+  episode_count: number;
+  episodes?: RawEpisode[];
+}
+
+interface RawTv {
+  id: number;
+  name: string;
+  first_air_date?: string;
+  genres?: { name: string }[];
+  vote_average?: number;
+  backdrop_path?: string | null;
+  poster_path?: string | null;
+  episode_run_time?: number[];
+  seasons?: RawSeason[];
+  'watch/providers'?: RawProviders;
+  [appended: `season/${number}`]: RawSeason | undefined;
+}
+
+/* ---------- Mapping ---------- */
+
+const toProviders = (list?: RawProvider[]): Provider[] =>
+  (list ?? []).map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path ?? undefined }));
+
+function toWatch(raw?: RawProviders): WatchOptions {
+  const r = raw?.results?.[REGION];
+  return {
+    link: r?.link,
+    stream: toProviders(r?.flatrate),
+    free: toProviders([...(r?.free ?? []), ...(r?.ads ?? [])]),
+    rent: toProviders(r?.rent),
+    buy: toProviders(r?.buy),
+  };
+}
+
+function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show {
+  const fallbackRuntime = tv.episode_run_time?.[0] ?? 0;
+  const episodes: Episode[] = seasons
+    .flatMap((s) => s.episodes ?? [])
+    .map((e) => ({
+      season: e.season_number,
+      number: e.episode_number,
+      title: e.name,
+      runtimeMin: e.runtime ?? fallbackRuntime,
+      airDate: e.air_date ?? '',
+    }))
+    .sort((a, b) => a.season - b.season || a.number - b.number);
+
+  return {
+    id,
+    tmdbId: tv.id,
+    title: tv.name,
+    year: tv.first_air_date ? Number(tv.first_air_date.slice(0, 4)) : undefined,
+    genres: (tv.genres ?? []).map((g) => g.name),
+    rating: tv.vote_average,
+    episodes,
+    artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
+    watch: toWatch(tv['watch/providers']),
+    loaded: true,
+  };
+}
+
+/* ---------- Fetching ---------- */
+
+async function fetchShow(id: string, tmdbId: number, tone: string): Promise<Show> {
+  // 1st call: details, the season list and where to watch.
+  const tv = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: 'watch/providers' });
+  const seasonNumbers = (tv.seasons ?? []).filter((s) => s.season_number > 0 && s.episode_count > 0).map((s) => s.season_number);
+
+  // Then every season's episodes, up to 20 seasons per call (TMDB's limit).
+  const seasons: RawSeason[] = [];
+  for (let i = 0; i < seasonNumbers.length; i += 20) {
+    const chunk = seasonNumbers.slice(i, i + 20);
+    const data = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: chunk.map((n) => `season/${n}`).join(',') });
+    for (const n of chunk) {
+      const s = data[`season/${n}`];
+      if (s) seasons.push(s);
+    }
+  }
+  return toShow(id, tone, tv, seasons);
+}
+
+interface CacheEntry {
+  at: number;
+  show: Show;
+}
+
+function readCache(id: string): CacheEntry | null {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + id);
+    return raw ? (JSON.parse(raw) as CacheEntry) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(id: string, show: Show) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + id, JSON.stringify({ at: Date.now(), show } satisfies CacheEntry));
+  } catch {
+    /* storage full: skip caching */
+  }
+}
+
+/**
+ * Loads a show: hands back a cached copy right away (if any), then a fresh one when the cache is stale.
+ * `onShow` may be called twice: cached, then fresh.
+ */
+export async function loadShow(id: string, tmdbId: number, tone: string, onShow: (s: Show) => void) {
+  const cached = readCache(id);
+  if (cached) onShow({ ...cached.show, artwork: { ...cached.show.artwork, tone } });
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return;
+  const fresh = await fetchShow(id, tmdbId, tone);
+  writeCache(id, fresh);
+  onShow(fresh);
+}

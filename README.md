@@ -8,14 +8,15 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 
 | Area | State |
 |---|---|
-| Home: Up Next, Your Shows, Friends feed | ✅ Working with sample data |
+| Home: Up Next, Your Shows, Friends feed | ✅ Working |
 | Mark Watched (saved on this device) | ✅ Working |
-| Discover, Lists, Friends tabs | Placeholders |
-| Real show data (TMDB) | Next |
+| Real shows, episodes, artwork (TMDB) | ✅ Working, cached on device |
+| Where to Watch (JustWatch via TMDB) | ✅ Working (US) |
+| Discover, Lists, Friends tabs, show pages | Placeholders |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |
 
-All show titles, names and numbers are placeholders until TMDB is connected.
+Shows are real (a starter library with sample progress). Friends and their activity are placeholders until accounts exist.
 
 ## Run it
 
@@ -28,6 +29,10 @@ npm run build    # production build in dist/
 ```
 
 Every push to `main` also publishes a test version to GitHub Pages (see `.github/workflows/deploy.yml`).
+
+**TMDB token:** the build reads `VITE_TMDB_TOKEN`. On GitHub it comes from the `TMDB_TOKEN` Actions secret. To run locally, create `.env.local` (git-ignored) with `VITE_TMDB_TOKEN=<your API Read Access Token>`. Without it the app runs, but shows a notice instead of real data.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data comes from JustWatch.
 
 ## How it's organized
 

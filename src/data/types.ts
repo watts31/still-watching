@@ -1,7 +1,7 @@
-/** Artwork for a title. `tone` is the placeholder shown until (or instead of) a real image. */
+/** Artwork for a title. Paths are TMDB image paths; `tone` shows until (or instead of) the image. */
 export interface Artwork {
-  backdrop?: string;
-  poster?: string;
+  backdropPath?: string;
+  posterPath?: string;
   tone: string;
 }
 
@@ -10,18 +10,38 @@ export interface Episode {
   number: number;
   title: string;
   runtimeMin: number;
-  /** ISO date; in the future means it hasn't aired yet. */
+  /** "YYYY-MM-DD", or "" if not announced. In the future means it hasn't aired. */
   airDate: string;
+}
+
+export interface Provider {
+  id: number;
+  name: string;
+  logoPath?: string;
+}
+
+/** Where to watch in one country. Data from JustWatch, via TMDB. */
+export interface WatchOptions {
+  link?: string;
+  stream: Provider[];
+  free: Provider[];
+  rent: Provider[];
+  buy: Provider[];
 }
 
 export interface Show {
   id: string;
+  tmdbId?: number;
   title: string;
+  year?: number;
   genres: string[];
-  /** Where to watch, e.g. ["Netflix"]. Will come from JustWatch via TMDB. */
-  services: string[];
+  /** 0–10 public score */
+  rating?: number;
   episodes: Episode[];
   artwork: Artwork;
+  watch?: WatchOptions;
+  /** false until real data has arrived */
+  loaded: boolean;
 }
 
 export interface Friend {
