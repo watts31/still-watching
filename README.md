@@ -76,3 +76,5 @@ src/
 
 ## To revisit
 - **Install prompt** ("Get the app" card / install after accepting an invite): didn't appear in a quick test. Note Chrome never offers installs in Incognito, so retest in a normal tab on a phone without the app installed (or on a friend's phone).
+- **Guest accounts (Supabase anonymous sign-in)** so everyone's library is saved online from first open, even without signing in. Signing in later upgrades the guest account in place. Needs "Allow anonymous sign-ins" turned on in Supabase; plus a cleanup for guest accounts unused 6+ months and a gentle "sign in to keep this safe" nudge. Do this before a domain move or wide sharing.
+- **Domain move handoff**: when moving off watts31.github.io, the old address passes your sign-in to the new domain and redirects, so guests and signed-in people keep everything. Also update Supabase Site URL / Redirect URLs and Google's authorized origins.
