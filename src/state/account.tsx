@@ -24,6 +24,8 @@ interface AccountApi {
   /** The server's reason when saving or loading failed (for troubleshooting). */
   syncError?: string;
   sendCode: (email: string) => Promise<string | null>;
+  /** Leaves the app for Google's sign-in page, then comes back signed in. */
+  signInWithGoogle: () => Promise<string | null>;
   verifyCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
@@ -197,6 +199,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return error ? friendlyError(error.message) : null;
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl() } });
+    return error ? friendlyError(error.message) : null;
+  }, []);
+
   const verifyCode = useCallback(async (email: string, code: string) => {
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
     return error ? friendlyError(error.message) : null;
@@ -213,8 +220,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [userId, push, replaceAll]);
 
   const api = useMemo<AccountApi>(
-    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, verifyCode, signOut }),
-    [session, userId, sync, syncError, sendCode, verifyCode, signOut],
+    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut }),
+    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }
