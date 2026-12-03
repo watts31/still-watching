@@ -3,7 +3,6 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Provider } from '../../data/types';
-import { goBack } from '../../lib/router';
 import { baseName, isMine, MAJOR, serviceChoices } from '../../lib/services';
 import { showToast } from '../../lib/toast';
 import { useAccount, type SyncStatus } from '../../state/account';
@@ -19,13 +18,10 @@ const syncText: Record<SyncStatus, string> = {
   error: 'Couldn’t save. Will try again',
 };
 
-/** Settings: your streaming services, your account, and the fine print. */
-export function Settings() {
+/** Pick your streaming services: popular ones first, search for the rest. */
+export function ServicesPicker() {
   const lib = useLibrary();
-  const account = useAccount();
   const [choices, setChoices] = useState<Provider[] | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-  const [confirmOut, setConfirmOut] = useState(false);
   const [q, setQ] = useState('');
 
   useEffect(() => {
@@ -38,20 +34,7 @@ export function Settings() {
   };
 
   return (
-    <main className="screen settings">
-      <header className="list-detail__bar">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
-          <Icon name="chevronLeft" size={24} strokeWidth={2} />
-        </button>
-      </header>
-      <div className="list-detail__head">
-        <h1 className="t-page-title">Settings</h1>
-      </div>
-
-      <section className="settings__section" aria-labelledby="services">
-        <h2 id="services" className="t-section-title">
-          Your Streaming Services
-        </h2>
+      <section className="settings__section" aria-label="Your streaming services">
         <p className="settings__note">Pick what you have. They show up first everywhere, and titles on them get an “On your …” label.</p>
         {choices === null ? (
           <div className="service-grid" aria-busy="true">
@@ -79,7 +62,7 @@ export function Settings() {
                     { label: 'More services', items: shown.filter((p) => !majorKeys.has(baseName(p.name))) },
                   ];
               if (!shown.length) return <p className="settings__note">No service matches “{q.trim()}”.</p>;
-              return groups.map((g) => (
+              return groups.filter((g) => g.items.length).map((g) => (
                 <div key={g.label || 'results'}>
                   {g.label && <p className="t-eyebrow settings__group">{g.label}</p>}
                   <div className="service-grid">
@@ -107,11 +90,17 @@ export function Settings() {
         )}
         {lib.services.length > 0 && <p className="settings__note">{lib.services.length} selected</p>}
       </section>
+  );
+}
 
-      <section className="settings__section" aria-labelledby="account">
-        <h2 id="account" className="t-section-title">
-          Account
-        </h2>
+/** Sign-in status, saving status and Sign Out (or Sign In). */
+export function AccountPanel() {
+  const account = useAccount();
+  const [signingIn, setSigningIn] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  return (
+    <>
+      <section className="settings__section" aria-label="Account">
         {account.session ? (
           <div className="settings__rows">
             <div className="settings__row">
@@ -149,20 +138,7 @@ export function Settings() {
           </div>
         )}
       </section>
-
-      <section className="settings__section" aria-labelledby="about">
-        <h2 id="about" className="t-section-title">
-          About
-        </h2>
-        <div className="settings__rows">
-          <a className="settings__row settings__link" href={`${import.meta.env.BASE_URL}privacy.html`}>
-            <span>Privacy Policy</span>
-            <Icon name="chevronRight" size={18} />
-          </a>
-          <p className="settings__note">Show and movie data from TMDB (not endorsed or certified by TMDB). Streaming data from JustWatch.</p>
-        </div>
-      </section>
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
-    </main>
+    </>
   );
 }

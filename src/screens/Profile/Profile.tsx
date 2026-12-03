@@ -18,19 +18,22 @@ import { TOP_MAX, useLibrary } from '../../state/library';
 import { FeedList } from '../Friends/FeedList';
 import { Badges } from './Badges';
 import { SignInSheet } from './SignInSheet';
+import { AccountPanel, ServicesPicker } from '../Settings/Settings';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 
-type Tab = 'overview' | 'ratings' | 'activity' | 'badges';
-const TABS: [Tab, string][] = [
-  ['overview', 'Overview'],
-  ['ratings', 'Ratings'],
-  ['activity', 'Activity'],
-  ['badges', 'Badges'],
-];
-const TAB_KEY = 'still-watching.profile.tab';
+type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'services' | 'account';
+const TITLES: Record<Section, string> = {
+  top10: 'Your Top 10',
+  ratings: 'Ratings',
+  badges: 'Badges',
+  stats: 'Stats & Taste',
+  activity: 'Activity',
+  services: 'Streaming Services',
+  account: 'Account',
+};
 
-/** Your profile: who you are, what you love, and everything you've rated, in tabs. */
+/** Your profile: your picture and name up top, then everything else one tap away. */
 export function Profile() {
   const lib = useLibrary();
   const { get } = useCatalog();
@@ -40,118 +43,157 @@ export function Profile() {
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
-  const [tab, setTabState] = useState<Tab>(() => (sessionStorage.getItem(TAB_KEY) as Tab | null) ?? 'overview');
-  const setTab = (t: Tab) => {
-    setTabState(t);
-    sessionStorage.setItem(TAB_KEY, t);
-  };
+  const [confirmOut, setConfirmOut] = useState(false);
   const name = lib.name || 'You';
   const badges = badgeStates(stats, lib);
+  const earned = badges.reduce((n, b) => n + b.level, 0);
+  const go = (id: Section) => navigate({ name: 'me', id });
 
-  const strip: { value: string; label: string; onClick?: () => void }[] = [
-    { value: fmtHours(stats.minutes), label: 'Hours' },
-    { value: stats.ratingTotal.toLocaleString(), label: 'Rated' },
-    { value: (stats.showsFinished + stats.movies).toLocaleString(), label: 'Finished' },
-    ...(account.session ? [{ value: fr.friends.length.toLocaleString(), label: fr.friends.length === 1 ? 'Friend' : 'Friends', onClick: () => navigate({ name: 'friends' }) }] : []),
+  const mine: { id: Section; label: string; detail?: string }[] = [
+    { id: 'top10', label: 'Your Top 10', detail: lib.top.length ? `${lib.top.length} of 10` : undefined },
+    { id: 'ratings', label: 'Ratings', detail: stats.ratingTotal ? String(stats.ratingTotal) : undefined },
+    { id: 'badges', label: 'Badges', detail: `${earned} earned` },
+    { id: 'stats', label: 'Stats & Taste', detail: `${fmtHours(stats.minutes)} hrs` },
+    { id: 'activity', label: 'Activity' },
   ];
 
   return (
     <main className="screen profile">
-      <header className="list-detail__bar">
+      <header className="me-bar">
         <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
-          <Icon name="chevronLeft" size={24} strokeWidth={2} />
-        </button>
-        <button type="button" className="icon-btn" aria-label="Settings" onClick={() => navigate({ name: 'settings' })}>
-          <Icon name="gear" size={22} />
+          <Icon name="chevronLeft" size={26} strokeWidth={2} />
         </button>
       </header>
 
-      <section className="profile-hero">
-        <button type="button" className="profile-hero__pic" aria-label="Change profile picture" onClick={() => setPicking(true)}>
-          <Avatar person={{ id: 'me', name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={84} />
-          <span className="profile-hero__pic-edit" aria-hidden="true">
-            <Icon name="plus" size={14} strokeWidth={2.6} />
-          </span>
+      <section className="me-hero">
+        <button type="button" className="me-hero__pic" aria-label="Change profile picture" onClick={() => setPicking(true)}>
+          <Avatar person={{ id: 'me', name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={116} />
         </button>
-        <h1 className="t-page-title profile-hero__name">{name}</h1>
-        {lib.bio ? <p className="profile-hero__bio">{lib.bio}</p> : null}
-        {lib.services.length > 0 && (
-          <button type="button" className="profile-hero__services" onClick={() => navigate({ name: 'settings' })} aria-label="Your streaming services">
-            {lib.services.slice(0, 6).map((s) => (
-              <ProviderLogo key={s.id} provider={s} size={22} />
-            ))}
-          </button>
-        )}
-        <div className="profile-hero__strip">
-          {strip.map((s) =>
-            s.onClick ? (
-              <button key={s.label} type="button" className="strip-stat" onClick={s.onClick}>
-                <b>{s.value}</b>
-                <span>{s.label}</span>
-              </button>
-            ) : (
-              <span key={s.label} className="strip-stat">
-                <b>{s.value}</b>
-                <span>{s.label}</span>
-              </span>
-            ),
-          )}
-        </div>
-        <div className="profile-hero__actions">
-          <Button variant="secondary" grow onClick={() => setEditing(true)}>
-            Edit Profile
-          </Button>
-          {lib.services.length === 0 && (
-            <Button variant="secondary" grow onClick={() => navigate({ name: 'settings' })}>
-              Add Your Services
-            </Button>
-          )}
-        </div>
+        <h1 className="me-hero__name">{name}</h1>
+        {lib.bio && <p className="me-hero__bio">{lib.bio}</p>}
+        <p className="me-hero__stats">
+          {fmtHours(stats.minutes)} hours · {stats.ratingTotal} rated
+          {account.session ? ` · ${fr.friends.length} friend${fr.friends.length === 1 ? '' : 's'}` : ''}
+        </p>
+        <button type="button" className="me-hero__edit" onClick={() => setEditing(true)}>
+          Edit Profile
+        </button>
       </section>
 
-      {account.session === null && (
-        <section className="account-card">
-          <div>
-            <p className="account-card__title">Save your library</p>
-            <p className="account-card__body">Sign in to keep everything safe, use it on any device, and add friends.</p>
-          </div>
-          <Button variant="primary" onClick={() => setSigningIn(true)}>
-            Sign In
-          </Button>
-        </section>
-      )}
-
-      <nav className="profile-tabs" role="tablist" aria-label="Profile">
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : undefined} onClick={() => setTab(id)}>
-            {label}
+      <nav className="me-menu" aria-label="Your stuff">
+        {mine.map((r) => (
+          <button key={r.id} type="button" className="me-row" onClick={() => go(r.id)}>
+            <span className="me-row__label">{r.label}</span>
+            {r.detail && <span className="me-row__detail">{r.detail}</span>}
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
           </button>
         ))}
       </nav>
 
-      <div className="profile-tab" role="tabpanel">
-        {tab === 'overview' && <Overview stats={stats} badges={badges} onSeeBadges={() => setTab('badges')} />}
-        {tab === 'ratings' && <RatingsTab />}
-        {tab === 'activity' && <ActivityTab />}
-        {tab === 'badges' && <Badges states={badges} />}
-      </div>
+      <nav className="me-menu" aria-label="Settings">
+        <button type="button" className="me-row" onClick={() => go('services')}>
+          <span className="me-row__label">Streaming Services</span>
+          <span className="me-row__detail">
+            {lib.services.length ? (
+              <span className="me-row__logos">
+                {lib.services.slice(0, 3).map((sv) => (
+                  <ProviderLogo key={sv.id} provider={sv} size={22} />
+                ))}
+              </span>
+            ) : (
+              'Add yours'
+            )}
+          </span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
+        <button type="button" className="me-row" onClick={() => go('account')}>
+          <span className="me-row__label">Account</span>
+          {account.session === null && <span className="me-row__detail">Not signed in</span>}
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
+        <a className="me-row" href={`${import.meta.env.BASE_URL}privacy.html`}>
+          <span className="me-row__label">Privacy & Legal</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </a>
+        {account.session ? (
+          <button
+            type="button"
+            className="me-row"
+            onClick={async () => {
+              if (!confirmOut) return setConfirmOut(true);
+              await account.signOut();
+              setConfirmOut(false);
+              showToast('Signed out. Your library is safe in your account');
+            }}
+          >
+            <span className="me-row__label">{confirmOut ? 'Tap again to sign out' : 'Sign Out'}</span>
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+          </button>
+        ) : (
+          <button type="button" className="me-row" onClick={() => setSigningIn(true)}>
+            <span className="me-row__label">Sign In</span>
+            <span className="me-row__detail">Save your library</span>
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+          </button>
+        )}
+      </nav>
+
+      <p className="me-version">Still Watching? · test build</p>
 
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
-      {editing && <EditProfileSheet onClose={() => setEditing(false)} onPicture={() => { setEditing(false); setPicking(true); }} />}
+      {editing && (
+        <EditProfileSheet
+          onClose={() => setEditing(false)}
+          onPicture={() => {
+            setEditing(false);
+            setPicking(true);
+          }}
+        />
+      )}
       {picking && <AvatarPicker onClose={() => setPicking(false)} />}
     </main>
   );
 }
 
-/* ---------- Overview ---------- */
+/** One section of your profile on its own page: back arrow, centered title. */
+export function MePage({ id }: { id: string }) {
+  const lib = useLibrary();
+  const { get } = useCatalog();
+  const stats = useMemo(() => profileStats(lib, get), [lib, get]);
+  const section = (id in TITLES ? id : 'stats') as Section;
+  return (
+    <main className="screen profile me-page">
+      <header className="me-bar me-bar--titled">
+        <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
+          <Icon name="chevronLeft" size={26} strokeWidth={2} />
+        </button>
+        <h1 className="me-bar__title">{TITLES[section]}</h1>
+        <span className="me-bar__spacer" aria-hidden="true" />
+      </header>
+      {section === 'top10' && <TopTenPage />}
+      {section === 'ratings' && <RatingsTab />}
+      {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
+      {section === 'stats' && <StatsPage stats={stats} />}
+      {section === 'activity' && <ActivityTab />}
+      {section === 'services' && <ServicesPicker />}
+      {section === 'account' && <AccountPanel />}
+    </main>
+  );
+}
 
-function Overview({ stats, badges, onSeeBadges }: { stats: ProfileStats; badges: ReturnType<typeof badgeStates>; onSeeBadges: () => void }) {
+function TopTenPage() {
   const lib = useLibrary();
   const fillFromRatings = () => {
     const picks = topCandidates(lib).filter((id) => lib.ratings[id]).slice(0, TOP_MAX);
     lib.setTop(picks);
     showToast(`Added your ${picks.length} top rated`);
   };
+  return <TopTen onFillFromRatings={Object.keys(lib.ratings).length > 0 ? fillFromRatings : undefined} />;
+}
+
+/* ---------- Overview ---------- */
+
+function StatsPage({ stats }: { stats: ProfileStats }) {
   const maxGenre = stats.genres[0]?.count ?? 1;
   const maxRating = Math.max(1, ...stats.ratingCounts);
   const tiles = [
@@ -163,10 +205,6 @@ function Overview({ stats, badges, onSeeBadges }: { stats: ProfileStats; badges:
 
   return (
     <>
-      <TopTen onFillFromRatings={Object.keys(lib.ratings).length > 0 ? fillFromRatings : undefined} />
-
-      <Badges states={badges} limit={6} onSeeAll={onSeeBadges} />
-
       <section className="profile__stats" aria-label="Your stats">
         {tiles.map((t) => (
           <div key={t.label} className="stat-tile">
