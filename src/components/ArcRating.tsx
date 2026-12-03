@@ -133,7 +133,6 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const rated = v !== undefined;
   const [tx, ty] = pointAt((v ?? 0) / 5);
   // Lock sits just right of the number, measured from the number as drawn.
-  const shown = rated ? fmtStars(v) : '';
   const lockX = 150 + numWidth / 2 + 16;
   const showLock = rated; // open while you can change it, closed once locked
 

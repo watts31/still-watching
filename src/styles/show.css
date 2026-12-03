@@ -576,3 +576,19 @@
 .ep-sheet__upcoming {
   text-align: center;
 }
+
+/* Movie credits */
+.credits-list {
+  gap: var(--space-3);
+}
+.credits-list p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-secondary);
+}
+.credits-list .t-eyebrow {
+  color: var(--text-muted);
+}

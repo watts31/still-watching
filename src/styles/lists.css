@@ -212,3 +212,11 @@
   color: var(--on-primary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
+
+/* All · Shows · Movies */
+.list-filter {
+  display: flex;
+  gap: 8px;
+  padding: 0 var(--space-5);
+  margin-bottom: var(--space-4);
+}

@@ -6,14 +6,14 @@ import { epLabel, nextEpisode } from '../../lib/progress';
 import { fmtStars, toStars } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
-import { useCatalog } from '../../state/catalog';
+import { countTitles, kindOf, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { useAllLists } from './useListContents';
 
 const emptyText: Record<string, string> = {
   watching: 'Shows you’ve started show up here automatically.',
-  want: 'Shows you’ve added but haven’t started show up here.',
-  finished: 'Shows you’ve watched to the very end show up here.',
+  want: 'Shows and movies you’ve added but haven’t started show up here.',
+  finished: 'Movies you’ve seen and shows you’ve watched to the very end show up here.',
   dropped: 'Shows you gave up on show up here. Drop a show from its page.',
 };
 
@@ -24,6 +24,7 @@ export function ListDetail({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(list?.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'tv' | 'movie'>('all');
 
   useEffect(() => {
     if (list) setName(list.name);
@@ -38,8 +39,16 @@ export function ListDetail({ id }: { id: string }) {
     );
   }
 
-  const shows = list.showIds.map((sid) => catalog.get(sid)).filter((s): s is Show => Boolean(s));
   const custom = list.custom;
+  const showCount = list.showIds.filter((sid) => kindOf(sid) === 'tv').length;
+  const movieCount = list.showIds.length - showCount;
+  const mixed = showCount > 0 && movieCount > 0;
+  const active = mixed ? filter : 'all';
+  const shows = list.showIds
+    .filter((sid) => active === 'all' || kindOf(sid) === active)
+    .map((sid) => catalog.get(sid))
+    .filter((s): s is Show => Boolean(s));
+  const countText = countTitles(list.showIds);
 
   const caption = (show: Show) => {
     if (list.id === 'watching' && show.loaded) {
@@ -79,19 +88,37 @@ export function ListDetail({ id }: { id: string }) {
           <h1 className="t-page-title">{list.name}</h1>
         )}
         <p className="t-caption">
-          {list.showIds.length} {list.showIds.length === 1 ? 'show' : 'shows'}
+          {countText}
           {custom ? '' : ' · updates automatically'}
         </p>
       </div>
 
+      {mixed && (
+        <div className="list-filter" role="tablist" aria-label="Show">
+          {(
+            [
+              ['all', 'All'],
+              ['tv', 'Shows'],
+              ['movie', 'Movies'],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={active === k} className={`genre-chip${active === k ? ' is-active' : ''}`} onClick={() => setFilter(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {shows.length === 0 ? (
-        <p className="list-detail__empty">{custom ? 'Add shows to this list from any show page.' : emptyText[list.id]}</p>
+        <p className="list-detail__empty">{custom ? 'Add shows and movies to this list from their pages.' : emptyText[list.id]}</p>
       ) : (
         <ul className="poster-grid">
           {shows.map((show) => (
             <li key={show.id} className="poster-grid__item">
               <button type="button" className="poster-grid__open" onClick={() => navigate({ name: 'show', id: show.id })} disabled={editing}>
-                <Artwork art={show.artwork} kind="poster" size="w342" alt="" />
+                <Artwork art={show.artwork} kind="poster" size="w342" alt="">
+                  {mixed && active === 'all' && show.kind === 'movie' && <span className="poster-kind">Movie</span>}
+                </Artwork>
                 <span className="poster-grid__title">{show.title}</span>
                 <span className="t-caption">{caption(show)}</span>
               </button>

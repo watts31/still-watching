@@ -1,5 +1,5 @@
 import { isStatusList, statusLists, statusOf } from '../../lib/status';
-import { useCatalog } from '../../state/catalog';
+import { kindOf, useCatalog } from '../../state/catalog';
 import { useLibrary, type CustomList } from '../../state/library';
 
 export interface ListContents {
@@ -10,7 +10,7 @@ export interface ListContents {
   custom?: CustomList;
 }
 
-/** The shows in a built-in list (worked out from your progress) or a custom list. */
+/** The shows and movies in a built-in list (worked out from your progress) or a custom list. */
 export function useAllLists() {
   const lib = useLibrary();
   const catalog = useCatalog();
@@ -20,7 +20,7 @@ export function useAllLists() {
   const builtIn: ListContents[] = statusLists.map((l) => ({
     id: l.id,
     name: l.name,
-    showIds: candidates.filter((id) => statusOf(catalog.get(id), lib.watchedSet(id), lib.isDropped(id)) === l.id),
+    showIds: candidates.filter((id) => statusOf(catalog.get(id), lib.watchedSet(id), lib.isDropped(id), kindOf(id)) === l.id),
   }));
   const custom: ListContents[] = lib.lists.map((l) => ({ id: l.id, name: l.name, showIds: l.showIds, custom: l }));
 

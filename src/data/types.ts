@@ -32,8 +32,12 @@ export interface WatchOptions {
   buy: Provider[];
 }
 
+/** A title is a TV show or a movie. Ids look like "tv-95396" or "movie-693134". */
+export type Kind = 'tv' | 'movie';
+
 export interface Show {
   id: string;
+  kind: Kind;
   tmdbId?: number;
   title: string;
   year?: number;
@@ -41,9 +45,15 @@ export interface Show {
   /** 0–10 public score */
   rating?: number;
   overview?: string;
-  /** No more episodes coming (ended or canceled). */
+  /** No more episodes coming (ended or canceled). Always true for movies. */
   ended?: boolean;
+  /** TV: every episode. Movies: empty. */
   episodes: Episode[];
+  /** Movies only. */
+  runtimeMin?: number;
+  releaseDate?: string;
+  director?: string;
+  cast?: string[];
   artwork: Artwork;
   watch?: WatchOptions;
   /** YouTube trailer, if TMDB lists one. */
@@ -78,3 +88,6 @@ export interface FriendActivity {
 export type EpisodeKey = string;
 
 export const episodeKey = (e: Pick<Episode, 'season' | 'number'>): EpisodeKey => `s${e.season}e${e.number}`;
+
+/** The one "episode" key a movie uses in your watch history. */
+export const MOVIE_KEY = 'movie';

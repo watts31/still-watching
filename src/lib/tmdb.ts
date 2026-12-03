@@ -1,15 +1,15 @@
 /**
- * TMDB client. Show data comes from TMDB; where-to-watch data comes from JustWatch via TMDB.
- * Both must be credited in the app (see the credits on Home).
+ * TMDB client for TV shows and movies. Title data comes from TMDB; where-to-watch data comes from
+ * JustWatch via TMDB. Both must be credited in the app (see the credits on Home).
  *
- * Responses are cached on the device so repeat visits are instant and TMDB isn't asked twice.
+ * Title details are cached on the device so repeat visits are instant and TMDB isn't asked twice.
  */
-import type { Episode, Provider, Show, WatchOptions } from '../data/types';
+import type { Episode, Kind, Provider, Show, WatchOptions } from '../data/types';
 
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v5.'; // v5 adds episode descriptions and stills
+const CACHE_PREFIX = 'still-watching.tmdb.v6.'; // v6 adds movies (titles carry a kind)
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
@@ -77,6 +77,21 @@ interface RawTv {
   [appended: `season/${number}`]: RawSeason | undefined;
 }
 
+interface RawMovie {
+  id: number;
+  title: string;
+  release_date?: string;
+  genres?: { name: string }[];
+  vote_average?: number;
+  overview?: string;
+  runtime?: number | null;
+  backdrop_path?: string | null;
+  poster_path?: string | null;
+  'watch/providers'?: RawProviders;
+  videos?: RawVideos;
+  credits?: { cast?: { name: string; order?: number }[]; crew?: { name: string; job?: string }[] };
+}
+
 /* ---------- Mapping ---------- */
 
 const toProviders = (list?: RawProvider[]): Provider[] =>
@@ -103,6 +118,8 @@ function pickTrailer(raw?: RawVideos): Show['trailer'] {
   return best ? { youtubeKey: best.key, name: best.name } : undefined;
 }
 
+const yearOf = (date?: string) => (date ? Number(date.slice(0, 4)) || undefined : undefined);
+
 function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show {
   const fallbackRuntime = tv.episode_run_time?.[0] ?? 0;
   const episodes: Episode[] = seasons
@@ -120,9 +137,10 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
 
   return {
     id,
+    kind: 'tv',
     tmdbId: tv.id,
     title: tv.name,
-    year: tv.first_air_date ? Number(tv.first_air_date.slice(0, 4)) : undefined,
+    year: yearOf(tv.first_air_date),
     genres: (tv.genres ?? []).map((g) => g.name),
     rating: tv.vote_average || undefined,
     overview: tv.overview || undefined,
@@ -131,6 +149,30 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
     artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
     watch: toWatch(tv['watch/providers']),
     trailer: pickTrailer(tv.videos),
+    loaded: true,
+  };
+}
+
+function toMovie(id: string, tone: string, m: RawMovie): Show {
+  const cast = [...(m.credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).slice(0, 6).map((c) => c.name);
+  return {
+    id,
+    kind: 'movie',
+    tmdbId: m.id,
+    title: m.title,
+    year: yearOf(m.release_date),
+    genres: (m.genres ?? []).map((g) => g.name),
+    rating: m.vote_average || undefined,
+    overview: m.overview || undefined,
+    ended: true,
+    episodes: [],
+    runtimeMin: m.runtime || undefined,
+    releaseDate: m.release_date || undefined,
+    director: m.credits?.crew?.find((c) => c.job === 'Director')?.name,
+    cast,
+    artwork: { backdropPath: m.backdrop_path ?? undefined, posterPath: m.poster_path ?? undefined, tone },
+    watch: toWatch(m['watch/providers']),
+    trailer: pickTrailer(m.videos),
     loaded: true,
   };
 }
@@ -153,6 +195,12 @@ async function fetchShow(id: string, tmdbId: number, tone: string): Promise<Show
     }
   }
   return toShow(id, tone, tv, seasons);
+}
+
+async function fetchMovie(id: string, tmdbId: number, tone: string): Promise<Show> {
+  // One call: details, where to watch, trailers, director and cast.
+  const m = await get<RawMovie>(`/movie/${tmdbId}`, { append_to_response: 'watch/providers,videos,credits', include_video_language: 'en,null' });
+  return toMovie(id, tone, m);
 }
 
 interface CacheEntry {
@@ -178,21 +226,22 @@ function writeCache(id: string, show: Show) {
 }
 
 /**
- * Loads a show: hands back a cached copy right away (if any), then a fresh one when the cache is stale.
- * `onShow` may be called twice: cached, then fresh.
+ * Loads a show or movie: hands back a cached copy right away (if any), then a fresh one when the
+ * cache is stale. `onShow` may be called twice: cached, then fresh.
  */
-export async function loadShow(id: string, tmdbId: number, tone: string, onShow: (s: Show) => void) {
+export async function loadShow(id: string, kind: Kind, tmdbId: number, tone: string, onShow: (s: Show) => void) {
   const cached = readCache(id);
   if (cached) onShow({ ...cached.show, artwork: { ...cached.show.artwork, tone } });
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return;
-  const fresh = await fetchShow(id, tmdbId, tone);
+  const fresh = kind === 'movie' ? await fetchMovie(id, tmdbId, tone) : await fetchShow(id, tmdbId, tone);
   writeCache(id, fresh);
   onShow(fresh);
 }
 
-/* ---------- Search & trending ---------- */
+/* ---------- Search & lists ---------- */
 
 export interface SearchResult {
+  kind: Kind;
   tmdbId: number;
   title: string;
   year?: number;
@@ -205,8 +254,11 @@ export interface SearchResult {
 interface RawSearch {
   results: {
     id: number;
-    name: string;
+    media_type?: string;
+    name?: string;
+    title?: string;
     first_air_date?: string;
+    release_date?: string;
     vote_average?: number;
     vote_count?: number;
     overview?: string;
@@ -215,43 +267,39 @@ interface RawSearch {
   }[];
 }
 
-const toResults = (raw: RawSearch): SearchResult[] =>
-  raw.results.map((r) => ({
-    tmdbId: r.id,
-    title: r.name,
-    year: r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : undefined,
-    rating: r.vote_count ? r.vote_average : undefined,
-    overview: r.overview ?? '',
-    posterPath: r.poster_path ?? undefined,
-    backdropPath: r.backdrop_path ?? undefined,
-  }));
-
-/** TV shows matching a search, most relevant first. */
-export async function searchTv(query: string): Promise<SearchResult[]> {
-  return toResults(await get<RawSearch>('/search/tv', { query, include_adult: 'false', language: 'en-US', page: '1' }));
-}
-
-/** This week's trending TV, for the empty search screen. Cached for the session. */
-let trendingCache: Promise<SearchResult[]> | null = null;
-export function trendingTv(): Promise<SearchResult[]> {
-  trendingCache ??= get<RawSearch>('/trending/tv/week', { language: 'en-US' }).then(toResults).catch((e) => {
-    trendingCache = null;
-    throw e;
+/** Turn TMDB results into ours. `kind` for single-type lists; mixed lists say per result. */
+const toResults = (raw: RawSearch, kind?: Kind): SearchResult[] =>
+  raw.results.flatMap((r) => {
+    const k = kind ?? (r.media_type === 'tv' || r.media_type === 'movie' ? r.media_type : undefined);
+    if (!k) return []; // people and anything else
+    return [
+      {
+        kind: k,
+        tmdbId: r.id,
+        title: (k === 'movie' ? r.title : r.name) ?? r.title ?? r.name ?? '',
+        year: yearOf(k === 'movie' ? r.release_date : r.first_air_date),
+        rating: r.vote_count ? r.vote_average : undefined,
+        overview: r.overview ?? '',
+        posterPath: r.poster_path ?? undefined,
+        backdropPath: r.backdrop_path ?? undefined,
+      },
+    ];
   });
-  return trendingCache;
-}
 
-/* ---------- Discover lists ---------- */
+/** Shows and movies matching a search, most relevant first. */
+export async function searchAll(query: string): Promise<SearchResult[]> {
+  return toResults(await get<RawSearch>('/search/multi', { query, include_adult: 'false', language: 'en-US', page: '1' }));
+}
 
 const listCache = new Map<string, Promise<SearchResult[]>>();
 
-/** A TMDB TV list, cached for the session (retried if it failed). */
-function tvList(path: string, params: Record<string, string> = {}): Promise<SearchResult[]> {
+/** A TMDB list, cached for the session (retried if it failed). */
+function list(path: string, kind: Kind | undefined, params: Record<string, string> = {}): Promise<SearchResult[]> {
   const key = path + JSON.stringify(params);
   let job = listCache.get(key);
   if (!job) {
     job = get<RawSearch>(path, { language: 'en-US', page: '1', ...params })
-      .then((r) => toResults(r).filter((x) => x.posterPath))
+      .then((r) => toResults(r, kind).filter((x) => x.posterPath))
       .catch((e) => {
         listCache.delete(key);
         throw e;
@@ -261,27 +309,45 @@ function tvList(path: string, params: Record<string, string> = {}): Promise<Sear
   return job;
 }
 
-export const discoverLists = {
-  trending: () => trendingTv(),
-  airing: () => tvList('/tv/on_the_air'),
-  topRated: () => tvList('/tv/top_rated'),
-  byGenre: (genreId: number) =>
-    tvList('/discover/tv', { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false' }),
+/** This week's trending shows and movies together, for the empty search screen. */
+export const trendingAll = () => list('/trending/all/week', undefined);
+
+const byGenre = (kind: Kind, genreId: number) =>
+  list(`/discover/${kind}`, kind, { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false' });
+
+/** The rows on Discover, per kind. */
+export const discoverRails: Record<Kind, { key: string; title: string; load: () => Promise<SearchResult[]> }[]> = {
+  tv: [
+    { key: 'tv-trending', title: 'Trending This Week', load: () => list('/trending/tv/week', 'tv') },
+    { key: 'tv-airing', title: 'Airing This Week', load: () => list('/tv/on_the_air', 'tv') },
+    { key: 'tv-top', title: 'Top Rated', load: () => list('/tv/top_rated', 'tv') },
+  ],
+  movie: [
+    { key: 'movie-trending', title: 'Trending This Week', load: () => list('/trending/movie/week', 'movie') },
+    { key: 'movie-theaters', title: 'In Theaters', load: () => list('/movie/now_playing', 'movie', { region: REGION }) },
+    { key: 'movie-top', title: 'Top Rated', load: () => list('/movie/top_rated', 'movie') },
+  ],
 };
+
+export const discoverByGenre = byGenre;
 
 export interface Genre {
   id: number;
   name: string;
 }
 
-let genreCache: Promise<Genre[]> | null = null;
-/** TV genres, e.g. Drama, Comedy, Sci-Fi & Fantasy. */
-export function tvGenres(): Promise<Genre[]> {
-  genreCache ??= get<{ genres: Genre[] }>('/genre/tv/list', { language: 'en-US' })
-    .then((r) => r.genres)
-    .catch((e) => {
-      genreCache = null;
-      throw e;
-    });
-  return genreCache;
+const genreCache = new Map<Kind, Promise<Genre[]>>();
+/** Genres for shows or movies, e.g. Drama, Comedy, Sci-Fi & Fantasy. */
+export function genresFor(kind: Kind): Promise<Genre[]> {
+  let job = genreCache.get(kind);
+  if (!job) {
+    job = get<{ genres: Genre[] }>(`/genre/${kind}/list`, { language: 'en-US' })
+      .then((r) => r.genres)
+      .catch((e) => {
+        genreCache.delete(kind);
+        throw e;
+      });
+    genreCache.set(kind, job);
+  }
+  return job;
 }

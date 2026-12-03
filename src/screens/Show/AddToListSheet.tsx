@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
 import type { Show } from '../../data/types';
 import { showToast } from '../../lib/toast';
+import { countTitles } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 
 interface AddToListSheetProps {
@@ -11,7 +12,7 @@ interface AddToListSheetProps {
   onClose: () => void;
 }
 
-/** Put a show in your custom lists, make a new list, or drop / resume the show. */
+/** Put a show or movie in your custom lists, make a new list, or drop / resume a show. */
 export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
   const lib = useLibrary();
   const [naming, setNaming] = useState(lib.lists.length === 0);
@@ -37,7 +38,7 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
               <li key={l.id}>
                 <button type="button" className="pick-list" role="checkbox" aria-checked={on} onClick={() => lib.toggleInList(l.id, show.id)}>
                   <span className="pick-list__name">{l.name}</span>
-                  <span className="t-caption">{l.showIds.length} {l.showIds.length === 1 ? 'show' : 'shows'}</span>
+                  <span className="t-caption">{countTitles(l.showIds)}</span>
                   <span className={`pick-list__box${on ? ' is-on' : ''}`} aria-hidden="true">
                     {on && <Icon name="check" size={14} strokeWidth={3} />}
                   </span>
@@ -56,7 +57,7 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
           <input
             id="new-list-name"
             className="text-input"
-            placeholder="New list name, e.g. Comfort shows"
+            placeholder="New list name, e.g. Comfort watches"
             value={name}
             maxLength={60}
             autoFocus
@@ -73,18 +74,22 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
         </button>
       )}
 
-      <div className="sheet__divider" />
-      <button
-        type="button"
-        className={`sheet__text-btn${dropped ? '' : ' is-danger'}`}
-        onClick={() => {
-          lib.setDropped(show.id, !dropped);
-          showToast(dropped ? `${show.title} is back in Your Shows` : `Dropped ${show.title}`);
-          onClose();
-        }}
-      >
-        {dropped ? 'Resume this show' : 'Drop this show'}
-      </button>
+      {show.kind !== 'movie' && (
+        <>
+        <div className="sheet__divider" />
+        <button
+          type="button"
+          className={`sheet__text-btn${dropped ? '' : ' is-danger'}`}
+          onClick={() => {
+            lib.setDropped(show.id, !dropped);
+            showToast(dropped ? `${show.title} is back in Your Shows` : `Dropped ${show.title}`);
+            onClose();
+          }}
+        >
+          {dropped ? 'Resume this show' : 'Drop this show'}
+        </button>
+        </>
+      )}
     </Sheet>
   );
 }

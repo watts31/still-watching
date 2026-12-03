@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { navigate } from '../../lib/router';
+import { countTitles } from '../../state/catalog';
 import { ListMosaic } from './ListMosaic';
 import { NewListSheet } from './NewListSheet';
 import { useAllLists } from './useListContents';
@@ -49,7 +50,7 @@ export function Lists() {
                   <span className="list-row__text">
                     <span className="list-row__name">{l.name}</span>
                     <span className="t-caption">
-                      {l.showIds.length} {l.showIds.length === 1 ? 'show' : 'shows'}
+                      {countTitles(l.showIds)}
                     </span>
                   </span>
                   <Icon name="chevronRight" size={18} strokeWidth={2} className="list-row__chev" />

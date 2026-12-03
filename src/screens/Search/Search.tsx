@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
-import { searchTv, tmdbEnabled, trendingTv, type SearchResult } from '../../lib/tmdb';
+import { searchAll, tmdbEnabled, trendingAll, type SearchResult } from '../../lib/tmdb';
 import { fmtPublic } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
@@ -10,7 +10,7 @@ import { useLibrary } from '../../state/library';
 
 type Status = 'loading' | 'done' | 'error';
 
-/** Search TMDB for shows; empty search shows what's trending this week. */
+/** Search TMDB for shows and movies together; empty search shows what's trending this week. */
 export function Search() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -33,7 +33,7 @@ export function Search() {
     // Wait for a pause in typing so we don't search on every letter.
     const timer = setTimeout(
       () => {
-        (q ? searchTv(q) : trendingTv())
+        (q ? searchAll(q) : trendingAll())
           .then((r) => {
             if (ticket !== latest.current) return; // an older search finished late: ignore it
             setResults(r);
@@ -54,7 +54,7 @@ export function Search() {
         </button>
         <label className="search__field">
           <Icon name="search" size={18} />
-          <span className="visually-hidden">Search shows</span>
+          <span className="visually-hidden">Search shows and movies</span>
           <input
             ref={input}
             type="search"
@@ -62,7 +62,7 @@ export function Search() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Search shows"
+            placeholder="Search shows and movies"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -77,11 +77,11 @@ export function Search() {
       <h1 className="t-eyebrow search__heading">{q ? 'Results' : 'Trending this week'}</h1>
 
       {status === 'error' && <p className="search__message">Can’t reach TMDB right now. Check your connection and try again.</p>}
-      {status === 'done' && results.length === 0 && <p className="search__message">No shows found for “{q}”.</p>}
+      {status === 'done' && results.length === 0 && <p className="search__message">Nothing found for “{q}”.</p>}
 
       <ul className={`search__results${status === 'loading' ? ' is-loading' : ''}`} aria-busy={status === 'loading'}>
         {results.map((r) => (
-          <ResultRow key={r.tmdbId} result={r} />
+          <ResultRow key={`${r.kind}-${r.tmdbId}`} result={r} />
         ))}
       </ul>
     </main>
@@ -91,10 +91,11 @@ export function Search() {
 function ResultRow({ result }: { result: SearchResult }) {
   const lib = useLibrary();
   const catalog = useCatalog();
-  const id = showIdFor(result.tmdbId);
+  const id = showIdFor(result.tmdbId, result.kind);
   const added = lib.has(id);
-  const seed = { tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
+  const seed = { kind: result.kind, tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
   const meta = [result.year, result.rating ? `★ ${fmtPublic(result.rating)}` : undefined].filter(Boolean).join(' · ');
+  const home = result.kind === 'movie' ? 'Movies to Watch' : 'Your Shows';
 
   return (
     <li className="result">
@@ -109,19 +110,22 @@ function ResultRow({ result }: { result: SearchResult }) {
         <Artwork art={{ tone: '#1a1c22', posterPath: result.posterPath }} kind="poster" size="w154" className="result__poster" />
         <span className="result__text">
           <span className="t-row-title">{result.title}</span>
-          {meta && <span className="t-caption">{meta}</span>}
+          <span className="t-caption">
+            <span className={`kind-tag kind-tag--${result.kind}`}>{result.kind === 'movie' ? 'Movie' : 'Show'}</span>
+            {meta}
+          </span>
         </span>
       </button>
       <button
         type="button"
         className={`result__add${added ? ' is-added' : ''}`}
-        aria-label={added ? `${result.title} is in Your Shows` : `Add ${result.title} to Your Shows`}
+        aria-label={added ? `${result.title} is in ${home}` : `Add ${result.title} to ${home}`}
         aria-pressed={added}
         onClick={() => {
           if (added) return;
           catalog.ensure(seed);
           lib.addShow(id);
-          showToast(`Added ${result.title} to Your Shows`);
+          showToast(`Added ${result.title} to ${home}`);
         }}
       >
         <Icon name={added ? 'check' : 'plus'} size={18} strokeWidth={2.4} />

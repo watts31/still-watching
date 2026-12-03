@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
 import { RatingScreen } from '../../components/RatingScreen';
 import { Sheet } from '../../components/Sheet';
 import { TrailerPlayer } from '../../components/TrailerPlayer';
-import { ProviderLogo, WhereToWatchSheet } from '../../components/WhereToWatchSheet';
+import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, isBefore, nextEpisode, nextUpcoming, seasonsOf, shortDate } from '../../lib/progress';
 import { fmtPublic, fmtStars, toStars, toStored } from '../../lib/rating';
-import { goBack } from '../../lib/router';
 import { showToast } from '../../lib/toast';
-import { tmdbIdFrom, useCatalog } from '../../state/catalog';
+import { parseTitleId, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { AddToListSheet } from './AddToListSheet';
 import { EpisodeRow } from './EpisodeRow';
 import { EpisodeSheet } from './EpisodeSheet';
+import { MovieDetail } from './MoviePage';
+import { Overview, TitleHero, WhereToWatchSection } from './parts';
 import { RatingTrio } from './RatingTrio';
 
 type OpenSheet =
@@ -31,27 +31,27 @@ type OpenSheet =
 export function ShowPage({ id }: { id: string }) {
   const lib = useLibrary();
   const { get, ensure } = useCatalog();
-  const tmdbId = tmdbIdFrom(id);
+  const parsed = parseTitleId(id);
   const show = get(id);
 
   useEffect(() => {
-    if (tmdbId) ensure({ tmdbId });
-  }, [tmdbId, ensure]);
+    if (parsed) ensure(parsed);
+  }, [id, ensure]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [id]);
 
-  if (!tmdbId) {
+  if (!parsed) {
     return (
       <main className="screen placeholder">
-        <h1 className="t-page-title">Show not found</h1>
-        <p>That link doesn’t point to a show.</p>
+        <h1 className="t-page-title">Not found</h1>
+        <p>That link doesn’t point to a show or movie.</p>
       </main>
     );
   }
   if (!show) return <main className="screen show" aria-busy="true" />;
-  return <ShowDetail key={id} show={show} lib={lib} />;
+  return parsed.kind === 'movie' ? <MovieDetail key={id} show={show} lib={lib} /> : <ShowDetail key={id} show={show} lib={lib} />;
 }
 
 function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibrary> }) {
@@ -67,7 +67,6 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const season = pickedSeason ?? next?.season ?? upcoming?.season ?? seasons[0] ?? 1;
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
-  const [overviewOpen, setOverviewOpen] = useState(false);
 
   const aired = show.episodes.filter((e) => hasAired(e));
   const watchedCount = aired.filter((e) => watched.has(episodeKey(e))).length;
@@ -80,7 +79,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
     show.genres.slice(0, 2).join(', ') || undefined,
     seasons.length ? `${seasons.length} season${seasons.length === 1 ? '' : 's'}` : undefined,
     show.rating ? `★ ${fmtPublic(show.rating)}` : undefined,
-  ].filter(Boolean);
+  ];
 
   const mark = (eps: Episode[]) => lib.markWatched(show.id, eps.map(episodeKey));
 
@@ -95,30 +94,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
     else mark([ep]);
   };
 
-  const stream = show.watch?.stream ?? [];
-  const otherWays = [...(show.watch?.free ?? []), ...(show.watch?.rent ?? []), ...(show.watch?.buy ?? [])];
-  const chips = (stream.length ? stream : otherWays).slice(0, 3);
-
   return (
     <main className="screen show">
-      <section className="show__hero">
-        <Artwork art={show.artwork} kind="backdrop" size="w1280" className="show__art" priority />
-        <div className="hero__scrim-top" aria-hidden="true" />
-        <div className="show__scrim" aria-hidden="true" />
-        <button type="button" className="icon-btn show__back" aria-label="Back" onClick={goBack}>
-          <Icon name="chevronLeft" size={24} strokeWidth={2} />
-        </button>
-        {show.trailer && (
-          <button type="button" className="show__trailer" onClick={() => setSheet({ kind: 'trailer' })}>
-            <Icon name="play" size={14} />
-            Trailer
-          </button>
-        )}
-        <div className="show__titles">
-          <h1 className="t-show-title">{show.title || ' '}</h1>
-          <p className="show__meta">{meta.length ? meta.join(' · ') : ' '}</p>
-        </div>
-      </section>
+      <TitleHero show={show} meta={meta} onTrailer={() => setSheet({ kind: 'trailer' })} />
 
       <div className="show__body">
         <div className="show__actions">
@@ -178,45 +156,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           </div>
         )}
 
-        <section className="show__section" aria-labelledby="wtw">
-          <div className="show__section-head">
-            <h2 id="wtw" className="t-section-title">
-              Where to Watch
-            </h2>
-            <span className="t-caption">Data from JustWatch</span>
-          </div>
-          {!show.loaded ? (
-            <div className="wtw-chips" aria-hidden="true">
-              <span className="wtw-chip is-skeleton" />
-              <span className="wtw-chip is-skeleton" />
-            </div>
-          ) : chips.length === 0 ? (
-            <p className="show__empty">Not streaming in the US right now.</p>
-          ) : (
-            <div className="wtw-chips">
-              {chips.map((p) => (
-                <button key={p.id} type="button" className="wtw-chip" onClick={() => setSheet({ kind: 'watch' })}>
-                  <ProviderLogo provider={p} size={24} />
-                  {p.name}
-                </button>
-              ))}
-              <button type="button" className="wtw-chip wtw-chip--more" onClick={() => setSheet({ kind: 'watch' })}>
-                {stream.length ? 'All options' : 'Rent or buy'}
-              </button>
-            </div>
-          )}
-        </section>
+        <WhereToWatchSection show={show} onOpen={() => setSheet({ kind: 'watch' })} />
 
-        {show.overview && (
-          <section className="show__section">
-            <p className={`show__overview${overviewOpen ? ' is-open' : ''}`}>{show.overview}</p>
-            {show.overview.length > 160 && (
-              <button type="button" className="section__link show__more" onClick={() => setOverviewOpen((o) => !o)}>
-                {overviewOpen ? 'Less' : 'More'}
-              </button>
-            )}
-          </section>
-        )}
+        <Overview text={show.overview} />
 
         <section className="show__section" aria-labelledby="episodes">
           <div className="show__section-head">

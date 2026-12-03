@@ -1,18 +1,20 @@
 /**
- * Every show the app knows about. A show appears instantly as a placeholder
+ * Every show and movie the app knows about. A title appears instantly as a placeholder
  * (title, color, any artwork we already have), then fills in from TMDB (cached on the device).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { activity, starterShows } from '../data/starter';
-import type { Artwork, Show } from '../data/types';
+import type { Artwork, Kind, Show } from '../data/types';
 import { loadShow, tmdbEnabled } from '../lib/tmdb';
 import { useLibrary } from './library';
 
 export type CatalogStatus = 'ready' | 'offline' | 'no-token';
 
-/** What we know about a show before its full data arrives. */
+/** What we know about a title before its full data arrives. */
 export interface ShowSeed {
   tmdbId: number;
+  /** Defaults to TV. */
+  kind?: Kind;
   title?: string;
   posterPath?: string;
   backdropPath?: string;
@@ -25,8 +27,14 @@ interface CatalogApi {
   status: CatalogStatus;
 }
 
-export const showIdFor = (tmdbId: number) => `tv-${tmdbId}`;
-export const tmdbIdFrom = (showId: string) => Number(showId.replace(/^tv-/, '')) || undefined;
+export const showIdFor = (tmdbId: number, kind: Kind = 'tv') => `${kind}-${tmdbId}`;
+
+/** "tv-95396" → { kind: 'tv', tmdbId: 95396 }; anything else → undefined */
+export function parseTitleId(id: string): { kind: Kind; tmdbId: number } | undefined {
+  const m = /^(tv|movie)-(\d+)$/.exec(id);
+  return m ? { kind: m[1] as Kind, tmdbId: Number(m[2]) } : undefined;
+}
+export const kindOf = (id: string): Kind => (id.startsWith('movie-') ? 'movie' : 'tv');
 
 const PALETTE = [
   ['#3d4f6b', '#151c28'],
@@ -48,7 +56,16 @@ function toneFor(id: string, tmdbId: number) {
 
 function placeholder(id: string, seed: ShowSeed): Show {
   const artwork: Artwork = { tone: toneFor(id, seed.tmdbId), posterPath: seed.posterPath, backdropPath: seed.backdropPath };
-  return { id, tmdbId: seed.tmdbId, title: seed.title ?? starterById.get(id)?.title ?? '', genres: [], episodes: [], artwork, loaded: false };
+  return {
+    id,
+    kind: seed.kind ?? 'tv',
+    tmdbId: seed.tmdbId,
+    title: seed.title ?? starterById.get(id)?.title ?? '',
+    genres: [],
+    episodes: [],
+    artwork,
+    loaded: false,
+  };
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
@@ -57,8 +74,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [shows, setShows] = useState<Record<string, Show>>(() => {
     const out: Record<string, Show> = {};
     for (const id of lib.shows) {
-      const tmdbId = tmdbIdFrom(id);
-      if (tmdbId) out[id] = placeholder(id, { tmdbId });
+      const parsed = parseTitleId(id);
+      if (parsed) out[id] = placeholder(id, parsed);
     }
     return out;
   });
@@ -66,7 +83,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const requested = useRef(new Set<string>());
 
   const ensure = useCallback((seed: ShowSeed) => {
-    const id = showIdFor(seed.tmdbId);
+    const kind = seed.kind ?? 'tv';
+    const id = showIdFor(seed.tmdbId, kind);
     setShows((prev) => {
       const existing = prev[id];
       if (!existing) return { ...prev, [id]: placeholder(id, seed) };
@@ -78,7 +96,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     });
     if (!tmdbEnabled || requested.current.has(id)) return;
     requested.current.add(id);
-    loadShow(id, seed.tmdbId, toneFor(id, seed.tmdbId), (show) => setShows((prev) => ({ ...prev, [id]: show }))).catch((err) => {
+    loadShow(id, kind, seed.tmdbId, toneFor(id, seed.tmdbId), (show) => setShows((prev) => ({ ...prev, [id]: show }))).catch((err) => {
       console.warn('[tmdb]', err);
       requested.current.delete(id); // allow a retry next time it's needed
       setFailed((n) => n + 1);
@@ -94,8 +112,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       ...activity.flatMap((a) => (a.showId ? [a.showId] : [])),
     ]);
     for (const id of ids) {
-      const tmdbId = tmdbIdFrom(id);
-      if (tmdbId) ensure({ tmdbId });
+      const parsed = parseTitleId(id);
+      if (parsed) ensure(parsed);
     }
   }, [lib.shows, lib.dropped, lib.lists, ensure]);
 
@@ -112,4 +130,14 @@ export function useCatalog() {
   const ctx = useContext(CatalogContext);
   if (!ctx) throw new Error('useCatalog must be used inside <CatalogProvider>');
   return ctx;
+}
+
+/** "3 shows", "2 movies", "3 shows · 2 movies" */
+export function countTitles(ids: readonly string[]): string {
+  const movies = ids.filter((id) => kindOf(id) === 'movie').length;
+  const shows = ids.length - movies;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (!movies) return plural(shows, 'show');
+  if (!shows) return plural(movies, 'movie');
+  return `${plural(shows, 'show')} · ${plural(movies, 'movie')}`;
 }

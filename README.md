@@ -12,14 +12,15 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Mark Watched (saved on this device) | ✅ Working |
 | Real shows, episodes, artwork (TMDB) | ✅ Working, cached on device |
 | Where to Watch (JustWatch via TMDB) | ✅ Working (US) |
-| Search (TMDB) and add/remove shows | ✅ Working |
+| Search shows and movies together (Show / Movie tags) | ✅ Working |
+| Movies: pages, Mark Watched → rate, director & cast, Movies to Watch on Home | ✅ Working |
 | Show pages: seasons, episodes, catch-up marking | ✅ Working |
 | Back button / swipe-back between screens | ✅ Working |
 | Ratings: 5 stars with halves on the Arc (drag along a curve) | ✅ Working (friends' scores arrive with accounts) |
 | Episode details (still, description) and episode ratings | ✅ Working |
-| Lists: Watching / Want to Watch / Finished / Dropped (automatic) | ✅ Working |
-| Custom lists: create, rename, delete, add/remove shows | ✅ Working |
-| Discover: trending, airing this week, top rated, browse by genre, quick add | ✅ Working |
+| Lists: Watching / Want to Watch / Watched / Dropped (automatic, shows and movies) | ✅ Working |
+| Custom lists: create, rename, delete, mix shows and movies, All · Shows · Movies filter | ✅ Working |
+| Discover: Shows / Movies switch, trending, airing / in theaters, top rated, genres, quick add | ✅ Working |
 | Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | First-time rating tutorial (swipe the arc, tap the number to lock) | Planned |

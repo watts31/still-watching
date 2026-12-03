@@ -8,12 +8,13 @@ import { Artwork } from './Artwork';
 import { Icon } from './Icon';
 
 /** A poster you can open (show page) or add straight to Your Shows with the + in the corner. */
-export function PosterTile({ result, className = '' }: { result: SearchResult; className?: string }) {
+export function PosterTile({ result, className = '', showKind = false }: { result: SearchResult; className?: string; showKind?: boolean }) {
   const lib = useLibrary();
   const catalog = useCatalog();
-  const id = showIdFor(result.tmdbId);
+  const id = showIdFor(result.tmdbId, result.kind);
   const added = lib.has(id);
-  const seed = { tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
+  const seed = { kind: result.kind, tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
+  const home = result.kind === 'movie' ? 'Movies to Watch' : 'Your Shows';
 
   return (
     <div className={`poster-tile ${className}`}>
@@ -25,7 +26,9 @@ export function PosterTile({ result, className = '' }: { result: SearchResult; c
           navigate({ name: 'show', id });
         }}
       >
-        <Artwork art={{ tone: '#1a1c22', posterPath: result.posterPath }} kind="poster" size="w342" alt="" />
+        <Artwork art={{ tone: '#1a1c22', posterPath: result.posterPath }} kind="poster" size="w342" alt="">
+          {showKind && result.kind === 'movie' && <span className="poster-kind">Movie</span>}
+        </Artwork>
         <span className="poster-tile__title">{result.title}</span>
         <span className="t-caption">{result.rating ? `★ ${fmtPublic(result.rating)}` : result.year ?? ' '}</span>
       </button>
@@ -33,12 +36,12 @@ export function PosterTile({ result, className = '' }: { result: SearchResult; c
         type="button"
         className={`poster-tile__add${added ? ' is-added' : ''}`}
         aria-pressed={added}
-        aria-label={added ? `${result.title} is in Your Shows` : `Add ${result.title} to Your Shows`}
+        aria-label={added ? `${result.title} is in ${home}` : `Add ${result.title} to ${home}`}
         onClick={() => {
           if (added) return;
           catalog.ensure(seed);
           lib.addShow(id);
-          showToast(`Added ${result.title} to Your Shows`);
+          showToast(`Added ${result.title} to ${home}`);
         }}
       >
         <Icon name={added ? 'check' : 'plus'} size={16} strokeWidth={2.6} />

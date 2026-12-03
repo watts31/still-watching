@@ -1,0 +1,85 @@
+/** Pieces shared by show pages and movie pages. */
+import { useState } from 'react';
+import { Artwork } from '../../components/Artwork';
+import { Icon } from '../../components/Icon';
+import { ProviderLogo } from '../../components/WhereToWatchSheet';
+import type { Show } from '../../data/types';
+import { goBack } from '../../lib/router';
+
+export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
+  const line = meta.filter(Boolean);
+  return (
+    <section className="show__hero">
+      <Artwork art={show.artwork} kind="backdrop" size="w1280" className="show__art" priority />
+      <div className="hero__scrim-top" aria-hidden="true" />
+      <div className="show__scrim" aria-hidden="true" />
+      <button type="button" className="icon-btn show__back" aria-label="Back" onClick={goBack}>
+        <Icon name="chevronLeft" size={24} strokeWidth={2} />
+      </button>
+      {show.trailer && (
+        <button type="button" className="show__trailer" onClick={onTrailer}>
+          <Icon name="play" size={14} />
+          Trailer
+        </button>
+      )}
+      <div className="show__titles">
+        <h1 className="t-show-title">{show.title || ' '}</h1>
+        <p className="show__meta">{line.length ? line.join(' · ') : ' '}</p>
+      </div>
+    </section>
+  );
+}
+
+export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () => void }) {
+  const stream = show.watch?.stream ?? [];
+  const otherWays = [...(show.watch?.free ?? []), ...(show.watch?.rent ?? []), ...(show.watch?.buy ?? [])];
+  const chips = (stream.length ? stream : otherWays).slice(0, 3);
+  return (
+    <section className="show__section" aria-labelledby="wtw">
+      <div className="show__section-head">
+        <h2 id="wtw" className="t-section-title">
+          Where to Watch
+        </h2>
+        <span className="t-caption">Data from JustWatch</span>
+      </div>
+      {!show.loaded ? (
+        <div className="wtw-chips" aria-hidden="true">
+          <span className="wtw-chip is-skeleton" />
+          <span className="wtw-chip is-skeleton" />
+        </div>
+      ) : chips.length === 0 ? (
+        <p className="show__empty">Not streaming in the US right now.</p>
+      ) : (
+        <div className="wtw-chips">
+          {chips.map((p) => (
+            <button key={p.id} type="button" className="wtw-chip" onClick={onOpen}>
+              <ProviderLogo provider={p} size={24} />
+              {p.name}
+            </button>
+          ))}
+          <button type="button" className="wtw-chip wtw-chip--more" onClick={onOpen}>
+            {stream.length ? 'All options' : 'Rent or buy'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Overview({ text }: { text?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  return (
+    <section className="show__section">
+      <p className={`show__overview${open ? ' is-open' : ''}`}>{text}</p>
+      {text.length > 160 && (
+        <button type="button" className="section__link show__more" onClick={() => setOpen((o) => !o)}>
+          {open ? 'Less' : 'More'}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** "2h 26m", "48m" */
+export const fmtRuntime = (min?: number) => (!min ? undefined : min < 60 ? `${min}m` : `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`);

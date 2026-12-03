@@ -9,8 +9,9 @@ import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
 import { navigate } from '../../lib/router';
 import { statusOf } from '../../lib/status';
 import { comingSoon } from '../../lib/toast';
-import { useCatalog, type CatalogStatus } from '../../state/catalog';
+import { kindOf, useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
+import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
 const friendsById = new Map(friends.map((f) => [f.id, f]));
@@ -26,10 +27,10 @@ export function Home() {
   const lib = useLibrary();
   const catalog = useCatalog();
   // Order is fixed when Home opens, so cards don't jump around as you log episodes.
-  // Shows with an episode to watch lead; finished shows live on the Finished list instead.
+  // Shows with an episode to watch lead; finished shows live on the Watched list instead.
   const [order] = useState(() => {
     const ids = [...lib.recent.filter((id) => lib.shows.includes(id)), ...lib.shows.filter((id) => !lib.recent.includes(id))].filter(
-      (id) => statusOf(catalog.get(id), lib.watchedSet(id), lib.isDropped(id)) !== 'finished',
+      (id) => kindOf(id) === 'tv' && statusOf(catalog.get(id), lib.watchedSet(id), lib.isDropped(id)) !== 'finished',
     );
     const hasNext = (id: string) => {
       const show = catalog.get(id);
@@ -69,7 +70,7 @@ export function Home() {
             Still Watching<span className="logo__mark">?</span>
           </span>
           <h1 className="t-page-title">Start your list</h1>
-          <p>Add the shows you’re watching and we’ll keep track of what’s next.</p>
+          <p>Add the shows you’re watching and we’ll keep track of what’s next. Movies too.</p>
           <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>
             Find a Show
           </Button>
@@ -107,6 +108,8 @@ export function Home() {
             </div>
           </section>
         )}
+
+        <MoviesToWatch />
 
         <section className="section" aria-labelledby="friends-feed">
           <div className="section__head">

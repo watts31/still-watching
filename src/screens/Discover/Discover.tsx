@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { PosterTile } from '../../components/PosterTile';
-import { discoverLists, tmdbEnabled, tvGenres, type Genre, type SearchResult } from '../../lib/tmdb';
+import type { Kind } from '../../data/types';
+import { discoverByGenre, discoverRails, genresFor, tmdbEnabled, type Genre, type SearchResult } from '../../lib/tmdb';
 import { navigate } from '../../lib/router';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'done'; items: SearchResult[] };
@@ -23,37 +24,53 @@ function useList(load: () => Promise<SearchResult[]>, key: string): Load {
   return state;
 }
 
-const rails: { key: string; title: string; load: () => Promise<SearchResult[]> }[] = [
-  { key: 'trending', title: 'Trending This Week', load: discoverLists.trending },
-  { key: 'airing', title: 'Airing This Week', load: discoverLists.airing },
-  { key: 'top', title: 'Top Rated', load: discoverLists.topRated },
-];
+function remembered<T>(key: string, fallback: T): T {
+  try {
+    const v = sessionStorage.getItem(key);
+    return v === null ? fallback : (JSON.parse(v) as T);
+  } catch {
+    return fallback;
+  }
+}
+function remember(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}
+const KIND_KEY = 'still-watching.discover.kind';
+const genreKey = (kind: Kind) => `still-watching.discover.genre.${kind}`;
 
 /** Tidier names for TMDB's combined genres. */
-const shortName = (g: Genre) => g.name.replace('Sci-Fi & Fantasy', 'Sci-Fi').replace('Action & Adventure', 'Action').replace('War & Politics', 'War');
+const shortName = (g: Genre) => g.name.replace('Science Fiction', 'Sci-Fi').replace('Sci-Fi & Fantasy', 'Sci-Fi').replace('TV Movie', 'TV Movies').replace('Action & Adventure', 'Action').replace('War & Politics', 'War');
 
 export function Discover() {
+  // Shows or Movies, and the genre picked for each, are remembered for this visit.
+  const [kind, setKindState] = useState<Kind>(() => remembered<Kind>(KIND_KEY, 'tv'));
+  const [genre, setGenreState] = useState<Genre | null>(() => remembered<Genre | null>(genreKey(kind), null));
   const [genres, setGenres] = useState<Genre[]>([]);
-  // Remember the chosen genre for this visit, so coming back from a show lands where you were.
-  const [genre, setGenreState] = useState<Genre | null>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('still-watching.discover.genre') ?? 'null') as Genre | null;
-    } catch {
-      return null;
-    }
-  });
+
+  const setKind = (k: Kind) => {
+    if (k === kind) return;
+    setKindState(k);
+    remember(KIND_KEY, k);
+    setGenreState(remembered<Genre | null>(genreKey(k), null));
+    window.scrollTo({ top: 0 });
+  };
   const setGenre = (g: Genre | null) => {
     setGenreState(g);
-    try {
-      sessionStorage.setItem('still-watching.discover.genre', JSON.stringify(g));
-    } catch {
-      /* ignore */
-    }
+    remember(genreKey(kind), g);
   };
 
   useEffect(() => {
-    if (tmdbEnabled) tvGenres().then(setGenres).catch(() => {});
-  }, []);
+    let alive = true;
+    setGenres([]);
+    if (tmdbEnabled) genresFor(kind).then((g) => alive && setGenres(g)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [kind]);
 
   return (
     <main className="screen discover">
@@ -64,7 +81,16 @@ export function Discover() {
         </button>
       </header>
 
-      <div className="genre-chips" role="tablist" aria-label="Genres">
+      <div className="kind-switch" role="tablist" aria-label="Shows or movies">
+        {(['tv', 'movie'] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'is-active' : undefined} onClick={() => setKind(k)}>
+            {k === 'tv' ? 'Shows' : 'Movies'}
+          </button>
+        ))}
+        <span className="kind-switch__thumb" data-kind={kind} aria-hidden="true" />
+      </div>
+
+      <div key={kind} className="genre-chips" role="tablist" aria-label="Genres">
         <button type="button" role="tab" aria-selected={!genre} className={`genre-chip${genre ? '' : ' is-active'}`} onClick={() => setGenre(null)}>
           All
         </button>
@@ -82,7 +108,11 @@ export function Discover() {
         ))}
       </div>
 
-      {genre ? <GenreGrid key={genre.id} genre={genre} /> : rails.map((r) => <Rail key={r.key} id={r.key} title={r.title} load={r.load} />)}
+      {genre ? (
+        <GenreGrid key={`${kind}-${genre.id}`} kind={kind} genre={genre} />
+      ) : (
+        discoverRails[kind].map((r) => <Rail key={r.key} id={r.key} title={r.title} load={r.load} />)
+      )}
     </main>
   );
 }
@@ -109,8 +139,8 @@ function Rail({ id, title, load }: { id: string; title: string; load: () => Prom
   );
 }
 
-function GenreGrid({ genre }: { genre: Genre }) {
-  const state = useList(() => discoverLists.byGenre(genre.id), `genre-${genre.id}`);
+function GenreGrid({ kind, genre }: { kind: Kind; genre: Genre }) {
+  const state = useList(() => discoverByGenre(kind, genre.id), `${kind}-genre-${genre.id}`);
   return (
     <section className="discover__genre" aria-label={`Popular in ${genre.name}`}>
       <h2 className="t-section-title discover__genre-title">Popular in {shortName(genre)}</h2>
