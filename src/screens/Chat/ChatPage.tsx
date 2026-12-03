@@ -12,6 +12,7 @@ import { useChat, type Message, type SpoilerTag } from '../../state/chat';
 import { useLibrary } from '../../state/library';
 import { clock, dayLabel, furthest, hasSeen, tagFor, tagPoint } from './chatUtils';
 import { useProgressLine } from './groups';
+import { TitlePickSheet } from './ChatGroupPage';
 
 /** A conversation: live messages, spoiler tags that blur for friends who aren't there yet. */
 export function ChatPage({ id }: { id: string }) {
@@ -147,11 +148,9 @@ export function ChatPage({ id }: { id: string }) {
             {group && <span className="t-caption">{conv.members.length} people</span>}
           </span>
         </button>
-        {group && (
-          <button type="button" className="icon-btn" aria-label="Chat settings" onClick={() => setMenu(true)}>
-            <Icon name="lists" size={20} />
-          </button>
-        )}
+        <button type="button" className="icon-btn" aria-label="Chat options" onClick={() => setMenu(true)}>
+          <Icon name="lists" size={20} />
+        </button>
         </>
         )}
       </header>
@@ -285,6 +284,7 @@ export function ChatPage({ id }: { id: string }) {
         />
       )}
       {menu && group && <GroupMenu id={id} onClose={() => setMenu(false)} />}
+      {menu && conv.isDirect && <DirectMenu id={id} onClose={() => setMenu(false)} />}
       {menu && conv.titleId && <TitleChatMenu id={id} onClose={() => setMenu(false)} />}
     </main>
   );
@@ -368,6 +368,7 @@ function GroupMenu({ id, onClose }: { id: string; onClose: () => void }) {
           Save
         </button>
       </form>
+      <ChatShortcuts id={id} onClose={onClose} />
       <ul className="person-list" style={{ marginTop: 12 }}>
         {conv.members.map((m) => (
           <li key={m.id} className="person-row">
@@ -437,6 +438,77 @@ function TitleChatMenu({ id, onClose }: { id: string; onClose: () => void }) {
           <span className="me-row__label is-danger">{confirm ? 'Tap again to leave' : 'Leave chat'}</span>
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+/** "Chat about a show or movie" and "All chats with …": shared by one-on-one and group menus. */
+function ChatShortcuts({ id, onClose }: { id: string; onClose: () => void }) {
+  const chat = useChat();
+  const conv = chat.get(id)!;
+  const key = chat.keyOf(conv);
+  const ids = key.split(',').filter(Boolean);
+  const name = chat.titleOf(conv);
+  const [picking, setPicking] = useState(false);
+  return (
+    <>
+      <div className="me-menu" style={{ marginTop: 12 }}>
+        <button type="button" className="me-row" onClick={() => setPicking(true)}>
+          <span className="me-row__label">Chat about a show or movie</span>
+          <Icon name="plus" size={18} />
+        </button>
+        <button
+          type="button"
+          className="me-row"
+          onClick={() => {
+            onClose();
+            navigate({ name: 'chats', id: key });
+          }}
+        >
+          <span className="me-row__label">All chats with {name.split(' ')[0]}</span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      </div>
+      {picking && (
+        <TitlePickSheet
+          subtitle={`A chat just about this, with ${name}.`}
+          onClose={() => setPicking(false)}
+          onPick={async (titleId) => {
+            setPicking(false);
+            const res = await chat.openTitle(titleId, ids);
+            if (res.error || !res.id) return showToast(res.error ?? 'Couldn’t start the chat');
+            onClose();
+            navigate({ name: 'chat', id: res.id });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function DirectMenu({ id, onClose }: { id: string; onClose: () => void }) {
+  const chat = useChat();
+  const me = useAccount().userId;
+  const conv = chat.get(id)!;
+  const friend = conv.members.find((m) => m.id !== me);
+  return (
+    <Sheet title={chat.titleOf(conv)} onClose={onClose}>
+      <ChatShortcuts id={id} onClose={onClose} />
+      {friend && (
+        <div className="me-menu" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="me-row"
+            onClick={() => {
+              onClose();
+              navigate({ name: 'friend', id: friend.id });
+            }}
+          >
+            <span className="me-row__label">View profile</span>
+            <Icon name="chevronRight" size={18} />
+          </button>
+        </div>
+      )}
     </Sheet>
   );
 }
