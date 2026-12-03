@@ -9,12 +9,12 @@ interface ArcRatingProps {
   label: string;
 }
 
-// Geometry (300×285 box): the score sits on top; the dome sits below it, center (150, 265), radius 125.
-// Your thumb comes from below, so nothing above the curve is ever hidden by it.
+// Geometry: a dome, center (150, 185), radius 125, with the score in the middle.
+// The box starts 50 units above the dome so the drag bubble has room at the top.
 const CX = 150;
-const CY = 265;
+const CY = 185;
 const R = 125;
-const NUM_Y = 45; // middle of the big number
+const NUM_Y = 145; // middle of the big number
 const BUBBLE_LIFT = 60; // how far above your fingertip the drag bubble floats
 const STAR = 'M0,-10 L2.9,-4 9.5,-3.1 4.7,1.5 5.9,8.1 0,5 -5.9,8.1 -4.7,1.5 -9.5,-3.1 -2.9,-4 Z';
 
@@ -138,7 +138,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
       <svg
         ref={svg}
         className={`arc__svg${locked ? ' is-locked' : ''}`}
-        viewBox="0 0 300 285"
+        viewBox="0 -50 300 265"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -170,25 +170,25 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
         })}
         <circle className={`arc__thumb${rated ? '' : ' is-idle'}`} cx={rated ? tx : CX - R} cy={rated ? ty : CY} r="15" />
         <g key={`n${popKey}`} className={popKey ? 'arc__center is-pop' : 'arc__center'}>
-          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="64" textAnchor="middle">
+          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="160" textAnchor="middle">
             {rated ? fmtStars(v) : '–'}
           </text>
         </g>
         {justSaved > 0 && (
           <g key={`ok${justSaved}`} className="arc__ok" aria-hidden="true">
-            <circle cx="150" cy={NUM_Y} r="30" />
-            <path d={`M136 ${NUM_Y} l10 10 19-20`} />
+            <circle cx="150" cy={NUM_Y - 5} r="34" />
+            <path d={`M134 ${NUM_Y - 5} l11 11 21-22`} />
           </g>
         )}
         {showLock && (
-          <g transform={`translate(${lockX.toFixed(1)} ${NUM_Y + 4})`} aria-hidden="true">
+          <g transform={`translate(${lockX.toFixed(1)} ${NUM_Y + 1})`} aria-hidden="true">
             <g key={locked ? `closed${justSaved}` : 'open'} className={`arc__lock-icon${locked ? ' is-closed' : ' is-open'}`}>
               <rect x="-8" y="-1" width="16" height="12" rx="2.5" />
               <path d={locked ? 'M-4.5 -1 v-4 a4.5 4.5 0 0 1 9 0 v4' : 'M-4.5 -1 v-4 a4.5 4.5 0 0 1 9 0 v-1'} />
             </g>
           </g>
         )}
-        <text className="arc__word" x="150" y="90" textAnchor="middle">
+        <text className="arc__word" x="150" y="188" textAnchor="middle">
           {rated ? ratingWord[v] : ''}
         </text>
         {isDragging && rated && (

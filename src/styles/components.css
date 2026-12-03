@@ -507,7 +507,7 @@
   fill: var(--text-muted);
 }
 .arc__center {
-  transform-origin: 150px 45px;
+  transform-origin: 150px 145px;
 }
 .arc__center.is-pop {
   animation: arc-pop 160ms var(--ease-out);
@@ -582,7 +582,7 @@
 }
 .arc__ok {
   animation: arc-ok 520ms var(--ease-out) forwards;
-  transform-origin: 150px 45px;
+  transform-origin: 150px 140px;
 }
 .arc__ok circle {
   fill: var(--accent);
