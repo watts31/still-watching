@@ -109,13 +109,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       ...lib.shows,
       ...lib.dropped,
       ...lib.lists.flatMap((l) => l.showIds),
+      // Profile stats and Top 10 count everything you've watched or rated, even if you removed it later.
+      ...Object.keys(lib.watched).filter((id) => lib.watched[id].length > 0),
+      ...Object.keys(lib.ratings),
+      ...lib.top,
       ...activity.flatMap((a) => (a.showId ? [a.showId] : [])),
     ]);
     for (const id of ids) {
       const parsed = parseTitleId(id);
       if (parsed) ensure(parsed);
     }
-  }, [lib.shows, lib.dropped, lib.lists, ensure]);
+  }, [lib.shows, lib.dropped, lib.lists, lib.watched, lib.ratings, lib.top, ensure]);
 
   const anyLoaded = useMemo(() => Object.values(shows).some((s) => s.loaded), [shows]);
   const status: CatalogStatus = !tmdbEnabled ? 'no-token' : failed > 0 && !anyLoaded ? 'offline' : 'ready';

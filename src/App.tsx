@@ -4,6 +4,7 @@ import { Toaster } from './components/Toaster';
 import { navigate, useRoute } from './lib/router';
 import { Discover } from './screens/Discover/Discover';
 import { Home } from './screens/Home/Home';
+import { Profile } from './screens/Profile/Profile';
 import { ListDetail } from './screens/Lists/ListDetail';
 import { Lists } from './screens/Lists/Lists';
 import { Search } from './screens/Search/Search';
@@ -37,6 +38,7 @@ export function App() {
           {route.name === 'lists' && <Lists />}
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
           {route.name === 'discover' && <Discover />}
+          {route.name === 'profile' && <Profile />}
           {route.name === 'friends' && (
             <main className="screen placeholder">
               <h1 className="t-page-title">{placeholders[route.name].title}</h1>

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
-import { Avatar } from '../../components/Avatar';
+import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
@@ -8,8 +8,8 @@ import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import type { Episode, Show } from '../../data/types';
 import { airDayLabel, seasonPosition } from '../../lib/progress';
 import { navigate } from '../../lib/router';
-import { comingSoon } from '../../lib/toast';
 import { useFlash } from '../../lib/useFlash';
+import { useLibrary } from '../../state/library';
 
 interface UpNextHeroProps {
   show: Show;
@@ -20,10 +20,11 @@ interface UpNextHeroProps {
   onOpen: () => void;
 }
 
-const me = { name: 'Your profile', initials: 'YN', avatarColor: 'var(--avatar-3)' };
+const me = { name: 'Your profile', avatarColor: 'var(--avatar-3)' };
 
 /** The big featured block at the top of Home: your next episode and one tap to log it. */
 export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }: UpNextHeroProps) {
+  const lib = useLibrary();
   const [flash, trigger] = useFlash(700);
   const [justMarked, setJustMarked] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -53,8 +54,8 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }:
           <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
             <Icon name="search" />
           </button>
-          <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => comingSoon('Your profile')}>
-            <Avatar person={me} size={30} />
+          <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
+            <Avatar person={{ ...me, initials: initialsOf(lib.name) }} size={30} />
           </button>
         </div>
       </header>

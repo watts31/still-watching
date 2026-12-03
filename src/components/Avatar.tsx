@@ -17,3 +17,14 @@ export function Avatar({ person, size = 36 }: AvatarProps) {
     </span>
   );
 }
+
+/** "Sam Lee" → "SL"; no name → "Y" (for You). */
+export const initialsOf = (name: string) =>
+  (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('') || 'Y'
+  ).toUpperCase();

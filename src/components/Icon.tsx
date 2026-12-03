@@ -32,6 +32,7 @@ const paths = {
   ),
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   chevronLeft: <path d="m15 18-6-6 6-6" />,
+  grip: <path d="M5 9h14M5 15h14" />,
 } as const;
 
 export type IconName = keyof typeof paths;

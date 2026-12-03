@@ -9,6 +9,7 @@ import './styles/search.css';
 import './styles/show.css';
 import './styles/lists.css';
 import './styles/discover.css';
+import './styles/profile.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

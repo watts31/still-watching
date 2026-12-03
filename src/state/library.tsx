@@ -27,7 +27,13 @@ interface LibraryState {
   /** Shows you've given up on. */
   dropped: string[];
   lists: CustomList[];
+  /** Your all-time Top 10, best first. */
+  top: string[];
+  /** Shown on your profile. */
+  name: string;
 }
+
+export const TOP_MAX = 10;
 
 type Action =
   | { type: 'add'; showId: string }
@@ -40,7 +46,9 @@ type Action =
   | { type: 'createList'; list: CustomList }
   | { type: 'renameList'; listId: string; name: string }
   | { type: 'deleteList'; listId: string }
-  | { type: 'toggleInList'; listId: string; showId: string };
+  | { type: 'toggleInList'; listId: string; showId: string }
+  | { type: 'setTop'; ids: string[] }
+  | { type: 'setName'; name: string };
 
 // v3: starts fresh (earlier versions saved sample progress).
 const STORAGE_KEY = 'still-watching.library.v3';
@@ -110,12 +118,16 @@ function reducer(state: LibraryState, action: Action): LibraryState {
             : { ...l, showIds: l.showIds.includes(action.showId) ? without(l.showIds, action.showId) : [...l.showIds, action.showId] },
         ),
       };
+    case 'setTop':
+      return { ...state, top: [...new Set(action.ids)].slice(0, TOP_MAX) };
+    case 'setName':
+      return { ...state, name: action.name.trim().slice(0, 40) };
   }
 }
 
 function load(): LibraryState {
   const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, episodeRatings: {}, dropped: [], lists: [] };
+  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, episodeRatings: {}, dropped: [], lists: [], top: [], name: '' };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -129,6 +141,8 @@ function load(): LibraryState {
       episodeRatings: saved.episodeRatings ?? {},
       dropped: saved.dropped ?? [],
       lists: saved.lists ?? [],
+      top: saved.top ?? [],
+      name: saved.name ?? '',
     };
   } catch {
     return fallback;
@@ -141,6 +155,11 @@ export interface LibraryApi {
   ratings: Record<string, number>;
   dropped: string[];
   lists: CustomList[];
+  top: string[];
+  name: string;
+  /** showId → watched episode keys (movies use "movie") */
+  watched: Record<string, string[]>;
+  episodeRatings: Record<string, Record<string, number>>;
   episodeRating: (showId: string, key: string) => number | undefined;
   has: (showId: string) => boolean;
   isDropped: (showId: string) => boolean;
@@ -156,6 +175,8 @@ export interface LibraryApi {
   renameList: (listId: string, name: string) => void;
   deleteList: (listId: string) => void;
   toggleInList: (listId: string, showId: string) => void;
+  setTop: (ids: string[]) => void;
+  setName: (name: string) => void;
 }
 
 const LibraryContext = createContext<LibraryApi | null>(null);
@@ -195,6 +216,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       renameList: (listId: string, name: string) => dispatch({ type: 'renameList', listId, name: name.trim() || 'Untitled list' }),
       deleteList: (listId: string) => dispatch({ type: 'deleteList', listId }),
       toggleInList: (listId: string, showId: string) => dispatch({ type: 'toggleInList', listId, showId }),
+      setTop: (ids: string[]) => dispatch({ type: 'setTop', ids }),
+      setName: (name: string) => dispatch({ type: 'setName', name }),
     }),
     [],
   );
@@ -208,6 +231,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       ratings: state.ratings,
       dropped: state.dropped,
       lists: state.lists,
+      top: state.top,
+      name: state.name,
+      watched: state.watched,
+      episodeRatings: state.episodeRatings,
       episodeRating: (showId, key) => state.episodeRatings[showId]?.[key],
       has,
       isDropped: (id) => state.dropped.includes(id),

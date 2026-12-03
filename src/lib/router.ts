@@ -6,6 +6,7 @@
  *   #/discover    Discover    #/show/tv-123   Show page
  *   #/lists       Lists
  *   #/friends     Friends     #/list/watching List page (built-in or custom)
+ *   #/profile     Your profile
  */
 import { useSyncExternalStore } from 'react';
 
@@ -15,6 +16,7 @@ export type Route =
   | { name: 'lists' }
   | { name: 'friends' }
   | { name: 'search' }
+  | { name: 'profile' }
   | { name: 'show'; id: string }
   | { name: 'list'; id: string };
 
@@ -25,6 +27,7 @@ export function parse(hash: string): Route {
     case 'lists':
     case 'friends':
     case 'search':
+    case 'profile':
       return { name: parts[0] };
     case 'show':
     case 'list':
