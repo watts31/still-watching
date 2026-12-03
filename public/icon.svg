@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="114" fill="#07080B"/>
 <g transform="translate(268 256) scale(1.0)">
 <path d="M -112 -138 L -112 138 L 150 0 Z" fill="#4F7DFF" stroke="#4F7DFF" stroke-width="64" stroke-linejoin="round"/>
-<g transform="translate(-14 -8) scale(0.66)" stroke-linecap="round" stroke-linejoin="round">
-<path d="M -45.65 -60.83 A 48 48 0 1 1 22.53 -3.62 Q 0 12.38 0 30.38 L 0 36" fill="none" stroke="#07080B" stroke-width="56"/><circle cx="0" cy="106" r="30" fill="#07080B"/>
-<path d="M -45.65 -60.83 A 48 48 0 1 1 22.53 -3.62 Q 0 12.38 0 30.38 L 0 36" fill="none" stroke="#FFFFFF" stroke-width="32"/><circle cx="0" cy="106" r="18" fill="#FFFFFF"/></g></g></svg>
+<g transform="translate(-12 -12) scale(0.58)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M -45.65 -60.83 A 48 48 0 1 1 22.53 -3.62 Q 0 12.38 0 30.38 L 0 52" fill="none" stroke="#07080B" stroke-width="56"/><circle cx="0" cy="122" r="30" fill="#07080B"/>
+<path d="M -45.65 -60.83 A 48 48 0 1 1 22.53 -3.62 Q 0 12.38 0 30.38 L 0 52" fill="none" stroke="#FFFFFF" stroke-width="32"/><circle cx="0" cy="122" r="18" fill="#FFFFFF"/></g></g></svg>
