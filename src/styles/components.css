@@ -1,0 +1,296 @@
+/* ---------- Button ---------- */
+.btn {
+  height: var(--button-height);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn--secondary {
+  background: var(--fill);
+  color: var(--text);
+}
+.btn--frosted {
+  background: var(--fill-strong);
+  -webkit-backdrop-filter: var(--blur-button);
+  backdrop-filter: var(--blur-button);
+  color: var(--text);
+}
+.btn--icon {
+  width: var(--button-height);
+  padding: 0;
+}
+.btn--grow {
+  flex: 1;
+}
+
+/* ---------- Icon button (round, in headers) ---------- */
+.icon-btn {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+/* ---------- Artwork ---------- */
+.art {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-1);
+}
+.art--backdrop {
+  aspect-ratio: 16 / 9;
+}
+.art--poster {
+  aspect-ratio: 2 / 3;
+}
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.art img.is-loaded {
+  opacity: 1;
+}
+
+/* ---------- Progress ---------- */
+.progress {
+  height: var(--progress-height);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.progress__fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.progress--edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+}
+
+/* ---------- Check ring ---------- */
+.check-btn {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin-right: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.check-btn__ring {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.check-btn:active .check-btn__ring {
+  transform: scale(0.9);
+}
+.check-btn.is-checked .check-btn__ring {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- Avatar ---------- */
+.avatar {
+  flex: 0 0 auto;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ---------- Rail (horizontal scroller) ---------- */
+.rail {
+  display: flex;
+  gap: 10px;
+  padding: 0 var(--space-5);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--space-5);
+  scrollbar-width: none;
+  list-style: none;
+  margin: 0;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+
+/* ---------- Show card ---------- */
+.show-card {
+  flex: 0 0 var(--card-width);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.show-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.show-card__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.show-card__title {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Section ---------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Off-screen sections skip rendering work until scrolled to. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+.section__head {
+  padding: 0 var(--space-5);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.section__link {
+  font-size: 13px;
+  color: var(--text-muted);
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+  margin: -12px 0;
+}
+
+/* ---------- Friend row ---------- */
+.friend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.friend-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.friend-row__line {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.friend-row__line strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.friend-row__thumb {
+  flex: 0 0 32px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Tab bar ---------- */
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  /* 82px already includes room for the phone's home indicator. */
+  height: var(--tab-bar-height);
+  padding: 10px var(--space-2) 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  background: rgba(7, 8, 11, 0.82);
+  -webkit-backdrop-filter: var(--blur-nav);
+  backdrop-filter: var(--blur-nav);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  z-index: 10;
+}
+.tab-bar__tab {
+  position: relative;
+  width: 64px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.tab-bar__tab.is-active {
+  color: var(--text);
+}
+.tab-bar__label {
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.tab-bar__tab.is-active .tab-bar__label {
+  font-weight: 600;
+}
+.tab-bar__dot {
+  position: absolute;
+  top: -1px;
+  left: 38px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}

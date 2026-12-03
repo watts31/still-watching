@@ -1,0 +1,14 @@
+{
+  "name": "Still Watching?",
+  "short_name": "Still Watching",
+  "description": "Track every episode. Share every opinion.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07080B",
+  "theme_color": "#07080B",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

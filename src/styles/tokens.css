@@ -1,0 +1,70 @@
+/*
+  Still Watching? design tokens.
+  Source of truth: the "Still Watching?" design system (tokens.json).
+  Change a value here and it changes everywhere. Never hard-code these in components.
+*/
+:root {
+  color-scheme: dark;
+
+  /* Color */
+  --bg: #07080b;
+  --surface-1: #111318;
+  --surface-2: #1a1c22;
+  --fill-subtle: rgba(255, 255, 255, 0.05);
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-strong: rgba(255, 255, 255, 0.14);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --text: #ffffff;
+  --text-secondary: #c9cdd6;
+  --text-muted: #9ba0ab;
+  --text-disabled: #7d8391;
+  --accent: #4f7dff;
+  --on-accent: #07080b;
+  --primary: #ffffff;
+  --on-primary: #07080b;
+  --bubble-self: #e9ebf0;
+  --badge-gold: #d9b46a;
+  --badge-silver: var(--text-secondary);
+  --danger: #ff5c5c;
+  --avatar-1: #33415c;
+  --avatar-2: #4a3a2a;
+  --avatar-3: #2e4a3c;
+  --avatar-4: #4b3358;
+
+  /* Type */
+  --font-display: 'Inter Tight', Inter, system-ui, sans-serif;
+  --font-sans: Inter, system-ui, sans-serif;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-bubble: 18px;
+  --radius-full: 9999px;
+
+  /* Sizes */
+  --touch-target: 44px;
+  --button-height: 48px;
+  --tab-bar-height: 82px;
+  --poster-width: 112px;
+  --card-width: 200px;
+  --progress-height: 3px;
+
+  /* Glass */
+  --blur-nav: blur(20px);
+  --blur-button: blur(12px);
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
