@@ -129,7 +129,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     for (const p of (profiles.data ?? []) as { id: string; name: string }[]) ppl[p.id] = toPerson(p.id, p.name);
     const lb: Record<string, LibraryState> = {};
     for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
-    const items = ((activity.data ?? []) as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; created_at: string }[]).map(
+    const items = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; created_at: string }[]).map(
       (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, at: a.created_at }),
     );
     setRows(list);
