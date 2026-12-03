@@ -146,6 +146,7 @@ export function Profile() {
             Signed in as {account.email} · <span className={`sync-dot sync-dot--${account.sync}`} aria-hidden="true" />
             {syncText[account.sync]}
           </p>
+          {account.sync === 'error' && account.syncError && <p className="sync-error">{account.syncError}</p>}
           <button
             type="button"
             className="sheet__text-btn is-danger"

@@ -21,6 +21,8 @@ interface AccountApi {
   email?: string;
   userId?: string;
   sync: SyncStatus;
+  /** The server's reason when saving or loading failed (for troubleshooting). */
+  syncError?: string;
   sendCode: (email: string) => Promise<string | null>;
   verifyCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -63,6 +65,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const lib = useLibrary();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [sync, setSync] = useState<SyncStatus>('off');
+  const [syncError, setSyncError] = useState<string>();
   const userId = session?.user.id;
 
   // Latest library, readable from async code without re-running effects.
@@ -102,9 +105,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.from('libraries').upsert({ user_id: uid, data: state }, { onConflict: 'user_id' });
     pushing.current = false;
     if (error) {
+      setSyncError(`${error.message}${'code' in error && error.code ? ` (${String(error.code)})` : ''}`);
       setSync(navigator.onLine ? 'error' : 'offline');
       return;
     }
+    setSyncError(undefined);
     synced.current = print;
     // More changes came in while saving: save again.
     if (fingerprint(latest.current) !== print) return push(uid);
@@ -119,9 +124,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     async (uid: string) => {
       const { data, error } = await supabase.from('libraries').select('data').eq('user_id', uid).maybeSingle();
       if (error) {
+        setSyncError(`${error.message}${'code' in error && error.code ? ` (${String(error.code)})` : ''}`);
         setSync(navigator.onLine ? 'error' : 'offline');
         return false;
       }
+      setSyncError(undefined);
       const local = latest.current;
       const meta = readMeta();
       const sameAccount = meta?.userId === uid;
@@ -206,8 +213,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [userId, push, replaceAll]);
 
   const api = useMemo<AccountApi>(
-    () => ({ session, email: session?.user.email, userId, sync, sendCode, verifyCode, signOut }),
-    [session, userId, sync, sendCode, verifyCode, signOut],
+    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, verifyCode, signOut }),
+    [session, userId, sync, syncError, sendCode, verifyCode, signOut],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }
