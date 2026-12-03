@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Type check (reported, doesn't block the deploy)
+        run: npm run typecheck
+        continue-on-error: true
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
