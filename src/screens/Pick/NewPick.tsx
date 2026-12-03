@@ -100,7 +100,7 @@ export function NewPick() {
         <h2 className="pick-q__title">Who’s watching?</h2>
         <div className="who-chips">
           <span className="who-chip is-on is-me">
-            <Avatar person={{ name: 'You', initials: 'Y', avatarColor: 'var(--avatar-3)' }} size={28} />
+            <Avatar person={{ id: 'me', name: 'You', initials: 'Y', avatarColor: 'var(--avatar-3)' }} size={28} />
             You
           </span>
           {fr.friends.map((f) => {

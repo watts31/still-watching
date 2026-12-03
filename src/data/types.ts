@@ -91,3 +91,6 @@ export const episodeKey = (e: Pick<Episode, 'season' | 'number'>): EpisodeKey =>
 
 /** The one "episode" key a movie uses in your watch history. */
 export const MOVIE_KEY = 'movie';
+
+/** Your profile picture: one of the designed avatars, or a photo (stored privately; friends only). */
+export type AvatarChoice = { kind: 'preset'; emoji: string; color: string } | { kind: 'photo'; v: number };

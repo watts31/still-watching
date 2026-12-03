@@ -14,6 +14,8 @@ import { useChat } from '../../state/chat';
 import { Button } from '../../components/Button';
 import type { LibraryApi, LibraryState } from '../../state/library';
 import { FeedList } from './FeedList';
+import { hidePhoto } from '../../lib/avatars';
+import { supabase } from '../../lib/supabase';
 
 /** Just enough of the library API for the stats math, over a friend's saved library. */
 const asApi = (l: LibraryState) =>
@@ -180,6 +182,20 @@ export function FriendPage({ id }: { id: string }) {
         >
           {confirm ? 'Tap again to remove friend' : 'Remove Friend'}
         </button>
+        {lib?.avatar?.kind === 'photo' && (
+          <button
+            type="button"
+            className="section__link"
+            onClick={async () => {
+              if (!window.confirm(`Report ${person.name}’s photo? It’ll be hidden for you right away.`)) return;
+              await supabase.from('reports').insert({ reported_user: id, what: 'photo' });
+              hidePhoto(id);
+              showToast('Thanks. The photo is hidden for you, and we’ll take a look');
+            }}
+          >
+            Report photo
+          </button>
+        )}
       </section>
     </main>
   );

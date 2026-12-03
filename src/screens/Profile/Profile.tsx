@@ -19,6 +19,7 @@ import { FeedList } from '../Friends/FeedList';
 import { Badges } from './Badges';
 import { SignInSheet } from './SignInSheet';
 import { TopTen } from './TopTen';
+import { AvatarPicker } from './AvatarPicker';
 
 type Tab = 'overview' | 'ratings' | 'activity' | 'badges';
 const TABS: [Tab, string][] = [
@@ -37,6 +38,7 @@ export function Profile() {
   const fr = useFriends();
   const stats = useMemo(() => profileStats(lib, get), [lib, get]);
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [tab, setTabState] = useState<Tab>(() => (sessionStorage.getItem(TAB_KEY) as Tab | null) ?? 'overview');
   const setTab = (t: Tab) => {
@@ -65,7 +67,12 @@ export function Profile() {
       </header>
 
       <section className="profile-hero">
-        <Avatar person={{ name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={84} />
+        <button type="button" className="profile-hero__pic" aria-label="Change profile picture" onClick={() => setPicking(true)}>
+          <Avatar person={{ id: 'me', name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={84} />
+          <span className="profile-hero__pic-edit" aria-hidden="true">
+            <Icon name="plus" size={14} strokeWidth={2.6} />
+          </span>
+        </button>
         <h1 className="t-page-title profile-hero__name">{name}</h1>
         {lib.bio ? <p className="profile-hero__bio">{lib.bio}</p> : null}
         {lib.services.length > 0 && (
@@ -130,7 +137,8 @@ export function Profile() {
       </div>
 
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
-      {editing && <EditProfileSheet onClose={() => setEditing(false)} />}
+      {editing && <EditProfileSheet onClose={() => setEditing(false)} onPicture={() => { setEditing(false); setPicking(true); }} />}
+      {picking && <AvatarPicker onClose={() => setPicking(false)} />}
     </main>
   );
 }
@@ -331,7 +339,7 @@ function ActivityTab() {
 
 /* ---------- Edit ---------- */
 
-function EditProfileSheet({ onClose }: { onClose: () => void }) {
+function EditProfileSheet({ onClose, onPicture }: { onClose: () => void; onPicture: () => void }) {
   const lib = useLibrary();
   const [name, setName] = useState(lib.name);
   const [bio, setBio] = useState(lib.bio);
@@ -347,6 +355,10 @@ function EditProfileSheet({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
+        <button type="button" className="edit-profile__pic" onClick={onPicture}>
+          <Avatar person={{ id: 'me', name: lib.name || 'You', initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={56} />
+          <span className="section__link">Change picture</span>
+        </button>
         <label className="field">
           <span className="field__label">Name</span>
           <input className="text-input" value={name} maxLength={40} autoComplete="name" placeholder="Your name" onChange={(e) => setName(e.target.value)} />

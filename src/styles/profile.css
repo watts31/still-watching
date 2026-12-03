@@ -1078,3 +1078,128 @@ button.strip-stat {
 .pick-card__where.is-yours {
   color: #3ecf8e;
 }
+
+/* Profile pictures */
+.avatar {
+  overflow: hidden;
+}
+.avatar--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.avatar--emoji {
+  line-height: 1;
+}
+.profile-hero__pic {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  margin-bottom: var(--space-1);
+}
+.profile-hero__pic .avatar {
+  margin: 0;
+}
+.profile-hero__pic-edit {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.edit-profile__pic {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.edit-profile__pic .section__link {
+  margin: 0;
+  color: var(--accent);
+  font-size: 15px;
+}
+.avatar-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.avatar-picker__preview {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1) 0;
+}
+.avatar-picker__emoji {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+.avatar-picker__emoji button {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
+  font-size: 20px;
+  cursor: pointer;
+}
+.avatar-picker__emoji button.is-on {
+  border-color: var(--accent);
+  background: rgba(79, 125, 255, 0.16);
+}
+.avatar-picker__colors {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.avatar-picker__colors button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+}
+.avatar-picker__colors button.is-on {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text);
+}
+.avatar-picker__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.avatar-picker__or::before,
+.avatar-picker__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+.avatar-picker__note {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.avatar-picker__reset {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}

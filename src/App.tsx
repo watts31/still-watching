@@ -18,6 +18,7 @@ import { FriendsProvider, useFriends } from './state/friends';
 import { SharedListsProvider } from './state/sharedLists';
 import { ChatProvider, useChat } from './state/chat';
 import { PicksProvider } from './state/picks';
+import { AvatarSync } from './state/AvatarSync';
 import { NewPick } from './screens/Pick/NewPick';
 import { PickPage } from './screens/Pick/PickPage';
 import { ChatPage } from './screens/Chat/ChatPage';
@@ -77,6 +78,7 @@ export function App() {
           {route.name === 'pickNew' && <NewPick />}
           {route.name === 'pick' && <PickPage key={route.id} id={route.id} />}
           <BadgeWatcher />
+          <AvatarSync />
           <Toaster />
           {route.name !== 'chat' && route.name !== 'pick' && <FriendsTabBar active={activeTab} />}
         </div>

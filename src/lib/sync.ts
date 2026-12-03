@@ -13,7 +13,8 @@ export const isPristine = (s: LibraryState) =>
   s.dropped.length === 0 &&
   !s.name &&
   !s.bio &&
-  s.services.length === 0;
+  s.services.length === 0 &&
+  !s.avatar;
 
 /**
  * Merge two libraries. Watched episodes, shows and lists are combined; where both have a rating or a
@@ -41,6 +42,7 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     name: preferred.name || other.name,
     bio: preferred.bio || other.bio,
     services: preferred.services.length ? preferred.services : other.services,
+    avatar: preferred.avatar ?? other.avatar,
   };
 }
 

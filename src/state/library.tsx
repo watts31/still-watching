@@ -5,7 +5,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { starterShows } from '../data/starter';
-import type { Provider } from '../data/types';
+import type { AvatarChoice, Provider } from '../data/types';
 
 export interface CustomList {
   id: string;
@@ -36,6 +36,7 @@ export interface LibraryState {
   bio: string;
   /** Streaming services you have (shown first everywhere, "On your Netflix"). */
   services: Provider[];
+  avatar?: AvatarChoice;
 }
 
 export const TOP_MAX = 10;
@@ -63,6 +64,7 @@ type Action =
   | { type: 'setName'; name: string }
   | { type: 'setBio'; bio: string }
   | { type: 'setServices'; services: Provider[] }
+  | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'replace'; state: LibraryState };
 
 // v3: starts fresh (earlier versions saved sample progress).
@@ -141,6 +143,8 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       return { ...state, bio: action.bio.trim().slice(0, 140) };
     case 'setServices':
       return { ...state, services: action.services };
+    case 'setAvatar':
+      return { ...state, avatar: action.avatar };
     case 'replace':
       return normalize(action.state);
   }
@@ -160,6 +164,7 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     name: saved.name ?? '',
     bio: saved.bio ?? '',
     services: saved.services ?? [],
+    avatar: saved.avatar,
   };
 }
 
@@ -191,6 +196,7 @@ export interface LibraryApi {
   name: string;
   bio: string;
   services: Provider[];
+  avatar?: AvatarChoice;
   /** showId → watched episode keys (movies use "movie") */
   watched: Record<string, string[]>;
   episodeRatings: Record<string, Record<string, number>>;
@@ -213,6 +219,7 @@ export interface LibraryApi {
   setName: (name: string) => void;
   setBio: (bio: string) => void;
   setServices: (services: Provider[]) => void;
+  setAvatar: (avatar?: AvatarChoice) => void;
   /** Everything, for syncing to your account. */
   data: LibraryState;
   /** Swap in a whole library (from your account, or a fresh one on sign-out). */
@@ -290,6 +297,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setName: (name: string) => dispatch({ type: 'setName', name }),
       setBio: (bio: string) => dispatch({ type: 'setBio', bio }),
       setServices: (services: Provider[]) => dispatch({ type: 'setServices', services }),
+      setAvatar: (avatar?: AvatarChoice) => dispatch({ type: 'setAvatar', avatar }),
       replaceAll: (s: LibraryState) => dispatch({ type: 'replace', state: s }),
       subscribe: (fn: (e: LibraryEvent) => void) => {
         listeners.current.add(fn);
@@ -312,6 +320,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       name: state.name,
       bio: state.bio,
       services: state.services,
+      avatar: state.avatar,
       data: state,
       watched: state.watched,
       episodeRatings: state.episodeRatings,

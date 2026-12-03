@@ -55,7 +55,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }:
             <Icon name="search" />
           </button>
           <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
-            <Avatar person={{ ...me, initials: initialsOf(lib.name) }} size={30} />
+            <Avatar person={{ ...me, id: 'me', initials: initialsOf(lib.name) }} size={30} />
           </button>
         </div>
       </header>
