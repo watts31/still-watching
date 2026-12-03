@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Provider, Show, WatchOptions } from '../data/types';
 import { imageUrl } from '../lib/tmdb';
+import { isMine, yoursFirst } from '../lib/services';
+import { useLibrary } from '../state/library';
 import { Sheet } from './Sheet';
 
 interface WhereToWatchSheetProps {
@@ -18,6 +20,7 @@ const groups: { key: keyof Omit<WatchOptions, 'link'>; label: string }[] = [
 /** Which services carry this show in the US. Data from JustWatch (required credit). */
 export function WhereToWatchSheet({ show, onClose }: WhereToWatchSheetProps) {
   const watch = show.watch;
+  const mine = useLibrary().services;
   const filled = groups.filter((g) => (watch?.[g.key].length ?? 0) > 0);
 
   return (
@@ -29,10 +32,11 @@ export function WhereToWatchSheet({ show, onClose }: WhereToWatchSheetProps) {
           <section key={g.key} className="wtw-group" aria-label={g.label}>
             <h3 className="t-eyebrow wtw-group__label">{g.label}</h3>
             <ul className="wtw-list">
-              {watch![g.key].map((p) => (
-                <li key={p.id} className="wtw-row">
+              {yoursFirst(watch![g.key], mine).map((p) => (
+                <li key={p.id} className={`wtw-row${isMine(p, mine) ? ' is-yours' : ''}`}>
                   <ProviderLogo provider={p} />
                   <span className="t-row-title">{p.name}</span>
+                  {isMine(p, mine) && <span className="wtw-row__yours">You have it</span>}
                 </li>
               ))}
             </ul>
@@ -57,6 +61,8 @@ export function ProviderLogo({ provider, size = 40 }: { provider: Provider; size
   return logo && !failed ? (
     <img className="wtw-row__logo" style={{ width: size, height: size }} src={logo} alt="" loading="lazy" onError={() => setFailed(true)} />
   ) : (
-    <span className="wtw-row__logo" style={{ width: size, height: size }} aria-hidden="true" />
+    <span className="wtw-row__logo wtw-row__logo--letter" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }} aria-hidden="true">
+      {provider.name.slice(0, 1)}
+    </span>
   );
 }

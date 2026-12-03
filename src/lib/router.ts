@@ -18,6 +18,7 @@ export type Route =
   | { name: 'search' }
   | { name: 'profile' }
   | { name: 'upcoming' }
+  | { name: 'settings' }
   | { name: 'friend'; id: string }
   | { name: 'shared'; id: string }
   | { name: 'chat'; id: string }
@@ -37,6 +38,7 @@ export function parse(hash: string): Route {
     case 'search':
     case 'profile':
     case 'upcoming':
+    case 'settings':
       return { name: parts[0] };
     case 'show':
     case 'list':

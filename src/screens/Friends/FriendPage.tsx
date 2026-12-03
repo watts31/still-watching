@@ -72,7 +72,7 @@ export function FriendPage({ id }: { id: string }) {
         <Avatar person={person} size={72} />
         <div className="profile__who">
           <h1 className="t-page-title">{person.name}</h1>
-          <span className="t-caption">Friend</span>
+          <span className="t-caption">{lib?.bio || 'Friend'}</span>
         </div>
       </section>
       <div className="friend-page__actions">

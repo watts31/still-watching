@@ -15,6 +15,7 @@ import { useFriends } from '../../state/friends';
 import { useLibrary } from '../../state/library';
 import { rank, usePicks, type Pick, type Vote } from '../../state/picks';
 import { fmtRuntime } from '../Show/parts';
+import { isMine } from '../../lib/services';
 
 const buzz = (ms = 10) => navigator.vibrate?.(ms);
 
@@ -238,7 +239,10 @@ function Card({ titleId, show, pick, behind = false }: { titleId: string; show?:
     show?.kind === 'movie' ? fmtRuntime(show.runtimeMin) : show?.episodes.length ? `${new Set(show.episodes.map((e) => e.season)).size} seasons` : undefined,
     show?.rating ? `★ ${fmtPublic(show.rating)}` : undefined,
   ].filter(Boolean);
-  const where = (show?.watch?.stream ?? []).slice(0, 2).map((p) => p.name);
+  const mineServices = useLibrary().services;
+  const streams = show?.watch?.stream ?? [];
+  const yours = streams.filter((p) => isMine(p, mineServices));
+  const where = (yours.length ? yours : streams).slice(0, 2).map((p) => p.name);
 
   return (
     <article className={`pick-card${behind ? ' is-behind' : ''}`} aria-hidden={behind}>
@@ -252,7 +256,7 @@ function Card({ titleId, show, pick, behind = false }: { titleId: string; show?:
           {meta.join(' · ')}
         </p>
         {show?.overview && <p className="pick-card__overview">{show.overview}</p>}
-        {where.length > 0 && <p className="pick-card__where">On {where.join(', ')}</p>}
+        {where.length > 0 && <p className={`pick-card__where${yours.length ? ' is-yours' : ''}`}>{yours.length ? 'On your ' : 'On '}{where.join(', ')}</p>}
       </div>
     </article>
   );

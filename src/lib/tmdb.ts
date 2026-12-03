@@ -368,6 +368,17 @@ export function genresFor(kind: Kind): Promise<Genre[]> {
   return job;
 }
 
+/** Popular titles on any of these streaming services (US). */
+export const onServices = (kind: Kind, providerIds: number[]) =>
+  list(`/discover/${kind}`, kind, {
+    sort_by: 'popularity.desc',
+    watch_region: REGION,
+    with_watch_providers: providerIds.join('|'),
+    with_watch_monetization_types: 'flatrate',
+    'vote_count.gte': '100',
+    include_adult: 'false',
+  });
+
 /** Popular titles for Flick Pick: any of these genres (by id), optionally short ones only. */
 export const discoverFor = (kind: Kind, opts: { genreIds?: number[]; maxRuntime?: number; page?: number } = {}) =>
   list(`/discover/${kind}`, kind, {

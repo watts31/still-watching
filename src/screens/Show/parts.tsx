@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Show } from '../../data/types';
 import { goBack, navigate } from '../../lib/router';
+import { isMine, yoursFirst } from '../../lib/services';
 import { useLibrary } from '../../state/library';
 
 export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
@@ -38,7 +39,9 @@ export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string
 }
 
 export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () => void }) {
-  const stream = show.watch?.stream ?? [];
+  const mine = useLibrary().services;
+  const stream = yoursFirst(show.watch?.stream ?? [], mine);
+  const onYours = stream.filter((p) => isMine(p, mine));
   const otherWays = [...(show.watch?.free ?? []), ...(show.watch?.rent ?? []), ...(show.watch?.buy ?? [])];
   const chips = (stream.length ? stream : otherWays).slice(0, 3);
   return (
@@ -49,6 +52,12 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
         </h2>
         <span className="t-caption">Data from JustWatch</span>
       </div>
+      {onYours.length > 0 && (
+        <p className="wtw-yours">
+          <span className="wtw-yours__dot" aria-hidden="true" />
+          On your {onYours.map((p) => p.name).join(' & ')}
+        </p>
+      )}
       {!show.loaded ? (
         <div className="wtw-chips" aria-hidden="true">
           <span className="wtw-chip is-skeleton" />
@@ -59,7 +68,7 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
       ) : (
         <div className="wtw-chips">
           {chips.map((p) => (
-            <button key={p.id} type="button" className="wtw-chip" onClick={onOpen}>
+            <button key={p.id} type="button" className={`wtw-chip${isMine(p, mine) ? ' is-yours' : ''}`} onClick={onOpen}>
               <ProviderLogo provider={p} size={24} />
               {p.name}
             </button>

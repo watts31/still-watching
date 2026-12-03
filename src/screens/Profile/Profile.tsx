@@ -1,54 +1,57 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
-import { fmtStars } from '../../lib/rating';
-import { goBack } from '../../lib/router';
-import { fmtHours, profileStats, topCandidates } from '../../lib/stats';
-import { showToast } from '../../lib/toast';
-import { useCatalog } from '../../state/catalog';
-import { TOP_MAX, useLibrary } from '../../state/library';
+import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import { badgeStates } from '../../lib/badges';
+import { fmtStars, toStars } from '../../lib/rating';
+import { goBack, navigate } from '../../lib/router';
+import { fmtHours, profileStats, topCandidates, type ProfileStats } from '../../lib/stats';
+import { supabase } from '../../lib/supabase';
+import { showToast } from '../../lib/toast';
+import { useAccount } from '../../state/account';
+import { kindOf, useCatalog } from '../../state/catalog';
+import { toPerson, useFriends, type ActivityItem, type ActivityKind } from '../../state/friends';
+import { TOP_MAX, useLibrary } from '../../state/library';
+import { FeedList } from '../Friends/FeedList';
 import { Badges } from './Badges';
-import { useAccount, type SyncStatus } from '../../state/account';
 import { SignInSheet } from './SignInSheet';
 import { TopTen } from './TopTen';
 
-const syncText: Record<SyncStatus, string> = {
-  off: '',
-  loading: 'Loading your library…',
-  saved: 'Saved',
-  saving: 'Saving…',
-  offline: 'Offline · will save when you’re back online',
-  error: 'Couldn’t save. Will try again',
-};
+type Tab = 'overview' | 'ratings' | 'activity' | 'badges';
+const TABS: [Tab, string][] = [
+  ['overview', 'Overview'],
+  ['ratings', 'Ratings'],
+  ['activity', 'Activity'],
+  ['badges', 'Badges'],
+];
+const TAB_KEY = 'still-watching.profile.tab';
 
-/** Your profile: what you've watched, your all-time Top 10, and your taste at a glance. */
+/** Your profile: who you are, what you love, and everything you've rated, in tabs. */
 export function Profile() {
   const lib = useLibrary();
   const { get } = useCatalog();
-  const stats = useMemo(() => profileStats(lib, get), [lib, get]);
-  const [naming, setNaming] = useState(false);
   const account = useAccount();
+  const fr = useFriends();
+  const stats = useMemo(() => profileStats(lib, get), [lib, get]);
+  const [editing, setEditing] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
-  const [confirmOut, setConfirmOut] = useState(false);
-  const name = lib.name || 'You';
-
-  const fillFromRatings = () => {
-    const picks = topCandidates(lib).filter((id) => lib.ratings[id]).slice(0, TOP_MAX);
-    lib.setTop(picks);
-    showToast(`Added your ${picks.length} top rated`);
+  const [tab, setTabState] = useState<Tab>(() => (sessionStorage.getItem(TAB_KEY) as Tab | null) ?? 'overview');
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    sessionStorage.setItem(TAB_KEY, t);
   };
+  const name = lib.name || 'You';
+  const badges = badgeStates(stats, lib);
 
-  const tiles = [
-    { value: fmtHours(stats.minutes), label: 'Hours watched' },
-    { value: stats.episodes.toLocaleString(), label: stats.episodes === 1 ? 'Episode' : 'Episodes' },
-    { value: stats.movies.toLocaleString(), label: stats.movies === 1 ? 'Movie' : 'Movies' },
-    { value: stats.showsFinished.toLocaleString(), label: stats.showsFinished === 1 ? 'Show finished' : 'Shows finished' },
+  const strip: { value: string; label: string; onClick?: () => void }[] = [
+    { value: fmtHours(stats.minutes), label: 'Hours' },
+    { value: stats.ratingTotal.toLocaleString(), label: 'Rated' },
+    { value: (stats.showsFinished + stats.movies).toLocaleString(), label: 'Finished' },
+    ...(account.session ? [{ value: fr.friends.length.toLocaleString(), label: fr.friends.length === 1 ? 'Friend' : 'Friends', onClick: () => navigate({ name: 'friends' }) }] : []),
   ];
-  const maxGenre = stats.genres[0]?.count ?? 1;
-  const maxRating = Math.max(1, ...stats.ratingCounts);
 
   return (
     <main className="screen profile">
@@ -56,15 +59,46 @@ export function Profile() {
         <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Icon name="chevronLeft" size={24} strokeWidth={2} />
         </button>
+        <button type="button" className="icon-btn" aria-label="Settings" onClick={() => navigate({ name: 'settings' })}>
+          <Icon name="gear" size={22} />
+        </button>
       </header>
 
-      <section className="profile__head">
-        <Avatar person={{ name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={72} />
-        <div className="profile__who">
-          <h1 className="t-page-title">{name}</h1>
-          <button type="button" className="section__link" onClick={() => setNaming(true)}>
-            {lib.name ? 'Edit name' : 'Add your name'}
+      <section className="profile-hero">
+        <Avatar person={{ name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={84} />
+        <h1 className="t-page-title profile-hero__name">{name}</h1>
+        {lib.bio ? <p className="profile-hero__bio">{lib.bio}</p> : null}
+        {lib.services.length > 0 && (
+          <button type="button" className="profile-hero__services" onClick={() => navigate({ name: 'settings' })} aria-label="Your streaming services">
+            {lib.services.slice(0, 6).map((s) => (
+              <ProviderLogo key={s.id} provider={s} size={22} />
+            ))}
           </button>
+        )}
+        <div className="profile-hero__strip">
+          {strip.map((s) =>
+            s.onClick ? (
+              <button key={s.label} type="button" className="strip-stat" onClick={s.onClick}>
+                <b>{s.value}</b>
+                <span>{s.label}</span>
+              </button>
+            ) : (
+              <span key={s.label} className="strip-stat">
+                <b>{s.value}</b>
+                <span>{s.label}</span>
+              </span>
+            ),
+          )}
+        </div>
+        <div className="profile-hero__actions">
+          <Button variant="secondary" grow onClick={() => setEditing(true)}>
+            Edit Profile
+          </Button>
+          {lib.services.length === 0 && (
+            <Button variant="secondary" grow onClick={() => navigate({ name: 'settings' })}>
+              Add Your Services
+            </Button>
+          )}
         </div>
       </section>
 
@@ -80,6 +114,51 @@ export function Profile() {
         </section>
       )}
 
+      <nav className="profile-tabs" role="tablist" aria-label="Profile">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : undefined} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="profile-tab" role="tabpanel">
+        {tab === 'overview' && <Overview stats={stats} badges={badges} onSeeBadges={() => setTab('badges')} />}
+        {tab === 'ratings' && <RatingsTab />}
+        {tab === 'activity' && <ActivityTab />}
+        {tab === 'badges' && <Badges states={badges} />}
+      </div>
+
+      {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
+      {editing && <EditProfileSheet onClose={() => setEditing(false)} />}
+    </main>
+  );
+}
+
+/* ---------- Overview ---------- */
+
+function Overview({ stats, badges, onSeeBadges }: { stats: ProfileStats; badges: ReturnType<typeof badgeStates>; onSeeBadges: () => void }) {
+  const lib = useLibrary();
+  const fillFromRatings = () => {
+    const picks = topCandidates(lib).filter((id) => lib.ratings[id]).slice(0, TOP_MAX);
+    lib.setTop(picks);
+    showToast(`Added your ${picks.length} top rated`);
+  };
+  const maxGenre = stats.genres[0]?.count ?? 1;
+  const maxRating = Math.max(1, ...stats.ratingCounts);
+  const tiles = [
+    { value: fmtHours(stats.minutes), label: 'Hours watched' },
+    { value: stats.episodes.toLocaleString(), label: stats.episodes === 1 ? 'Episode' : 'Episodes' },
+    { value: stats.movies.toLocaleString(), label: stats.movies === 1 ? 'Movie' : 'Movies' },
+    { value: stats.showsFinished.toLocaleString(), label: stats.showsFinished === 1 ? 'Show finished' : 'Shows finished' },
+  ];
+
+  return (
+    <>
+      <TopTen onFillFromRatings={Object.keys(lib.ratings).length > 0 ? fillFromRatings : undefined} />
+
+      <Badges states={badges} limit={6} onSeeAll={onSeeBadges} />
+
       <section className="profile__stats" aria-label="Your stats">
         {tiles.map((t) => (
           <div key={t.label} className="stat-tile">
@@ -88,10 +167,6 @@ export function Profile() {
           </div>
         ))}
       </section>
-
-      <TopTen onFillFromRatings={Object.keys(lib.ratings).length > 0 ? fillFromRatings : undefined} />
-
-      <Badges states={badgeStates(stats, lib)} />
 
       {stats.genres.length > 0 && (
         <section className="profile__section" aria-labelledby="fav-genres">
@@ -122,11 +197,7 @@ export function Profile() {
               {stats.ratingTotal} rated · avg ★ {fmtStars(Math.round((stats.ratingAverage ?? 0) * 10) / 10)}
             </span>
           </div>
-          <div
-            className="rating-hist"
-            role="img"
-            aria-label={stats.ratingCounts.map((c, i) => `${c} at ${fmtStars((i + 1) / 2)} stars`).join(', ')}
-          >
+          <div className="rating-hist" role="img" aria-label={stats.ratingCounts.map((c, i) => `${c} at ${fmtStars((i + 1) / 2)} stars`).join(', ')}>
             {stats.ratingCounts.map((c, i) => (
               <span key={i} className="rating-hist__col">
                 <span className={`rating-hist__bar${c === maxRating && c > 0 ? ' is-top' : ''}`} style={{ height: `${c ? Math.max(6, (c / maxRating) * 100) : 0}%` }} />
@@ -139,55 +210,166 @@ export function Profile() {
           </div>
         </section>
       )}
-
-      {account.session && (
-        <section className="profile__account">
-          <p className="t-caption">
-            Signed in as {account.email} · <span className={`sync-dot sync-dot--${account.sync}`} aria-hidden="true" />
-            {syncText[account.sync]}
-          </p>
-          {account.sync === 'error' && account.syncError && <p className="sync-error">{account.syncError}</p>}
-          <button
-            type="button"
-            className="sheet__text-btn is-danger"
-            onClick={async () => {
-              if (!confirmOut) return setConfirmOut(true);
-              await account.signOut();
-              setConfirmOut(false);
-              showToast('Signed out. Your library is safe in your account');
-            }}
-          >
-            {confirmOut ? 'Tap again to sign out' : 'Sign Out'}
-          </button>
-          {confirmOut && <p className="t-caption">This phone goes back to a fresh start. Sign in again anytime to get everything back.</p>}
-        </section>
-      )}
-
-      {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
-      {naming && <NameSheet current={lib.name} onSave={lib.setName} onClose={() => setNaming(false)} />}
-    </main>
+    </>
   );
 }
 
-function NameSheet({ current, onSave, onClose }: { current: string; onSave: (n: string) => void; onClose: () => void }) {
-  const [value, setValue] = useState(current);
-  const save = () => {
-    onSave(value);
-    onClose();
-  };
+/* ---------- Ratings ---------- */
+
+type Sort = 'high' | 'low' | 'az';
+
+function RatingsTab() {
+  const lib = useLibrary();
+  const { get } = useCatalog();
+  const [kind, setKind] = useState<'all' | 'tv' | 'movie'>('all');
+  const [sort, setSort] = useState<Sort>('high');
+  const episodeCount = Object.values(lib.episodeRatings).reduce((n, r) => n + Object.keys(r).length, 0);
+  const rows = Object.entries(lib.ratings)
+    .filter(([id]) => kind === 'all' || kindOf(id) === kind)
+    .map(([id, r]) => ({ id, r, show: get(id) }))
+    .sort((a, b) => (sort === 'high' ? b.r - a.r : sort === 'low' ? a.r - b.r : 0) || (a.show?.title ?? '').localeCompare(b.show?.title ?? ''));
+
+  if (!Object.keys(lib.ratings).length) {
+    return <p className="profile-empty">Rate shows and movies from their pages and they’ll all be here, ready to sort.</p>;
+  }
+
   return (
-    <Sheet title="Your name" subtitle="Friends will see this once accounts arrive." onClose={onClose}>
+    <section className="profile__section">
+      <div className="ratings-controls">
+        <div className="list-filter" role="tablist" aria-label="Show">
+          {(
+            [
+              ['all', 'All'],
+              ['tv', 'Shows'],
+              ['movie', 'Movies'],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} className={`genre-chip${kind === k ? ' is-active' : ''}`} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="sort-select">
+          <span className="visually-hidden">Sort</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="high">Highest first</option>
+            <option value="low">Lowest first</option>
+            <option value="az">A–Z</option>
+          </select>
+        </label>
+      </div>
+      <p className="t-caption ratings-count">
+        {rows.length} rated{episodeCount ? ` · ${episodeCount} episode${episodeCount === 1 ? '' : 's'} rated` : ''}
+      </p>
+      <ul className="rated-list">
+        {rows.map(({ id, r, show }) => (
+          <li key={id}>
+            <button type="button" className="rated-row" onClick={() => navigate({ name: 'show', id })}>
+              <Artwork art={show?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="rated-row__poster" />
+              <span className="rank-row__text">
+                <span className="t-row-title">{show?.title || ' '}</span>
+                <span className="t-caption">{[kindOf(id) === 'movie' ? 'Movie' : 'Show', show?.year].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span className="rated-row__stars">
+                <span className="trio__star">★</span>
+                {fmtStars(toStars(r))}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Activity ---------- */
+
+function ActivityTab() {
+  const account = useAccount();
+  const lib = useLibrary();
+  const [items, setItems] = useState<ActivityItem[] | null>(null);
+
+  useEffect(() => {
+    const me = account.userId;
+    if (!me) return;
+    let alive = true;
+    supabase
+      .from('activity')
+      .select('id, user_id, kind, title_id, title, rating, created_at')
+      .eq('user_id', me)
+      .order('created_at', { ascending: false })
+      .limit(60)
+      .then(({ data }) => {
+        if (!alive) return;
+        const person = toPerson(me, lib.name || 'You');
+        setItems(
+          ((data ?? []) as unknown as { id: number; kind: ActivityKind; title_id: string; title: string; rating: number | null; created_at: string }[]).map((a) => ({
+            id: a.id,
+            person,
+            kind: a.kind,
+            titleId: a.title_id,
+            title: a.title,
+            rating: a.rating ?? undefined,
+            at: a.created_at,
+          })),
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [account.userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (account.session === null) return <p className="profile-empty">Sign in and your ratings, finishes and adds show up here, and in your friends’ feeds.</p>;
+  if (items === null) return <p className="profile-empty">Loading…</p>;
+  if (!items.length) return <p className="profile-empty">Nothing yet. Rate something or finish a show and it’ll show up here.</p>;
+  return (
+    <section className="profile__section profile-activity">
+      <FeedList items={items} hideName />
+    </section>
+  );
+}
+
+/* ---------- Edit ---------- */
+
+function EditProfileSheet({ onClose }: { onClose: () => void }) {
+  const lib = useLibrary();
+  const [name, setName] = useState(lib.name);
+  const [bio, setBio] = useState(lib.bio);
+  return (
+    <Sheet title="Edit Profile" subtitle="Friends see your name, bio and Top 10." onClose={onClose}>
       <form
-        className="name-form"
+        className="edit-profile"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          lib.setName(name);
+          lib.setBio(bio);
+          showToast('Profile saved');
+          onClose();
         }}
       >
-        <label className="visually-hidden" htmlFor="profile-name">
-          Your name
+        <label className="field">
+          <span className="field__label">Name</span>
+          <input className="text-input" value={name} maxLength={40} autoComplete="name" placeholder="Your name" onChange={(e) => setName(e.target.value)} />
         </label>
-        <input id="profile-name" className="text-input" value={value} maxLength={40} autoComplete="name" placeholder="Your name" onChange={(e) => setValue(e.target.value)} />
+        <label className="field">
+          <span className="field__label">
+            Bio <span className="field__count">{bio.length}/140</span>
+          </span>
+          <textarea className="text-input field__area" value={bio} maxLength={140} rows={3} placeholder="e.g. Prestige TV, comfort sitcoms, anything with Pedro Pascal" onChange={(e) => setBio(e.target.value)} />
+        </label>
+        <button
+          type="button"
+          className="settings__row settings__link"
+          onClick={() => {
+            onClose();
+            navigate({ name: 'settings' });
+          }}
+        >
+          <span>Streaming services</span>
+          <span className="settings__value">
+            {lib.services.length ? `${lib.services.length} selected` : 'Add yours'} <Icon name="chevronRight" size={16} />
+          </span>
+        </button>
         <Button variant="primary" type="submit">
           Save
         </Button>

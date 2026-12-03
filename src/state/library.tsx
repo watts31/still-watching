@@ -5,6 +5,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { starterShows } from '../data/starter';
+import type { Provider } from '../data/types';
 
 export interface CustomList {
   id: string;
@@ -31,6 +32,10 @@ export interface LibraryState {
   top: string[];
   /** Shown on your profile. */
   name: string;
+  /** A line about you, on your profile. */
+  bio: string;
+  /** Streaming services you have (shown first everywhere, "On your Netflix"). */
+  services: Provider[];
 }
 
 export const TOP_MAX = 10;
@@ -56,6 +61,8 @@ type Action =
   | { type: 'toggleInList'; listId: string; showId: string }
   | { type: 'setTop'; ids: string[] }
   | { type: 'setName'; name: string }
+  | { type: 'setBio'; bio: string }
+  | { type: 'setServices'; services: Provider[] }
   | { type: 'replace'; state: LibraryState };
 
 // v3: starts fresh (earlier versions saved sample progress).
@@ -130,6 +137,10 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       return { ...state, top: [...new Set(action.ids)].slice(0, TOP_MAX) };
     case 'setName':
       return { ...state, name: action.name.trim().slice(0, 40) };
+    case 'setBio':
+      return { ...state, bio: action.bio.trim().slice(0, 140) };
+    case 'setServices':
+      return { ...state, services: action.services };
     case 'replace':
       return normalize(action.state);
   }
@@ -147,6 +158,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     lists: saved.lists ?? [],
     top: saved.top ?? [],
     name: saved.name ?? '',
+    bio: saved.bio ?? '',
+    services: saved.services ?? [],
   };
 }
 
@@ -176,6 +189,8 @@ export interface LibraryApi {
   lists: CustomList[];
   top: string[];
   name: string;
+  bio: string;
+  services: Provider[];
   /** showId → watched episode keys (movies use "movie") */
   watched: Record<string, string[]>;
   episodeRatings: Record<string, Record<string, number>>;
@@ -196,6 +211,8 @@ export interface LibraryApi {
   toggleInList: (listId: string, showId: string) => void;
   setTop: (ids: string[]) => void;
   setName: (name: string) => void;
+  setBio: (bio: string) => void;
+  setServices: (services: Provider[]) => void;
   /** Everything, for syncing to your account. */
   data: LibraryState;
   /** Swap in a whole library (from your account, or a fresh one on sign-out). */
@@ -271,6 +288,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         for (const id of before) if (!ids.includes(id)) emit({ type: 'listed', showId: id, top: true, added: false });
       },
       setName: (name: string) => dispatch({ type: 'setName', name }),
+      setBio: (bio: string) => dispatch({ type: 'setBio', bio }),
+      setServices: (services: Provider[]) => dispatch({ type: 'setServices', services }),
       replaceAll: (s: LibraryState) => dispatch({ type: 'replace', state: s }),
       subscribe: (fn: (e: LibraryEvent) => void) => {
         listeners.current.add(fn);
@@ -291,6 +310,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       lists: state.lists,
       top: state.top,
       name: state.name,
+      bio: state.bio,
+      services: state.services,
       data: state,
       watched: state.watched,
       episodeRatings: state.episodeRatings,

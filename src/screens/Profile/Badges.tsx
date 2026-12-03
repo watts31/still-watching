@@ -18,7 +18,7 @@ function Pips({ s }: { s: BadgeState }) {
 }
 
 /** Badges on your profile: highest tiers first, then the ones you're closest to. */
-export function Badges({ states }: { states: BadgeState[] }) {
+export function Badges({ states, limit, onSeeAll }: { states: BadgeState[]; limit?: number; onSeeAll?: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = states.find((s) => s.badge.id === openId);
   const tiersEarned = states.reduce((n, s) => n + s.level, 0);
@@ -31,12 +31,18 @@ export function Badges({ states }: { states: BadgeState[] }) {
         <h2 id="badges-title" className="t-section-title">
           Badges
         </h2>
-        <span className="t-caption">
-          {tiersEarned} of {tiersTotal} earned
-        </span>
+        {onSeeAll ? (
+          <button type="button" className="section__link" onClick={onSeeAll}>
+            {tiersEarned} of {tiersTotal} · See all
+          </button>
+        ) : (
+          <span className="t-caption">
+            {tiersEarned} of {tiersTotal} earned
+          </span>
+        )}
       </div>
       <ul className="badge-grid">
-        {sorted.map((s) => {
+        {(limit ? sorted.slice(0, limit) : sorted).map((s) => {
           const label = tierLabel(s);
           return (
             <li key={s.badge.id}>

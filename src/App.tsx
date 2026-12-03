@@ -7,6 +7,7 @@ import { Discover } from './screens/Discover/Discover';
 import { Home } from './screens/Home/Home';
 import { Profile } from './screens/Profile/Profile';
 import { Upcoming } from './screens/Upcoming/Upcoming';
+import { Settings } from './screens/Settings/Settings';
 import { ListDetail } from './screens/Lists/ListDetail';
 import { Lists } from './screens/Lists/Lists';
 import { Search } from './screens/Search/Search';
@@ -67,6 +68,7 @@ export function App() {
           {route.name === 'discover' && <Discover />}
           {route.name === 'profile' && <Profile />}
           {route.name === 'upcoming' && <Upcoming />}
+          {route.name === 'settings' && <Settings />}
           {route.name === 'friends' && <Friends />}
           {route.name === 'friend' && <FriendPage key={route.id} id={route.id} />}
           {route.name === 'invite' && <InvitePage code={route.id} />}

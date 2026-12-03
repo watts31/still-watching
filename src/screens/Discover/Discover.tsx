@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { PosterTile } from '../../components/PosterTile';
 import type { Kind } from '../../data/types';
-import { discoverByGenre, discoverRails, genresFor, tmdbEnabled, type Genre, type SearchResult } from '../../lib/tmdb';
+import { discoverByGenre, discoverRails, genresFor, onServices, tmdbEnabled, type Genre, type SearchResult } from '../../lib/tmdb';
+import { useLibrary } from '../../state/library';
 import { navigate } from '../../lib/router';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'done'; items: SearchResult[] };
@@ -46,6 +47,8 @@ const genreKey = (kind: Kind) => `still-watching.discover.genre.${kind}`;
 const shortName = (g: Genre) => g.name.replace('Science Fiction', 'Sci-Fi').replace('Sci-Fi & Fantasy', 'Sci-Fi').replace('TV Movie', 'TV Movies').replace('Action & Adventure', 'Action').replace('War & Politics', 'War');
 
 export function Discover() {
+  const services = useLibrary().services;
+  const serviceKey = services.map((x) => x.id).join('.');
   // Shows or Movies, and the genre picked for each, are remembered for this visit.
   const [kind, setKindState] = useState<Kind>(() => remembered<Kind>(KIND_KEY, 'tv'));
   const [genre, setGenreState] = useState<Genre | null>(() => remembered<Genre | null>(genreKey(kind), null));
@@ -111,7 +114,14 @@ export function Discover() {
       {genre ? (
         <GenreGrid key={`${kind}-${genre.id}`} kind={kind} genre={genre} />
       ) : (
-        discoverRails[kind].map((r) => <Rail key={r.key} id={r.key} title={r.title} load={r.load} />)
+        <>
+          {services.length > 0 && (
+            <Rail key={`${kind}-yours-${serviceKey}`} id={`${kind}-yours-${serviceKey}`} title="On Your Services" load={() => onServices(kind, services.map((s) => s.id))} />
+          )}
+          {discoverRails[kind].map((r) => (
+            <Rail key={r.key} id={r.key} title={r.title} load={r.load} />
+          ))}
+        </>
       )}
     </main>
   );
