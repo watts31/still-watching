@@ -710,3 +710,61 @@
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* First-time rating tutorial */
+.coach {
+  pointer-events: none;
+}
+.coach__finger {
+  fill: rgba(255, 255, 255, 0.92);
+  stroke: rgba(79, 125, 255, 0.55);
+  stroke-width: 8;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 10px rgba(79, 125, 255, 0.7));
+}
+.coach--lock circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  transform-origin: 150px 140px;
+  animation: coach-pulse 1.4s ease-out infinite;
+}
+@keyframes coach-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.coach-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--space-6) + env(safe-area-inset-bottom) + 56px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  animation: coach-in 260ms ease-out both;
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach--lock circle,
+  .coach-tip {
+    animation: none;
+  }
+}

@@ -26,7 +26,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Badges: 14 to earn, progress rings, unlock pop-ups | ✅ Working |
 | Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
-| First-time rating tutorial (swipe the arc, tap the number to lock) | Planned |
+| First-time rating tutorial (slide the arc, tap the number to lock) | ✅ Working |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |
 

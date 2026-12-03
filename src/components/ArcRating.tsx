@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { fmtStars, ratingWord } from '../lib/rating';
 
 interface ArcRatingProps {
@@ -7,14 +7,18 @@ interface ArcRatingProps {
   /** Called when you lock a rating in. */
   onCommit: (stars: number) => void;
   label: string;
+  /** Called whenever the previewed score changes (before locking). */
+  onPreview?: (stars: number) => void;
+  /** Extra drawing on top of the arc, in the arc's own coordinates (used by the tutorial). */
+  overlay?: ReactNode;
 }
 
 // Geometry: a dome, center (150, 185), radius 125, with the score in the middle.
 // The box starts 50 units above the dome so the drag bubble has room at the top.
-const CX = 150;
-const CY = 185;
-const R = 125;
-const NUM_Y = 145; // middle of the big number
+export const CX = 150;
+export const CY = 185;
+export const R = 125;
+export const NUM_Y = 145; // middle of the big number
 const BUBBLE_LIFT = 60; // how far above your fingertip the drag bubble floats
 const STAR = 'M0,-10 L2.9,-4 9.5,-3.1 4.7,1.5 5.9,8.1 0,5 -5.9,8.1 -4.7,1.5 -9.5,-3.1 -2.9,-4 Z';
 
@@ -43,7 +47,7 @@ function buzz() {
  * Tap the number to lock it in: a check pulses, then a closed lock sits by the number.
  * Tap the number again to unlock and change it. No words, no buttons.
  */
-export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
+export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRatingProps) {
   const svg = useRef<SVGSVGElement>(null);
   const numRef = useRef<SVGTextElement>(null);
   const [numWidth, setNumWidth] = useState(0);
@@ -60,6 +64,11 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
     setLocked(value !== undefined);
   }, [value]);
 
+
+  // Tell the parent about previews after render (not during it).
+  useEffect(() => {
+    if (live !== undefined && live !== value) onPreview?.(live);
+  }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preview = (v: number) => {
     setLive((prev) => {
@@ -203,6 +212,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
             </text>
           </g>
         )}
+        {overlay}
       </svg>
 
     </div>

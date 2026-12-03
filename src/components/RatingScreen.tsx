@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Artwork as ArtworkData } from '../data/types';
 import { Artwork } from './Artwork';
-import { ArcRating } from './ArcRating';
+import { ArcRating, CX, CY, NUM_Y, R } from './ArcRating';
 import { Icon } from './Icon';
 
 interface RatingScreenProps {
@@ -21,8 +21,19 @@ interface RatingScreenProps {
  * Full-screen rating: nothing scrolls, nothing else to tap by accident. Just the arc.
  * Locking in plays the check, then the screen closes.
  */
+const TUTORIAL_KEY = 'still-watching.tutorial.rating';
+const tutorialDone = () => {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1';
+  } catch {
+    return true;
+  }
+};
+
 export function RatingScreen({ title, subtitle, art, value, onCommit, onRemove, onClose }: RatingScreenProps) {
   const root = useRef<HTMLDivElement>(null);
+  // First time only: show how it works. Step 1 slide, step 2 tap the number. Gone for good once you lock one in.
+  const [coach, setCoach] = useState<'slide' | 'lock' | null>(() => (tutorialDone() || value !== undefined ? null : 'slide'));
 
   useEffect(() => {
     root.current?.focus({ preventScroll: true });
@@ -53,13 +64,28 @@ export function RatingScreen({ title, subtitle, art, value, onCommit, onRemove, 
         <ArcRating
           value={value}
           label={`Rate ${title}`}
+          onPreview={() => coach === 'slide' && setCoach('lock')}
+          overlay={coach && <Coach step={coach} />}
           onCommit={(stars) => {
+            if (coach) {
+              setCoach(null);
+              try {
+                localStorage.setItem(TUTORIAL_KEY, '1');
+              } catch {
+                /* ignore */
+              }
+            }
             onCommit(stars);
             setTimeout(onClose, 600); // let the check play
           }}
         />
       </div>
       <footer className="rating-screen__foot">
+        {coach && (
+          <p key={coach} className="coach-tip" role="status">
+            {coach === 'slide' ? 'Slide along the curve to rate' : 'Tap the number to lock it in'}
+          </p>
+        )}
         {value !== undefined && onRemove && (
           <button
             type="button"
@@ -75,5 +101,25 @@ export function RatingScreen({ title, subtitle, art, value, onCommit, onRemove, 
       </footer>
     </div>,
     document.body,
+  );
+}
+
+/** Tutorial marks drawn inside the arc: a fingertip tracing the curve, then a pulse on the number. */
+function Coach({ step }: { step: 'slide' | 'lock' }) {
+  if (step === 'lock') {
+    return (
+      <g className="coach coach--lock" aria-hidden="true">
+        <circle cx={CX} cy={NUM_Y - 5} r="40" />
+      </g>
+    );
+  }
+  const curve = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
+  return (
+    <g className="coach coach--slide" aria-hidden="true">
+      <circle r="13" className="coach__finger">
+        <animateMotion dur="2.4s" repeatCount="indefinite" path={curve} keyPoints="0.03;0.72;0.72" keyTimes="0;0.7;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
+        <animate attributeName="opacity" dur="2.4s" repeatCount="indefinite" values="0;0.95;0.95;0" keyTimes="0;0.1;0.75;1" />
+      </circle>
+    </g>
   );
 }
