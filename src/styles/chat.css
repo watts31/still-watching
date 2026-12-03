@@ -377,3 +377,250 @@
 .friends > .friends__section:first-of-type {
   margin-top: var(--space-5);
 }
+
+/* Chat hub: one card per friend or group, posters for each show you're talking about. */
+.hub {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.hub-card {
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.hub-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hub-card__head > svg {
+  color: var(--text-muted);
+  flex: none;
+}
+.hub-card__text,
+.thread-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.hub-card__sub,
+.thread-row__sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-card.is-unread .t-row-title {
+  font-weight: 800;
+}
+.hub-rail {
+  display: flex;
+  gap: 10px;
+  padding: 0 14px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hub-rail::-webkit-scrollbar {
+  display: none;
+}
+.hub-poster {
+  flex: none;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hub-poster__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 92px;
+  border-radius: 8px;
+  overflow: visible;
+}
+.hub-poster__art > * {
+  border-radius: 8px;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+.hub-poster__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px !important;
+  height: 11px !important;
+  border-radius: 50% !important;
+  background: var(--accent, #4f7dff);
+  box-shadow: 0 0 0 2px var(--surface-1);
+}
+.hub-poster__name {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-poster.is-unread .hub-poster__name {
+  color: var(--text);
+  font-weight: 600;
+}
+.hub-poster--more .hub-poster__art {
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* One friend's (or group's) chats. */
+.chat-group__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(env(safe-area-inset-top) + 8px) var(--space-3) var(--space-3);
+}
+.chat-group__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.thread-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+}
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.thread-list li:last-child .thread-row {
+  border-bottom: 0;
+}
+.thread-row.is-unread .t-row-title {
+  font-weight: 800;
+}
+.thread-row.is-unread .thread-row__sub {
+  color: var(--text);
+}
+.thread-row__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  color: var(--text-muted);
+}
+.thread-row__poster {
+  flex: none;
+  width: 40px !important;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.unread-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent, #4f7dff);
+}
+.thread-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--space-4) var(--space-5) 0;
+  width: calc(100% - 2 * var(--space-5));
+  padding: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.thread-finished {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: var(--space-5) var(--space-5) var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.thread-finished svg {
+  transition: transform 0.2s;
+}
+.thread-finished svg.is-open {
+  transform: rotate(90deg);
+}
+.thread-list.is-finished {
+  opacity: 0.75;
+}
+.talk-existing {
+  padding: 0;
+  margin-bottom: var(--space-4);
+}
+.talk-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Title chat header + episode stamp on each message. */
+.chat-head__poster {
+  flex: none;
+  width: 30px !important;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.chat-head__progress {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msg__stamp {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+  margin-bottom: 2px;
+}

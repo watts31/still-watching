@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
+import { TalkSheet } from '../Chat/TalkSheet';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
 import { RatingScreen } from '../../components/RatingScreen';
@@ -26,6 +27,7 @@ type OpenSheet =
   | { kind: 'trailer' }
   | { kind: 'rate' }
   | { kind: 'lists' }
+  | { kind: 'talk' }
   | { kind: 'episode'; ep: Episode }
   | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
@@ -118,6 +120,13 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             aria-label="Add to list"
             icon={<Icon name="lists" size={20} strokeWidth={2} />}
             onClick={() => setSheet({ kind: 'lists' })}
+          />
+          <Button
+            variant="secondary"
+            iconOnly
+            aria-label="Talk about this with friends"
+            icon={<Icon name="chat" size={20} strokeWidth={2} />}
+            onClick={() => setSheet({ kind: 'talk' })}
           />
           <Button
             variant="secondary"
@@ -276,6 +285,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           </div>
         </Sheet>
       )}
+      {sheet?.kind === 'talk' && <TalkSheet titleId={show.id} title={show.title} onClose={closeSheet} />}
     </main>
   );
 }

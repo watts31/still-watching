@@ -29,6 +29,10 @@ export interface Conversation {
   id: string;
   name?: string;
   isDirect: boolean;
+  /** Set when the chat is about one show or movie. */
+  titleId?: string;
+  /** You tucked it away under "Finished". */
+  archived: boolean;
   members: Person[];
   lastMessageAt: string;
   lastReadAt: string;
@@ -50,6 +54,11 @@ interface ChatApi {
   /** Left the chat screen: new messages count as unread again. */
   close: (id: string) => void;
   openDirect: (friendId: string) => Promise<{ id?: string; error?: string }>;
+  /** The chat about this title with exactly these friends: reuse it, or start it. */
+  openTitle: (titleId: string, friendIds: string[]) => Promise<{ id?: string; error?: string }>;
+  setArchived: (id: string, archived: boolean) => void;
+  /** Who's in it besides you, as a stable key ("id1,id2"). Chats with the same people share a key. */
+  keyOf: (c: Conversation) => string;
   createGroup: (name: string, friendIds: string[]) => Promise<{ id?: string; error?: string }>;
   rename: (id: string, name: string) => Promise<void>;
   leave: (id: string) => Promise<string | null>;
@@ -91,25 +100,34 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!me) return;
-    const { data: cs, error } = await supabase.from('conversations').select('id, name, is_direct, last_message_at').order('last_message_at', { ascending: false });
+    // Newer columns (title_id, archived) may not exist yet if 08_title_chats.sql hasn't run: fall back.
+    let { data: cs, error } = await supabase.from('conversations').select('id, name, is_direct, title_id, last_message_at').order('last_message_at', { ascending: false });
+    if (error) ({ data: cs, error } = await supabase.from('conversations').select('id, name, is_direct, last_message_at').order('last_message_at', { ascending: false }));
     if (error) return setReady(true);
     const ids = ((cs ?? []) as { id: string }[]).map((c) => c.id);
+    const members0 = async () => {
+      if (!ids.length) return { data: [] as unknown[] };
+      const r = await supabase.from('conversation_members').select('conversation_id, user_id, last_read_at, archived').in('conversation_id', ids);
+      return r.error ? supabase.from('conversation_members').select('conversation_id, user_id, last_read_at').in('conversation_id', ids) : r;
+    };
     const [mem, recent] = await Promise.all([
-      ids.length ? supabase.from('conversation_members').select('conversation_id, user_id, last_read_at').in('conversation_id', ids) : Promise.resolve({ data: [] }),
+      members0(),
       ids.length ? supabase.from('messages').select(COLS).in('conversation_id', ids).order('created_at', { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
     ]);
-    const members = (mem.data ?? []) as { conversation_id: string; user_id: string; last_read_at: string }[];
+    const members = (mem.data ?? []) as unknown as { conversation_id: string; user_id: string; last_read_at: string; archived?: boolean }[];
     const userIds = [...new Set(members.map((m) => m.user_id))];
     const { data: profiles } = userIds.length ? await supabase.from('profiles').select('id, name').in('id', userIds) : { data: [] };
     const names = new Map(((profiles ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
 
     setConvs(
-      ((cs ?? []) as { id: string; name: string | null; is_direct: boolean; last_message_at: string }[]).map((c) => {
+      ((cs ?? []) as unknown as { id: string; name: string | null; is_direct: boolean; title_id?: string | null; last_message_at: string }[]).map((c) => {
         const ms = members.filter((m) => m.conversation_id === c.id);
         return {
           id: c.id,
           name: c.name ?? undefined,
           isDirect: c.is_direct,
+          titleId: c.title_id ?? undefined,
+          archived: Boolean(ms.find((m) => m.user_id === me)?.archived),
           members: ms.map((m) => toPerson(m.user_id, m.user_id === me ? 'You' : names.get(m.user_id))),
           lastMessageAt: c.last_message_at,
           lastReadAt: ms.find((m) => m.user_id === me)?.last_read_at ?? c.last_message_at,
@@ -190,7 +208,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       })
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
     const others = (c: Conversation) => c.members.filter((m) => m.id !== me);
-    return {
+    const keyOf = (c: Conversation) => others(c).map((p) => p.id).sort().join(',');
+    const api: ChatApi = {
       ready,
       conversations,
       unreadTotal: conversations.reduce((n, c) => n + c.unread, 0),
@@ -242,6 +261,25 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         await refresh();
         return { id: data as string };
       },
+      openTitle: async (titleId, friendIds) => {
+        const want = [...friendIds].sort().join(',');
+        const found = conversations.find((c) => c.titleId === titleId && keyOf(c) === want);
+        if (found) {
+          if (found.archived) api.setArchived(found.id, false);
+          return { id: found.id };
+        }
+        const { data, error } = await supabase.from('conversations').insert({ name: null, is_direct: false, title_id: titleId }).select('id').single();
+        if (error || !data) return { error: 'Couldn’t start the chat. Try again.' };
+        const id = (data as { id: string }).id;
+        if (friendIds.length) await supabase.from('conversation_members').insert(friendIds.map((u) => ({ conversation_id: id, user_id: u })));
+        await refresh();
+        return { id };
+      },
+      setArchived: (id, archived) => {
+        setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, archived } : c)));
+        if (me) supabase.from('conversation_members').update({ archived }).eq('conversation_id', id).eq('user_id', me).then(() => {});
+      },
+      keyOf,
       createGroup: async (name, friendIds) => {
         const { data, error } = await supabase.from('conversations').insert({ name: name.trim() || null, is_direct: false }).select('id').single();
         if (error || !data) return { error: 'Couldn’t start the chat. Try again.' };
@@ -262,6 +300,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       },
       refresh,
     };
+    return api;
   }, [convs, msgs, ready, me, refresh]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

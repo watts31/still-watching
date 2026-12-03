@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Button } from '../../components/Button';
+import { TalkSheet } from '../Chat/TalkSheet';
 import { Icon } from '../../components/Icon';
 import { RatingScreen } from '../../components/RatingScreen';
 import { TrailerPlayer } from '../../components/TrailerPlayer';
@@ -14,7 +15,7 @@ import { Overview, TitleHero, WhereToWatchSection, fmtRuntime } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 
-type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists';
+type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk';
 
 /** A movie: same look as a show page, but one Mark Watched instead of seasons and episodes. */
 export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<typeof useLibrary> }) {
@@ -83,6 +84,13 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
           <Button
             variant="secondary"
             iconOnly
+            aria-label="Talk about this with friends"
+            icon={<Icon name="chat" size={20} strokeWidth={2} />}
+            onClick={() => setSheet('talk')}
+          />
+          <Button
+            variant="secondary"
+            iconOnly
             className={onWatchlist ? 'is-on' : undefined}
             aria-pressed={onWatchlist}
             aria-label={onWatchlist ? 'In Movies to Watch. Tap to remove' : 'Add to Movies to Watch'}
@@ -143,6 +151,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
           }}
         />
       )}
+      {sheet === 'talk' && <TalkSheet titleId={movie.id} title={movie.title} onClose={close} />}
     </main>
   );
 }

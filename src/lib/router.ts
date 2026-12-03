@@ -23,6 +23,7 @@ export type Route =
   | { name: 'friend'; id: string }
   | { name: 'shared'; id: string }
   | { name: 'chat'; id: string }
+  | { name: 'chats'; id: string }
   | { name: 'pick'; id: string }
   | { name: 'pickNew' }
   | { name: 'invite'; id: string }
@@ -47,6 +48,7 @@ export function parse(hash: string): Route {
     case 'invite':
     case 'shared':
     case 'chat':
+    case 'chats':
     case 'me':
       return parts[1] ? { name: parts[0], id: decodeURIComponent(parts[1]) } : { name: 'home' };
     case 'pick':
@@ -57,7 +59,7 @@ export function parse(hash: string): Route {
 }
 
 export const href = (r: Route) =>
-  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'chats' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);

@@ -11,6 +11,7 @@ import { parseTitleId, useCatalog } from '../../state/catalog';
 import { useChat, type Message, type SpoilerTag } from '../../state/chat';
 import { useLibrary } from '../../state/library';
 import { clock, dayLabel, furthest, hasSeen, tagFor, tagPoint } from './chatUtils';
+import { useProgressLine } from './groups';
 
 /** A conversation: live messages, spoiler tags that blur for friends who aren't there yet. */
 export function ChatPage({ id }: { id: string }) {
@@ -28,6 +29,7 @@ export function ChatPage({ id }: { id: string }) {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
+  const progress = useProgressLine();
 
   // Open: load history and mark read. Leave: new messages count as unread again.
   useEffect(() => {
@@ -41,13 +43,15 @@ export function ChatPage({ id }: { id: string }) {
     if (conv?.unread) chat.markRead(id);
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Titles mentioned in the chat: load their names and posters.
+  // Titles mentioned in the chat (and the one it's about): load their names and posters.
   useEffect(() => {
+    const about = conv?.titleId && parseTitleId(conv.titleId);
+    if (about) ensure(about);
     for (const m of messages ?? []) {
       const p = m.tag && parseTitleId(m.tag.titleId);
       if (p) ensure(p);
     }
-  }, [count, ensure]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count, ensure, conv?.titleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stick to the newest message (unless you've scrolled up to read).
   useLayoutEffect(() => {
@@ -87,12 +91,15 @@ export function ChatPage({ id }: { id: string }) {
   }
 
   const others = conv.members.filter((m) => m.id !== me);
-  const group = !conv.isDirect;
+  const about = conv.titleId ? get(conv.titleId) : undefined;
+  const group = !conv.isDirect && !conv.titleId;
+  const many = conv.members.length > 2;
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!text.trim()) return;
     atBottom.current = true;
-    const t = tag;
+    // In a chat about one title, every message carries how far you are, so it blurs for anyone behind.
+    const t = conv.titleId ? tagFor(conv.titleId, about, lib) : tag;
     setText('');
     setTag(undefined);
     input.current?.focus();
@@ -106,6 +113,21 @@ export function ChatPage({ id }: { id: string }) {
         <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Icon name="chevronLeft" size={24} strokeWidth={2} />
         </button>
+        {conv.titleId ? (
+          <>
+            <button type="button" className="chat-head__who" onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
+              <Artwork art={about?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="chat-head__poster" />
+              <span className="chat-head__text">
+                <span className="chat-head__name">{about?.title ?? ' '}</span>
+                <span className="t-caption chat-head__progress">{progress(about, conv.titleId, others)}</span>
+              </span>
+            </button>
+            <button type="button" className="icon-btn" aria-label="Chat options" onClick={() => setMenu(true)}>
+              <Icon name="lists" size={20} />
+            </button>
+          </>
+        ) : (
+        <>
         <button
           type="button"
           className="chat-head__who"
@@ -130,6 +152,8 @@ export function ChatPage({ id }: { id: string }) {
             <Icon name="lists" size={20} />
           </button>
         )}
+        </>
+        )}
       </header>
 
       <div
@@ -142,7 +166,11 @@ export function ChatPage({ id }: { id: string }) {
       >
         {messages && messages.length === 0 && (
           <div className="chat-empty">
-            <p>Say hi! Tag a show with the ▶ button and friends who aren’t caught up won’t see spoilers.</p>
+            <p>
+              {conv.titleId
+                ? `Everything here is about ${about?.title ?? 'this'}. Each message notes how far you are, and anything past where a friend is stays blurred for them.`
+                : 'Say hi! Tag a show with the tag button and friends who aren’t caught up won’t see spoilers.'}
+            </p>
           </div>
         )}
         {groups.map((g) => (
@@ -159,11 +187,15 @@ export function ChatPage({ id }: { id: string }) {
               const hidden = !mine && m.tag && !hasSeen(m.tag, lib) && !revealed.has(m.id);
               return (
                 <div key={m.id} className={`msg${mine ? ' is-mine' : ''}${firstOfRun ? ' is-first' : ''}${lastOfRun ? ' is-last' : ''}`}>
-                  {!mine && group && <span className="msg__avatar">{lastOfRun && sender && <Avatar person={sender} size={26} />}</span>}
+                  {!mine && many && <span className="msg__avatar">{lastOfRun && sender && <Avatar person={sender} size={26} />}</span>}
                   <div className="msg__col">
-                    {!mine && group && firstOfRun && <span className="msg__name">{sender?.name.split(' ')[0]}</span>}
+                    {!mine && many && firstOfRun && <span className="msg__name">{sender?.name.split(' ')[0]}</span>}
                     <div className={`msg__bubble${hidden ? ' is-hidden' : ''}${m.failed ? ' is-failed' : ''}`}>
-                      {m.tag && <TagLine tag={m.tag} title={title} />}
+                      {m.tag && m.tag.titleId === conv.titleId ? (
+                        !hidden && tagPoint(m.tag) && <span className="msg__stamp">{tagPoint(m.tag)}</span>
+                      ) : (
+                        m.tag && <TagLine tag={m.tag} title={title} />
+                      )}
                       <p className="msg__body">{m.body}</p>
                       {hidden && (
                         <button type="button" className="msg__reveal" onClick={() => setRevealed((r) => new Set(r).add(m.id))}>
@@ -211,9 +243,11 @@ export function ChatPage({ id }: { id: string }) {
           </div>
         )}
         <div className="composer__row">
-          <button type="button" className={`icon-btn composer__btn${tag ? ' is-on' : ''}`} aria-label="Tag a show or movie" onClick={() => setPicking(true)}>
-            <Icon name="tag" size={22} />
-          </button>
+          {!conv.titleId && (
+            <button type="button" className={`icon-btn composer__btn${tag ? ' is-on' : ''}`} aria-label="Tag a show or movie" onClick={() => setPicking(true)}>
+              <Icon name="tag" size={22} />
+            </button>
+          )}
           <label className="visually-hidden" htmlFor="chat-input">
             Message
           </label>
@@ -251,6 +285,7 @@ export function ChatPage({ id }: { id: string }) {
         />
       )}
       {menu && group && <GroupMenu id={id} onClose={() => setMenu(false)} />}
+      {menu && conv.titleId && <TitleChatMenu id={id} onClose={() => setMenu(false)} />}
     </main>
   );
 }
@@ -358,6 +393,50 @@ function GroupMenu({ id, onClose }: { id: string; onClose: () => void }) {
       >
         {confirm ? 'Tap again to leave' : 'Leave Chat'}
       </button>
+    </Sheet>
+  );
+}
+
+function TitleChatMenu({ id, onClose }: { id: string; onClose: () => void }) {
+  const chat = useChat();
+  const { get } = useCatalog();
+  const conv = chat.get(id)!;
+  const t = get(conv.titleId!);
+  const [confirm, setConfirm] = useState(false);
+  const names = conv.members.map((m) => m.name.split(' ')[0]).join(', ');
+  return (
+    <Sheet title={t?.title ?? 'Chat'} subtitle={names} onClose={onClose}>
+      <div className="me-menu">
+        <button type="button" className="me-row" onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
+          <span className="me-row__label">Go to {t?.kind === 'movie' ? 'movie' : 'show'}</span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+        <button
+          type="button"
+          className="me-row"
+          onClick={() => {
+            chat.setArchived(id, !conv.archived);
+            showToast(conv.archived ? 'Moved back to your chats' : 'Moved to Finished');
+            onClose();
+            if (!conv.archived) goBack();
+          }}
+        >
+          <span className="me-row__label">{conv.archived ? 'Move back to chats' : 'Move to Finished'}</span>
+        </button>
+        <button
+          type="button"
+          className="me-row"
+          onClick={async () => {
+            if (!confirm) return setConfirm(true);
+            const err = await chat.leave(id);
+            if (err) return showToast(err);
+            onClose();
+            navigate({ name: 'friends' }, { replace: true });
+          }}
+        >
+          <span className="me-row__label is-danger">{confirm ? 'Tap again to leave' : 'Leave chat'}</span>
+        </button>
+      </div>
     </Sheet>
   );
 }

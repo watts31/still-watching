@@ -16,6 +16,7 @@ import { AccountProvider } from './state/account';
 import { FriendsProvider, useFriends } from './state/friends';
 import { SharedListsProvider } from './state/sharedLists';
 import { ChatProvider, useChat } from './state/chat';
+import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
 import { NewPick } from './screens/Pick/NewPick';
@@ -44,7 +45,7 @@ export function App() {
   }, [routeKey]);
 
   const activeTab: TabId =
-    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
@@ -75,6 +76,7 @@ export function App() {
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
+          {route.name === 'chats' && <ChatGroupPage key={route.id} groupKey={route.id} />}
           {route.name === 'pickNew' && <NewPick />}
           {route.name === 'pick' && <PickPage key={route.id} id={route.id} />}
           <BadgeWatcher />
