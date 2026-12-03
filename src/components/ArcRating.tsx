@@ -58,7 +58,6 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
     setLocked(value !== undefined);
   }, [value]);
 
-  const dirty = live !== undefined && live !== value;
 
   const preview = (v: number) => {
     setLive((prev) => {
@@ -69,8 +68,9 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
     });
   };
 
+  // Locking always works once there's a score, even if you unlocked and kept the same one.
   const lockIn = () => {
-    if (locked || live === undefined || !dirty) return;
+    if (locked || live === undefined) return;
     buzz();
     setLocked(true);
     setJustSaved((k) => k + 1);
@@ -96,10 +96,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     const p = toSvg(e);
     if (!p) return;
-    if (onNumber(p.x, p.y)) {
-      if (locked) return unlock();
-      if (dirty) return lockIn();
-    }
+    if (onNumber(p.x, p.y) && live !== undefined) return locked ? unlock() : lockIn();
     if (locked || !onCurve(p.x, p.y)) return; // only an unlocked swipe on the curve changes it
     dragging.current = true;
     setIsDragging(true);
@@ -131,7 +128,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const shown = rated ? fmtStars(v) : '';
   const numHalfWidth = (shown.replace('.', '').length * 30 + (shown.includes('.') ? 14 : 0)) / 2;
   const lockX = 150 + numHalfWidth + 16;
-  const showLock = rated && (locked || dirty);
+  const showLock = rated; // open while you can change it, closed once locked
 
   return (
     <div className="arc">
