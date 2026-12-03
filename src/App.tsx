@@ -14,6 +14,8 @@ import { ShowPage } from './screens/Show/ShowPage';
 import { CatalogProvider } from './state/catalog';
 import { AccountProvider } from './state/account';
 import { FriendsProvider, useFriends } from './state/friends';
+import { SharedListsProvider } from './state/sharedLists';
+import { SharedListPage } from './screens/Shared/SharedListPage';
 import { FriendPage } from './screens/Friends/FriendPage';
 import { Friends } from './screens/Friends/Friends';
 import { InvitePage } from './screens/Friends/InvitePage';
@@ -36,13 +38,14 @@ export function App() {
   }, [routeKey]);
 
   const activeTab: TabId =
-    route.name === 'list' ? 'lists' : route.name === 'friend' || route.name === 'invite' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
       <AccountProvider>
       <CatalogProvider>
       <FriendsProvider>
+      <SharedListsProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -60,10 +63,12 @@ export function App() {
           {route.name === 'friends' && <Friends />}
           {route.name === 'friend' && <FriendPage key={route.id} id={route.id} />}
           {route.name === 'invite' && <InvitePage code={route.id} />}
+          {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           <BadgeWatcher />
           <Toaster />
           <FriendsTabBar active={activeTab} />
         </div>
+      </SharedListsProvider>
       </FriendsProvider>
       </CatalogProvider>
       </AccountProvider>

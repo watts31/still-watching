@@ -6,6 +6,7 @@ import type { Show } from '../../data/types';
 import { showToast } from '../../lib/toast';
 import { countTitles } from '../../state/catalog';
 import { TOP_MAX, useLibrary } from '../../state/library';
+import { useSharedLists } from '../../state/sharedLists';
 
 interface AddToListSheetProps {
   show: Show;
@@ -18,6 +19,7 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const dropped = lib.isDropped(show.id);
+  const shared = useSharedLists();
   const rank = lib.top.indexOf(show.id) + 1;
   const topFull = !rank && lib.top.length >= TOP_MAX;
 
@@ -52,6 +54,37 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
         </span>
       </button>
       <div className="sheet__divider" />
+      {shared.lists.length > 0 && (
+        <>
+          <p className="t-eyebrow pick-lists__label">Shared with friends</p>
+          <ul className="pick-lists">
+            {shared.lists.map((l) => {
+              const on = l.items.some((i) => i.titleId === show.id);
+              return (
+                <li key={l.id}>
+                  <button
+                    type="button"
+                    className="pick-list"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={async () => {
+                      const err = await shared.toggleItem(l.id, show.id);
+                      if (err) showToast(err);
+                    }}
+                  >
+                    <span className="pick-list__name">{l.name}</span>
+                    <span className="t-caption">{l.members.length} people</span>
+                    <span className={`pick-list__box${on ? ' is-on' : ''}`} aria-hidden="true">
+                      {on && <Icon name="check" size={14} strokeWidth={3} />}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="t-eyebrow pick-lists__label">Your lists</p>
+        </>
+      )}
       {lib.lists.length > 0 && (
         <ul className="pick-lists">
           {lib.lists.map((l) => {

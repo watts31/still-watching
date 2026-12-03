@@ -30,7 +30,8 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Works offline (app + posters saved on the phone) | ✅ Working |
 | Accounts: email sign-in link (no password), library saved to your account, works across devices | ✅ Working (needs the Supabase setup in supabase/) |
 | Friends: invite links, search, requests, friend profiles, activity feed, friends’ ratings | ✅ Working (needs supabase/02_friends.sql) |
-| Shared lists, chat, Flick Pick | Next |
+| Shared lists: make with friends, everyone adds/removes, "added by", members, rename/leave/delete | ✅ Working (needs supabase/03_shared_lists.sql) |
+| Chat, Flick Pick | Next |
 | Chat, Flick Pick | Phase 2 |
 
 Shows are real (a starter library with sample progress). Friends and their activity are placeholders until accounts exist.
@@ -71,3 +72,6 @@ src/
 - **Tracking, never playback.** Primary buttons log, rate, add or share. There are no play buttons.
 - **Snappy.** Images fade into placeholders of the exact same size, rails scroll with snap, taps respond instantly, and the data catches up underneath.
 - **Accessible.** 44px tap targets, real buttons, labels on icon buttons, 4.5:1 text contrast.
+
+## To revisit
+- **Install prompt** ("Get the app" card / install after accepting an invite): didn't appear in a quick test. Note Chrome never offers installs in Incognito, so retest in a normal tab on a phone without the app installed (or on a friend's phone).

@@ -6,11 +6,17 @@ import { countTitles } from '../../state/catalog';
 import { ListMosaic } from './ListMosaic';
 import { NewListSheet } from './NewListSheet';
 import { useAllLists } from './useListContents';
+import { useAccount } from '../../state/account';
+import { useSharedLists } from '../../state/sharedLists';
+import { NewSharedListSheet } from '../Shared/NewSharedListSheet';
 
 /** The Lists tab: four built-in lists that fill themselves, then your own lists. */
 export function Lists() {
   const { builtIn, custom } = useAllLists();
   const [creating, setCreating] = useState(false);
+  const [creatingShared, setCreatingShared] = useState(false);
+  const account = useAccount();
+  const shared = useSharedLists();
 
   return (
     <main className="screen lists">
@@ -62,13 +68,47 @@ export function Lists() {
       </section>
 
       <section className="lists__section" aria-labelledby="shared-lists">
-        <h2 id="shared-lists" className="t-section-title">
-          Shared with Friends
-        </h2>
-        <p className="lists__note">Shared lists, like a Movie Night list with friends, arrive with accounts.</p>
+        <div className="lists__head">
+          <h2 id="shared-lists" className="t-section-title">
+            Shared with Friends
+          </h2>
+          {account.session && shared.lists.length > 0 && (
+            <button type="button" className="section__link" onClick={() => setCreatingShared(true)}>
+              New
+            </button>
+          )}
+        </div>
+        {account.session === null ? (
+          <p className="lists__note">Sign in (on your Profile) to make lists with friends, like a Movie Night list you both add to.</p>
+        ) : shared.lists.length === 0 ? (
+          <div className="lists__empty">
+            <p>Make a list with friends, like “Movie Night,” that everyone can add to.</p>
+            <Button variant="secondary" icon={<Icon name="plus" size={18} strokeWidth={2.2} />} onClick={() => setCreatingShared(true)}>
+              New Shared List
+            </Button>
+          </div>
+        ) : (
+          <ul className="list-rows">
+            {shared.lists.map((l) => (
+              <li key={l.id}>
+                <button type="button" className="list-row" onClick={() => navigate({ name: 'shared', id: l.id })}>
+                  <ListMosaic showIds={l.items.map((i) => i.titleId)} />
+                  <span className="list-row__text">
+                    <span className="list-row__name">{l.name}</span>
+                    <span className="t-caption">
+                      {l.items.length ? countTitles(l.items.map((i) => i.titleId)) : 'Empty'} · {l.members.map((m) => m.name.split(' ')[0]).join(', ')}
+                    </span>
+                  </span>
+                  <Icon name="chevronRight" size={18} strokeWidth={2} className="list-row__chev" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {creating && <NewListSheet onClose={() => setCreating(false)} />}
+      {creatingShared && <NewSharedListSheet onClose={() => setCreatingShared(false)} />}
     </main>
   );
 }

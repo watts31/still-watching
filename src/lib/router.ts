@@ -19,6 +19,7 @@ export type Route =
   | { name: 'profile' }
   | { name: 'upcoming' }
   | { name: 'friend'; id: string }
+  | { name: 'shared'; id: string }
   | { name: 'invite'; id: string }
   | { name: 'show'; id: string }
   | { name: 'list'; id: string };
@@ -38,6 +39,7 @@ export function parse(hash: string): Route {
     case 'list':
     case 'friend':
     case 'invite':
+    case 'shared':
       return parts[1] ? { name: parts[0], id: decodeURIComponent(parts[1]) } : { name: 'home' };
     default:
       return { name: 'home' };
@@ -45,7 +47,7 @@ export function parse(hash: string): Route {
 }
 
 export const href = (r: Route) =>
-  r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+  r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);
