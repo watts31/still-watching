@@ -9,6 +9,8 @@ import { fmtHours, profileStats, topCandidates } from '../../lib/stats';
 import { showToast } from '../../lib/toast';
 import { useCatalog } from '../../state/catalog';
 import { TOP_MAX, useLibrary } from '../../state/library';
+import { badgeStates } from '../../lib/badges';
+import { Badges } from './Badges';
 import { TopTen } from './TopTen';
 
 /** Your profile: what you've watched, your all-time Top 10, and your taste at a glance. */
@@ -62,6 +64,8 @@ export function Profile() {
       </section>
 
       <TopTen onFillFromRatings={Object.keys(lib.ratings).length > 0 ? fillFromRatings : undefined} />
+
+      <Badges states={badgeStates(stats, lib)} />
 
       {stats.genres.length > 0 && (
         <section className="profile__section" aria-labelledby="fav-genres">

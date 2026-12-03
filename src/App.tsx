@@ -12,6 +12,12 @@ import { Search } from './screens/Search/Search';
 import { ShowPage } from './screens/Show/ShowPage';
 import { CatalogProvider } from './state/catalog';
 import { LibraryProvider } from './state/library';
+import { useBadgeUnlocks } from './state/useBadgeUnlocks';
+
+function BadgeWatcher() {
+  useBadgeUnlocks();
+  return null;
+}
 
 const placeholders: Record<'friends', { title: string; body: string }> = {
   friends: { title: 'Friends', body: 'Chats, activity and friend requests arrive with accounts.' },
@@ -47,6 +53,7 @@ export function App() {
               <p>{placeholders[route.name].body}</p>
             </main>
           )}
+          <BadgeWatcher />
           <Toaster />
           <TabBar active={activeTab} onSelect={(id) => navigate({ name: id })} unreadChats />
         </div>

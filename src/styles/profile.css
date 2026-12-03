@@ -382,3 +382,89 @@
 .name-form .text-input {
   flex: 1;
 }
+
+/* Badges */
+.badge-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4) var(--space-2);
+}
+.badge-cell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.badge-cell__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.badge-cell.is-earned .badge-cell__name {
+  color: var(--text);
+}
+.badge-cell__sub {
+  font-size: 11px;
+  color: var(--text-disabled);
+  font-variant-numeric: tabular-nums;
+}
+.badge-cell.is-earned .badge-cell__sub {
+  color: var(--accent);
+  font-weight: 600;
+}
+.medal__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 3;
+}
+.medal__progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.medal__face {
+  fill: var(--surface-1);
+  stroke: rgba(255, 255, 255, 0.06);
+}
+.medal__glyph {
+  fill: none;
+  stroke: var(--text-disabled);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.medal.is-earned .medal__track {
+  stroke: var(--accent);
+}
+.medal.is-earned .medal__face {
+  fill: #16204a;
+  stroke: rgba(130, 160, 255, 0.35);
+}
+.medal.is-earned .medal__glyph {
+  stroke: #dfe6ff;
+}
+.badge-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4);
+  text-align: center;
+}
+.badge-detail__how {
+  font-size: 16px;
+  font-weight: 600;
+}

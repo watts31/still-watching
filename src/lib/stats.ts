@@ -14,6 +14,8 @@ export interface ProfileStats {
   ratingCounts: number[];
   ratingAverage?: number;
   ratingTotal: number;
+  /** How many different genres you've watched. */
+  genreTotal: number;
 }
 
 /** TMDB's long genre names, shortened for tight spaces. */
@@ -63,6 +65,7 @@ export function profileStats(lib: LibraryApi, get: (id: string) => Show | undefi
     ratingCounts,
     ratingAverage: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length / 2 : undefined,
     ratingTotal: scores.length,
+    genreTotal: genreCount.size,
   };
 }
 
