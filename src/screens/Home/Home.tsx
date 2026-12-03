@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { Logo } from '../../components/Logo';
 import { ShowCard } from '../../components/ShowCard';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
@@ -70,9 +71,7 @@ export function Home() {
         />
       ) : (
         <section className="home-empty">
-          <span className="logo">
-            Still Watching<span className="logo__mark">?</span>
-          </span>
+          <Logo />
           <h1 className="t-page-title">Start your list</h1>
           <p>Add the shows you’re watching and we’ll keep track of what’s next. Movies too.</p>
           <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>

@@ -3,6 +3,7 @@ import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { Logo } from '../../components/Logo';
 import { ProgressBar } from '../../components/ProgressBar';
 import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import type { Episode, Show } from '../../data/types';
@@ -49,9 +50,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, o
       <div className="hero__scrim" aria-hidden="true" />
 
       <header className="hero__bar">
-        <span className="logo">
-          Still Watching<span className="logo__mark">?</span>
-        </span>
+        <Logo />
         <div className="hero__actions">
           {onPick && (
             <button type="button" className="icon-btn" aria-label="Flick Pick" onClick={onPick}>
