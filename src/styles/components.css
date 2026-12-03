@@ -157,6 +157,8 @@
 }
 .rail > * {
   scroll-snap-align: start;
+  /* Every swipe stops at the next card instead of flying past several. */
+  scroll-snap-stop: always;
 }
 
 /* ---------- Show card ---------- */
@@ -166,6 +168,15 @@
   flex-direction: column;
   gap: 6px;
 }
+.show-card__open {
+  display: block;
+  border-radius: var(--radius-md);
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.show-card__open:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
 .show-card__meta {
   display: flex;
   align-items: center;
@@ -174,6 +185,7 @@
 }
 .show-card__text {
   min-width: 0;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -216,10 +228,17 @@
   padding: 0 var(--space-5);
 }
 .friend-row {
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-md);
+  transition: opacity var(--dur-fast) var(--ease-out);
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) 0;
+}
+.friend-row:active {
+  opacity: 0.6;
 }
 .friend-row__text {
   flex: 1;
@@ -293,4 +312,38 @@
   height: 8px;
   border-radius: var(--radius-full);
   background: var(--accent);
+}
+
+/* ---------- Toast ---------- */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tab-bar-height) + var(--space-3));
+  transform: translateX(-50%);
+  width: calc(100% - 2 * var(--space-5));
+  max-width: 440px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+}
+.toast {
+  padding: 10px 16px;
+  border-radius: var(--radius-full);
+  background: var(--bubble-self);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

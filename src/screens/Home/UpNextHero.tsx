@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
 import type { Episode, Show } from '../../data/types';
 import { airDayLabel, seasonPosition } from '../../lib/progress';
+import { comingSoon } from '../../lib/toast';
 import { useFlash } from '../../lib/useFlash';
 
 interface UpNextHeroProps {
@@ -41,10 +42,10 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextH
           Still Watching<span className="logo__mark">?</span>
         </span>
         <div className="hero__actions">
-          <button type="button" className="icon-btn" aria-label="Search">
+          <button type="button" className="icon-btn" aria-label="Search" onClick={() => comingSoon('Search')}>
             <Icon name="search" />
           </button>
-          <button type="button" className="icon-btn" aria-label="Your profile">
+          <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => comingSoon('Your profile')}>
             <Avatar person={me} size={30} />
           </button>
         </div>
@@ -52,7 +53,11 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextH
 
       <div className="hero__body">
         <p className="t-eyebrow hero__eyebrow">{eyebrow}</p>
-        <h1 className="t-hero-title">{show.title}</h1>
+        <h1 className="t-hero-title">
+          <button type="button" className="hero__title-btn" onClick={() => comingSoon('Show pages')}>
+            {show.title}
+          </button>
+        </h1>
         <p className="hero__detail">{detail}</p>
         {pos && <ProgressBar value={(pos.index - 1) / pos.total} label={`Season ${next!.season} progress`} />}
         <div className="hero__buttons">
@@ -75,7 +80,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextH
               {flash || !next ? `${justMarked} Watched` : `Mark E${next.number} Watched`}
             </Button>
           )}
-          <Button variant="frosted" grow={!next && !flash}>
+          <Button variant="frosted" grow={!next && !flash} onClick={() => comingSoon('Where to Watch')}>
             Where to Watch
           </Button>
         </div>

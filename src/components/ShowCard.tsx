@@ -11,10 +11,11 @@ interface ShowCardProps {
   upcoming: Episode | null;
   progress: number;
   onMark: (ep: Episode) => void;
+  onOpen: () => void;
 }
 
 /** 16:9 card in "Your Shows" with a one-tap ✓ for the next episode. */
-export function ShowCard({ show, next, upcoming, progress, onMark }: ShowCardProps) {
+export function ShowCard({ show, next, upcoming, progress, onMark, onOpen }: ShowCardProps) {
   const [flash, trigger] = useFlash();
   const meta = next
     ? `Next: ${epLabel(next)}`
@@ -24,14 +25,16 @@ export function ShowCard({ show, next, upcoming, progress, onMark }: ShowCardPro
 
   return (
     <article className="show-card">
-      <Artwork art={show.artwork} kind="backdrop" alt="" className="show-card__art">
-        <ProgressBar value={progress} label={`${show.title} progress`} className="progress--edge" />
-      </Artwork>
+      <button type="button" className="show-card__open" onClick={onOpen} aria-label={`Open ${show.title}`}>
+        <Artwork art={show.artwork} kind="backdrop" alt="" className="show-card__art">
+          <ProgressBar value={progress} label={`${show.title} progress`} className="progress--edge" />
+        </Artwork>
+      </button>
       <div className="show-card__meta">
-        <div className="show-card__text">
-          <h3 className="t-row-title show-card__title">{show.title}</h3>
-          <p className="t-caption">{meta}</p>
-        </div>
+        <button type="button" className="show-card__text" onClick={onOpen} tabIndex={-1} aria-hidden="true">
+          <span className="t-row-title show-card__title">{show.title}</span>
+          <span className="t-caption">{meta}</span>
+        </button>
         {next && (
           <CheckButton
             label={`Mark ${show.title} ${epLabel(next)} watched`}

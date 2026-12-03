@@ -49,6 +49,11 @@
   flex-direction: column;
   gap: 10px;
 }
+.hero__title-btn {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
 .hero__eyebrow,
 .hero__detail {
   color: var(--text-secondary);

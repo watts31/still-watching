@@ -4,6 +4,7 @@ import { ShowCard } from '../../components/ShowCard';
 import { activity, friends, shows } from '../../data/mock';
 import { episodeKey, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
+import { comingSoon } from '../../lib/toast';
 import { useLibrary } from '../../state/library';
 import { UpNextHero } from './UpNextHero';
 
@@ -50,6 +51,7 @@ export function Home() {
                   next={nextEpisode(show, watched)}
                   upcoming={nextUpcoming(show)}
                   progress={showProgress(show, watched)}
+                  onOpen={() => comingSoon('Show pages')}
                   onMark={(ep) => {
                     mark(show)(ep);
                     setAnnouncement(`Marked ${show.title} S${ep.season} E${ep.number} watched`);
@@ -65,15 +67,23 @@ export function Home() {
             <h2 id="friends-feed" className="t-section-title">
               Friends
             </h2>
-            <a className="section__link" href="#friends">
+            <button type="button" className="section__link" onClick={() => comingSoon('The full friends feed')}>
               See all
-            </a>
+            </button>
           </div>
           <ul className="friend-list">
             {activity.map((item) => {
               const friend = friendsById.get(item.friendId);
               if (!friend) return null;
-              return <FriendRow key={item.id} item={item} friend={friend} show={item.showId ? showsById.get(item.showId) : undefined} />;
+              return (
+                <FriendRow
+                  key={item.id}
+                  item={item}
+                  friend={friend}
+                  show={item.showId ? showsById.get(item.showId) : undefined}
+                  onOpen={() => comingSoon(item.showId ? 'Show pages' : 'Shared lists')}
+                />
+              );
             })}
           </ul>
         </section>

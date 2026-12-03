@@ -7,6 +7,7 @@ interface FriendRowProps {
   item: FriendActivity;
   friend: Friend;
   show?: Show;
+  onOpen: () => void;
 }
 
 const verbs: Record<FriendActivity['kind'], string> = {
@@ -17,20 +18,22 @@ const verbs: Record<FriendActivity['kind'], string> = {
 };
 
 /** One line of friend activity: who did what, to which show. */
-export function FriendRow({ item, friend, show }: FriendRowProps) {
+export function FriendRow({ item, friend, show, onOpen }: FriendRowProps) {
   const subject = show?.title ?? item.listName ?? '';
   return (
-    <li className="friend-row">
+    <li>
+      <button type="button" className="friend-row" onClick={onOpen}>
       <Avatar person={friend} />
       <div className="friend-row__text">
-        <p className="friend-row__line">
+        <span className="friend-row__line">
           <strong>{friend.name}</strong> {verbs[item.kind]} <strong>{subject}</strong>
-        </p>
-        <p className="t-caption">
+        </span>
+        <span className="t-caption">
           {item.detail} · {ago(item.hoursAgo)}
-        </p>
+        </span>
       </div>
       {show && <Artwork art={show.artwork} kind="poster" className="friend-row__thumb" />}
+      </button>
     </li>
   );
 }

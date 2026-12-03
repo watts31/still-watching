@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TabBar, type TabId } from './components/TabBar';
+import { Toaster } from './components/Toaster';
 import { Home } from './screens/Home/Home';
 import { LibraryProvider } from './state/library';
 
@@ -28,6 +29,7 @@ export function App({ initialTab = 'home' }: { initialTab?: TabId }) {
             <p>{placeholders[tab].body}</p>
           </main>
         )}
+        <Toaster />
         <TabBar active={tab} onSelect={select} unreadChats />
       </div>
     </LibraryProvider>
