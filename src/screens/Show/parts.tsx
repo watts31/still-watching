@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Show } from '../../data/types';
 import { goBack, navigate } from '../../lib/router';
-import { isMine, yoursFirst } from '../../lib/services';
+import { isMine, serviceName, yoursFirst } from '../../lib/services';
 import { useLibrary } from '../../state/library';
 
 export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
@@ -55,7 +55,7 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
       {onYours.length > 0 && (
         <p className="wtw-yours">
           <span className="wtw-yours__dot" aria-hidden="true" />
-          On your {onYours.map((p) => p.name).join(' & ')}
+          On your {onYours.map(serviceName).join(' & ')}
         </p>
       )}
       {!show.loaded ? (
@@ -70,7 +70,7 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
           {chips.map((p) => (
             <button key={p.id} type="button" className={`wtw-chip${isMine(p, mine) ? ' is-yours' : ''}`} onClick={onOpen}>
               <ProviderLogo provider={p} size={24} />
-              {p.name}
+              {serviceName(p)}
             </button>
           ))}
           <button type="button" className="wtw-chip wtw-chip--more" onClick={onOpen}>

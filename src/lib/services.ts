@@ -5,14 +5,50 @@
 import type { Provider } from '../data/types';
 import { tmdbEnabled } from './tmdb';
 
-/** "Netflix Standard with Ads" → "netflix", "Paramount+ Amazon Channel" → "paramount+" */
-export const baseName = (name: string) =>
-  name
+/** Old and alternate names that are the same service. */
+const ALIASES: Record<string, string> = {
+  max: 'hbo max',
+  'hbo max': 'hbo max',
+  'amazon prime video': 'prime video',
+  'prime video': 'prime video',
+  'amazon video': 'amazon video',
+  'disney plus': 'disney+',
+  'apple tv plus': 'apple tv+',
+  'paramount plus': 'paramount+',
+  'peacock premium': 'peacock',
+  'peacock premium plus': 'peacock',
+};
+
+/** "Netflix Standard with Ads" → "netflix", "Max" → "hbo max", "Paramount+ Amazon Channel" → "paramount+" */
+export const baseName = (name: string) => {
+  const b = name
     .toLowerCase()
     .replace(/\s+(basic|standard|premium)?\s*with ads$/, '')
     .replace(/\s+(amazon|apple tv|roku premium) channel$/, '')
-    .replace(/\s+(premium|essential|plus)$/, '')
+    .replace(/\s+(premium plus|premium|essential)$/, '')
     .trim();
+  return ALIASES[b] ?? b;
+};
+
+/** The big services, always shown first with their current names (TMDB ids as a fallback). */
+export const MAJOR: Provider[] = [
+  { id: 8, name: 'Netflix' },
+  { id: 9, name: 'Prime Video' },
+  { id: 337, name: 'Disney+' },
+  { id: 1899, name: 'HBO Max' },
+  { id: 15, name: 'Hulu' },
+  { id: 350, name: 'Apple TV+' },
+  { id: 386, name: 'Peacock' },
+  { id: 531, name: 'Paramount+' },
+  { id: 43, name: 'Starz' },
+  { id: 526, name: 'AMC+' },
+  { id: 283, name: 'Crunchyroll' },
+  { id: 73, name: 'Tubi' },
+  { id: 300, name: 'Pluto TV' },
+];
+
+/** A service's current name ("Max" → "HBO Max"). */
+export const serviceName = (p: Provider) => MAJOR.find((m) => baseName(m.name) === baseName(p.name))?.name ?? p.name;
 
 /** Is this provider one of yours? */
 export function isMine(p: Provider, mine: Provider[]) {
@@ -34,26 +70,33 @@ let cache: Promise<Provider[]> | null = null;
 export function serviceChoices(): Promise<Provider[]> {
   if (cache) return cache;
   const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
-  if (!tmdbEnabled || !TOKEN) return Promise.resolve([]);
   const get = (kind: 'movie' | 'tv') =>
     fetch(`https://api.themoviedb.org/3/watch/providers/${kind}?watch_region=US&language=en-US`, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' } }).then(
       (r) => (r.ok ? (r.json() as Promise<RawList>) : { results: [] }),
     );
+  if (!tmdbEnabled || !TOKEN) return Promise.resolve(MAJOR);
   cache = Promise.all([get('movie'), get('tv')])
     .then(([a, b]) => {
       const seen = new Map<string, { p: Provider; rank: number }>();
       for (const r of [...a.results, ...b.results]) {
-        if (/channel|with ads|free with|kids|amc\+ |plex|tubi kids/i.test(r.provider_name) && !/^amc\+$/i.test(r.provider_name)) continue;
+        if (/channel|with ads|free with|kids/i.test(r.provider_name)) continue;
         const key = baseName(r.provider_name);
         const rank = r.display_priorities?.US ?? r.display_priority ?? 999;
         const cur = seen.get(key);
         if (!cur || rank < cur.rank) seen.set(key, { p: { id: r.provider_id, name: r.provider_name, logoPath: r.logo_path }, rank });
       }
-      return [...seen.values()].sort((x, y) => x.rank - y.rank).slice(0, 36).map((x) => x.p);
+      const rest = [...seen.values()].sort((x, y) => x.rank - y.rank).map((x) => x.p);
+      // Big services first, under their current names; logos from TMDB when it has them.
+      const pinned = MAJOR.map((m) => {
+        const hit = seen.get(baseName(m.name));
+        return hit ? { ...hit.p, name: m.name } : m;
+      });
+      const pinnedKeys = new Set(MAJOR.map((m) => baseName(m.name)));
+      return [...pinned, ...rest.filter((p) => !pinnedKeys.has(baseName(p.name)))].slice(0, 80);
     })
     .catch(() => {
       cache = null;
-      return [];
+      return MAJOR;
     });
   return cache;
 }

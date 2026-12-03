@@ -1203,3 +1203,12 @@ button.strip-stat {
   gap: 8px;
   margin: 0;
 }
+
+.settings__search {
+  flex: 0 0 auto;
+  height: 40px;
+}
+.settings__group {
+  color: var(--text-muted);
+  margin: var(--space-2) 0 var(--space-3);
+}

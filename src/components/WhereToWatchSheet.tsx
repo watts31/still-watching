@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Provider, Show, WatchOptions } from '../data/types';
 import { imageUrl } from '../lib/tmdb';
-import { isMine, yoursFirst } from '../lib/services';
+import { isMine, serviceName, yoursFirst } from '../lib/services';
 import { useLibrary } from '../state/library';
 import { Sheet } from './Sheet';
 
@@ -35,7 +35,7 @@ export function WhereToWatchSheet({ show, onClose }: WhereToWatchSheetProps) {
               {yoursFirst(watch![g.key], mine).map((p) => (
                 <li key={p.id} className={`wtw-row${isMine(p, mine) ? ' is-yours' : ''}`}>
                   <ProviderLogo provider={p} />
-                  <span className="t-row-title">{p.name}</span>
+                  <span className="t-row-title">{serviceName(p)}</span>
                   {isMine(p, mine) && <span className="wtw-row__yours">You have it</span>}
                 </li>
               ))}

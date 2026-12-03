@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Provider } from '../../data/types';
 import { goBack } from '../../lib/router';
-import { isMine, serviceChoices } from '../../lib/services';
+import { baseName, isMine, MAJOR, serviceChoices } from '../../lib/services';
 import { showToast } from '../../lib/toast';
 import { useAccount, type SyncStatus } from '../../state/account';
 import { useLibrary } from '../../state/library';
@@ -26,6 +26,7 @@ export function Settings() {
   const [choices, setChoices] = useState<Provider[] | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     serviceChoices().then(setChoices);
@@ -61,24 +62,48 @@ export function Settings() {
         ) : choices.length === 0 ? (
           <p className="settings__note">Can’t load the list right now. Check your connection.</p>
         ) : (
-          <div className="service-grid">
-            {choices.map((p) => {
-              const on = isMine(p, lib.services);
-              return (
-                <button key={p.id} type="button" className={`service${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(p)}>
-                  <span className="service__logo">
-                    <ProviderLogo provider={p} size={52} />
-                    {on && (
-                      <span className="service__check" aria-hidden="true">
-                        <Icon name="check" size={12} strokeWidth={3.4} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="service__name">{p.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <>
+            <label className="search__field settings__search">
+              <Icon name="search" size={16} />
+              <span className="visually-hidden">Find a service</span>
+              <input type="search" placeholder="Find a service" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            {(() => {
+              const term = q.trim().toLowerCase();
+              const shown = term ? choices.filter((p) => p.name.toLowerCase().includes(term)) : choices;
+              const majorKeys = new Set(MAJOR.map((m) => baseName(m.name)));
+              const groups = term
+                ? [{ label: '', items: shown }]
+                : [
+                    { label: 'Popular', items: shown.filter((p) => majorKeys.has(baseName(p.name))) },
+                    { label: 'More services', items: shown.filter((p) => !majorKeys.has(baseName(p.name))) },
+                  ];
+              if (!shown.length) return <p className="settings__note">No service matches “{q.trim()}”.</p>;
+              return groups.map((g) => (
+                <div key={g.label || 'results'}>
+                  {g.label && <p className="t-eyebrow settings__group">{g.label}</p>}
+                  <div className="service-grid">
+                    {g.items.map((p) => {
+                      const on = isMine(p, lib.services);
+                      return (
+                        <button key={p.id} type="button" className={`service${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(p)}>
+                          <span className="service__logo">
+                            <ProviderLogo provider={p} size={52} />
+                            {on && (
+                              <span className="service__check" aria-hidden="true">
+                                <Icon name="check" size={12} strokeWidth={3.4} />
+                              </span>
+                            )}
+                          </span>
+                          <span className="service__name">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ));
+            })()}
+          </>
         )}
         {lib.services.length > 0 && <p className="settings__note">{lib.services.length} selected</p>}
       </section>

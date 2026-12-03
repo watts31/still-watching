@@ -15,7 +15,7 @@ import { useFriends } from '../../state/friends';
 import { useLibrary } from '../../state/library';
 import { rank, usePicks, type Pick, type Vote } from '../../state/picks';
 import { fmtRuntime } from '../Show/parts';
-import { isMine } from '../../lib/services';
+import { isMine, serviceName } from '../../lib/services';
 
 const buzz = (ms = 10) => navigator.vibrate?.(ms);
 
@@ -242,7 +242,7 @@ function Card({ titleId, show, pick, behind = false }: { titleId: string; show?:
   const mineServices = useLibrary().services;
   const streams = show?.watch?.stream ?? [];
   const yours = streams.filter((p) => isMine(p, mineServices));
-  const where = (yours.length ? yours : streams).slice(0, 2).map((p) => p.name);
+  const where = (yours.length ? yours : streams).slice(0, 2).map(serviceName);
 
   return (
     <article className={`pick-card${behind ? ' is-behind' : ''}`} aria-hidden={behind}>
