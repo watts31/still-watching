@@ -155,6 +155,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         writeMeta({ userId: uid, dirty: false });
         setSync('saved');
       }
+      // Make sure friends see your current name (also creates your profile if it's missing).
+      if (next.name) supabase.from('profiles').upsert({ id: uid, name: next.name }, { onConflict: 'id' }).then(() => {});
       return true;
     },
     [push, replaceAll],

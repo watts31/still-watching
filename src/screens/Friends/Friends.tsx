@@ -5,6 +5,7 @@ import { navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { useAccount } from '../../state/account';
 import { useFriends, type Person } from '../../state/friends';
+import { useLibrary } from '../../state/library';
 import { SignInSheet } from '../Profile/SignInSheet';
 import { PersonRow } from './PersonRow';
 
@@ -31,6 +32,7 @@ export async function shareInvite(getLink: () => Promise<string | null>) {
 export function Friends() {
   const account = useAccount();
   const fr = useFriends();
+  const lib = useLibrary();
   const [signingIn, setSigningIn] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Person[] | null>(null);
@@ -91,6 +93,15 @@ export function Friends() {
           <Icon name="plus" size={22} strokeWidth={2} />
         </button>
       </header>
+
+      {!lib.name && (
+        <button type="button" className="name-nudge" onClick={() => navigate({ name: 'profile' })}>
+          <span>
+            <b>Add your name</b> so friends know it’s you. Right now you show up as “New friend.”
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      )}
 
       <section className="invite-card">
         <div>
