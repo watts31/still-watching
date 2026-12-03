@@ -420,10 +420,17 @@
   color: var(--text-disabled);
   font-variant-numeric: tabular-nums;
 }
-.badge-cell.is-earned .badge-cell__sub {
+.badge-cell.tier-one .badge-cell__sub {
   color: var(--accent);
   font-weight: 600;
 }
+/* Tier colors */
+.tier-1 { --tier: #c98a5b; --tier-face: #2a1a10; --tier-glyph: #f1c9a8; } /* Bronze */
+.tier-2 { --tier: #c3ccd8; --tier-face: #1d2229; --tier-glyph: #eef2f7; } /* Silver */
+.tier-3 { --tier: #e8bf4f; --tier-face: #2b220a; --tier-glyph: #fbe7a6; } /* Gold */
+.tier-4 { --tier: #9fd8ff; --tier-face: #0f2233; --tier-glyph: #e6f6ff; } /* Platinum */
+.tier-one { --tier: var(--accent); --tier-face: #16204a; --tier-glyph: #dfe6ff; }
+
 .medal__track {
   fill: none;
   stroke: rgba(255, 255, 255, 0.08);
@@ -431,9 +438,10 @@
 }
 .medal__progress {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--tier, var(--accent));
   stroke-width: 3;
   stroke-linecap: round;
+  opacity: 0.9;
 }
 .medal__face {
   fill: var(--surface-1);
@@ -446,15 +454,99 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Earned: the ring keeps the earned tier's color under the progress toward the next one. */
 .medal.is-earned .medal__track {
-  stroke: var(--accent);
+  stroke: var(--tier);
+  opacity: 0.35;
 }
 .medal.is-earned .medal__face {
-  fill: #16204a;
-  stroke: rgba(130, 160, 255, 0.35);
+  fill: var(--tier-face);
+  stroke: var(--tier);
+  stroke-opacity: 0.55;
 }
 .medal.is-earned .medal__glyph {
-  stroke: #dfe6ff;
+  stroke: var(--tier-glyph);
+}
+.medal.tier-4 .medal__face {
+  filter: drop-shadow(0 0 6px rgba(159, 216, 255, 0.45));
+}
+/* Maxed or one-off: full solid ring. */
+.medal.is-maxed .medal__track {
+  opacity: 1;
+}
+.badge-pips {
+  display: flex;
+  gap: 3px;
+  margin-top: -2px;
+}
+.badge-pip {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.badge-pip.is-on {
+  background: var(--tier);
+}
+.badge-cell.is-earned .badge-cell__name,
+.badge-cell[class*='tier-'] .badge-cell__name {
+  color: var(--text);
+}
+.badge-cell[class*='tier-'] .badge-cell__sub {
+  color: var(--text-muted);
+}
+.badge-cell[class*='tier-'] .medal ~ .badge-cell__sub {
+  font-weight: 600;
+}
+.tier-word {
+  color: var(--tier);
+}
+.tier-ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tier-step {
+  display: grid;
+  grid-template-columns: 22px 76px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  border-top: 1px solid var(--hairline);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.tier-step__dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--tier);
+  opacity: 0.6;
+  color: #07080b;
+}
+.tier-step__name {
+  font-weight: 700;
+  color: var(--tier);
+  opacity: 0.7;
+}
+.tier-step.is-done .tier-step__dot {
+  background: var(--tier);
+  opacity: 1;
+}
+.tier-step.is-done .tier-step__name,
+.tier-step.is-current .tier-step__name {
+  opacity: 1;
+}
+.tier-step.is-current {
+  color: var(--text);
+}
+.tier-step.is-current .tier-step__dot {
+  opacity: 1;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
 }
 .badge-detail {
   display: flex;

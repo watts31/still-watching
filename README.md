@@ -23,7 +23,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Discover: Shows / Movies switch, trending, airing / in theaters, top rated, genres, quick add | ✅ Working |
 | Profile: stats, all-time Top 10 (drag to rank), favorite genres, how you rate | ✅ Working |
 | Coming Up: new episodes and movie release days, by day (Home + full screen) | ✅ Working |
-| Badges: 14 to earn, progress rings, unlock pop-ups | ✅ Working |
+| Badges: 8 tiered (Bronze → Platinum) + 3 one-off, progress rings, unlock pop-ups | ✅ Working |
 | Friends tab | Placeholder (needs accounts) |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | First-time rating tutorial (slide the arc, tap the number to lock) | ✅ Working |

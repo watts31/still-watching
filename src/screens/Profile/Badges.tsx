@@ -1,13 +1,29 @@
 import { useState } from 'react';
 import { BadgeMedal } from '../../components/BadgeMedal';
+import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
-import type { BadgeState } from '../../lib/badges';
+import { howTo, isTiered, tierClass, tierLabel, TIERS, type BadgeState } from '../../lib/badges';
 
-/** Badges on your profile: earned ones first, then the rest with how close you are. */
+const nextClass = (s: BadgeState) => (s.maxed ? '' : tierClass(s, s.level + 1));
+
+function Pips({ s }: { s: BadgeState }) {
+  if (!isTiered(s.badge)) return null;
+  return (
+    <span className="badge-pips" aria-hidden="true">
+      {s.badge.goals.map((_, i) => (
+        <span key={i} className={`badge-pip${i < s.level ? ` is-on tier-${i + 1}` : ''}`} />
+      ))}
+    </span>
+  );
+}
+
+/** Badges on your profile: highest tiers first, then the ones you're closest to. */
 export function Badges({ states }: { states: BadgeState[] }) {
-  const [open, setOpen] = useState<BadgeState | null>(null);
-  const earned = states.filter((s) => s.earned).length;
-  const sorted = [...states].sort((a, b) => Number(b.earned) - Number(a.earned) || b.value / b.badge.target - a.value / a.badge.target);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = states.find((s) => s.badge.id === openId);
+  const tiersEarned = states.reduce((n, s) => n + s.level, 0);
+  const tiersTotal = states.reduce((n, s) => n + s.badge.goals.length, 0);
+  const sorted = [...states].sort((a, b) => b.level - a.level || b.toNext - a.toNext);
 
   return (
     <section className="profile__section" aria-labelledby="badges-title">
@@ -16,37 +32,67 @@ export function Badges({ states }: { states: BadgeState[] }) {
           Badges
         </h2>
         <span className="t-caption">
-          {earned} of {states.length}
+          {tiersEarned} of {tiersTotal} earned
         </span>
       </div>
       <ul className="badge-grid">
-        {sorted.map((s) => (
-          <li key={s.badge.id}>
-            <button
-              type="button"
-              className={`badge-cell${s.earned ? ' is-earned' : ''}`}
-              aria-label={`${s.badge.name}: ${s.earned ? 'earned' : `${s.value} of ${s.badge.target}`}`}
-              onClick={() => setOpen(s)}
-            >
-              <BadgeMedal glyph={s.badge.glyph} earned={s.earned} progress={s.value / s.badge.target} />
-              <span className="badge-cell__name">{s.badge.name}</span>
-              <span className="badge-cell__sub">{s.earned ? 'Earned' : `${s.value.toLocaleString()} / ${s.badge.target.toLocaleString()}`}</span>
-            </button>
-          </li>
-        ))}
+        {sorted.map((s) => {
+          const label = tierLabel(s);
+          return (
+            <li key={s.badge.id}>
+              <button
+                type="button"
+                className={`badge-cell ${tierClass(s)}`}
+                aria-label={`${s.badge.name}: ${label ?? 'not earned yet'}${s.nextGoal ? `, ${s.value} of ${s.nextGoal} to the next` : ''}`}
+                onClick={() => setOpenId(s.badge.id)}
+              >
+                <BadgeMedal glyph={s.badge.glyph} tier={tierClass(s)} nextTier={nextClass(s)} progress={s.toNext} maxed={s.maxed} />
+                <Pips s={s} />
+                <span className="badge-cell__name">{s.badge.name}</span>
+                <span className="badge-cell__sub">
+                  {s.maxed ? label : `${s.value.toLocaleString()} / ${s.nextGoal!.toLocaleString()}`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       {open && (
-        <Sheet title={open.badge.name} subtitle={open.earned ? 'Earned' : 'Not yet'} onClose={() => setOpen(null)}>
+        <Sheet title={open.badge.name} subtitle={tierLabel(open) ?? 'Not earned yet'} onClose={() => setOpenId(null)}>
           <div className="badge-detail">
-            <BadgeMedal glyph={open.badge.glyph} earned={open.earned} progress={open.value / open.badge.target} size={112} />
-            <p className="badge-detail__how">{open.badge.how}</p>
-            {!open.earned && (
+            <BadgeMedal glyph={open.badge.glyph} tier={tierClass(open)} nextTier={nextClass(open)} progress={open.toNext} maxed={open.maxed} size={112} />
+            {open.nextGoal !== undefined ? (
+              <p className="badge-detail__how">
+                {isTiered(open.badge) && <span className={`tier-word tier-${open.level + 1}`}>{TIERS[open.level]}: </span>}
+                {howTo(open.badge, open.nextGoal)}
+              </p>
+            ) : (
+              <p className="badge-detail__how">{isTiered(open.badge) ? 'Top tier reached' : howTo(open.badge, open.badge.goals[0])}</p>
+            )}
+            {open.nextGoal !== undefined && (
               <p className="t-caption">
-                {open.value.toLocaleString()} of {open.badge.target.toLocaleString()} so far
+                {open.value.toLocaleString()} of {open.nextGoal.toLocaleString()} so far
               </p>
             )}
           </div>
+          {isTiered(open.badge) && (
+            <ol className="tier-ladder">
+              {open.badge.goals.map((goal, i) => {
+                const done = i < open.level;
+                const current = i === open.level;
+                return (
+                  <li key={i} className={`tier-step tier-${i + 1}${done ? ' is-done' : ''}${current ? ' is-current' : ''}`}>
+                    <span className="tier-step__dot" aria-hidden="true">
+                      {done && <Icon name="check" size={12} strokeWidth={3} />}
+                    </span>
+                    <span className="tier-step__name">{TIERS[i]}</span>
+                    <span className="tier-step__goal">{howTo(open.badge, goal)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </Sheet>
       )}
     </section>

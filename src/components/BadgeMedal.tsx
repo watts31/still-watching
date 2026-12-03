@@ -12,21 +12,10 @@ const glyphs: Record<BadgeGlyph, ReactNode> = {
     </>
   ),
   flag: <path d="M7 20V5m0 1h10l-2 3.5 2 3.5H7" />,
-  trophy: <path d="M8 5h8v4a4 4 0 0 1-8 0zM8 7H5.5a2.5 2.5 0 0 0 2.6 3M16 7h2.5a2.5 2.5 0 0 1-2.6 3M12 13v3m-3 3h6m-5-3h4" />,
   film: (
     <>
       <rect x="5" y="5" width="14" height="14" rx="2" />
       <path d="M9 5v14M15 5v14M5 9.5h4M5 14.5h4M15 9.5h4M15 14.5h4" />
-    </>
-  ),
-  reel: (
-    <>
-      <circle cx="12" cy="12" r="7" />
-      <circle cx="12" cy="12" r="1.2" />
-      <circle cx="12" cy="8.3" r="1.4" />
-      <circle cx="12" cy="15.7" r="1.4" />
-      <circle cx="8.3" cy="12" r="1.4" />
-      <circle cx="15.7" cy="12" r="1.4" />
     </>
   ),
   star: <path d="m12 5 2.1 4.4 4.9.6-3.6 3.3.9 4.8L12 15.8l-4.3 2.3.9-4.8L5 10l4.9-.6z" />,
@@ -42,15 +31,35 @@ const glyphs: Record<BadgeGlyph, ReactNode> = {
   door: <path d="M7 19V5h8v14M7 19h11M12.5 12h.01M15 5l3 1.5V19" />,
 };
 
-/** A badge medallion. Locked badges are dim with a progress ring. */
-export function BadgeMedal({ glyph, earned, progress = 0, size = 64 }: { glyph: BadgeGlyph; earned: boolean; progress?: number; size?: number }) {
+/**
+ * A badge medallion. The ring and face take the color of the tier you've earned (none = dim);
+ * the progress arc shows how close you are to the next tier, in that tier's color.
+ */
+export function BadgeMedal({
+  glyph,
+  tier,
+  nextTier,
+  progress = 0,
+  size = 64,
+  maxed = false,
+}: {
+  /** Top tier (or a one-off badge) earned: solid ring. */
+  maxed?: boolean;
+  glyph: BadgeGlyph;
+  /** tier-1 … tier-4, tier-one, or '' for not earned */
+  tier: string;
+  /** Color of the tier you're working toward ('' once maxed). */
+  nextTier: string;
+  progress?: number;
+  size?: number;
+}) {
   const r = 29;
   const c = 2 * Math.PI * r;
   return (
-    <svg className={`medal${earned ? ' is-earned' : ''}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={`medal ${tier ? `is-earned ${tier}` : ''}${maxed ? ' is-maxed' : ''}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="32" cy="32" r={r} className="medal__track" />
-      {!earned && progress > 0 && (
-        <circle cx="32" cy="32" r={r} className="medal__progress" strokeDasharray={`${c * progress} ${c}`} transform="rotate(-90 32 32)" />
+      {nextTier && progress > 0 && (
+        <circle cx="32" cy="32" r={r} className={`medal__progress ${nextTier}`} strokeDasharray={`${c * progress} ${c}`} transform="rotate(-90 32 32)" />
       )}
       <circle cx="32" cy="32" r="24" className="medal__face" />
       <g transform="translate(17 17) scale(1.25)" className="medal__glyph">
