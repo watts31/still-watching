@@ -11,7 +11,18 @@ import { useCatalog } from '../../state/catalog';
 import { TOP_MAX, useLibrary } from '../../state/library';
 import { badgeStates } from '../../lib/badges';
 import { Badges } from './Badges';
+import { useAccount, type SyncStatus } from '../../state/account';
+import { SignInSheet } from './SignInSheet';
 import { TopTen } from './TopTen';
+
+const syncText: Record<SyncStatus, string> = {
+  off: '',
+  loading: 'Loading your library…',
+  saved: 'Saved',
+  saving: 'Saving…',
+  offline: 'Offline · will save when you’re back online',
+  error: 'Couldn’t save. Will try again',
+};
 
 /** Your profile: what you've watched, your all-time Top 10, and your taste at a glance. */
 export function Profile() {
@@ -19,6 +30,9 @@ export function Profile() {
   const { get } = useCatalog();
   const stats = useMemo(() => profileStats(lib, get), [lib, get]);
   const [naming, setNaming] = useState(false);
+  const account = useAccount();
+  const [signingIn, setSigningIn] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
   const name = lib.name || 'You';
 
   const fillFromRatings = () => {
@@ -53,6 +67,18 @@ export function Profile() {
           </button>
         </div>
       </section>
+
+      {account.session === null && (
+        <section className="account-card">
+          <div>
+            <p className="account-card__title">Save your library</p>
+            <p className="account-card__body">Sign in to keep everything safe, use it on any device, and add friends.</p>
+          </div>
+          <Button variant="primary" onClick={() => setSigningIn(true)}>
+            Sign In
+          </Button>
+        </section>
+      )}
 
       <section className="profile__stats" aria-label="Your stats">
         {tiles.map((t) => (
@@ -114,6 +140,29 @@ export function Profile() {
         </section>
       )}
 
+      {account.session && (
+        <section className="profile__account">
+          <p className="t-caption">
+            Signed in as {account.email} · <span className={`sync-dot sync-dot--${account.sync}`} aria-hidden="true" />
+            {syncText[account.sync]}
+          </p>
+          <button
+            type="button"
+            className="sheet__text-btn is-danger"
+            onClick={async () => {
+              if (!confirmOut) return setConfirmOut(true);
+              await account.signOut();
+              setConfirmOut(false);
+              showToast('Signed out. Your library is safe in your account');
+            }}
+          >
+            {confirmOut ? 'Tap again to sign out' : 'Sign Out'}
+          </button>
+          {confirmOut && <p className="t-caption">This phone goes back to a fresh start. Sign in again anytime to get everything back.</p>}
+        </section>
+      )}
+
+      {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
       {naming && <NameSheet current={lib.name} onSave={lib.setName} onClose={() => setNaming(false)} />}
     </main>
   );

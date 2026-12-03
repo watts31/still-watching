@@ -13,7 +13,7 @@ export interface CustomList {
   createdAt: number;
 }
 
-interface LibraryState {
+export interface LibraryState {
   /** Shows in Your Shows (ids like "tv-95396"). */
   shows: string[];
   /** showId → watched episode keys ("s2e5") */
@@ -48,7 +48,8 @@ type Action =
   | { type: 'deleteList'; listId: string }
   | { type: 'toggleInList'; listId: string; showId: string }
   | { type: 'setTop'; ids: string[] }
-  | { type: 'setName'; name: string };
+  | { type: 'setName'; name: string }
+  | { type: 'replace'; state: LibraryState };
 
 // v3: starts fresh (earlier versions saved sample progress).
 const STORAGE_KEY = 'still-watching.library.v3';
@@ -122,30 +123,41 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       return { ...state, top: [...new Set(action.ids)].slice(0, TOP_MAX) };
     case 'setName':
       return { ...state, name: action.name.trim().slice(0, 40) };
+    case 'replace':
+      return normalize(action.state);
   }
 }
 
-function load(): LibraryState {
+/** Fill in anything missing (older saves, or data from your account). */
+export function normalize(saved: Partial<LibraryState>, starter: string[] = []): LibraryState {
+  return {
+    shows: saved.shows ?? saved.recent ?? starter,
+    watched: saved.watched ?? {},
+    recent: saved.recent ?? starter,
+    ratings: saved.ratings ?? {},
+    episodeRatings: saved.episodeRatings ?? {},
+    dropped: saved.dropped ?? [],
+    lists: saved.lists ?? [],
+    top: saved.top ?? [],
+    name: saved.name ?? '',
+  };
+}
+
+/** A brand-new library: just the starter shows, nothing logged. */
+export const starterLibrary = (): LibraryState => {
   const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, episodeRatings: {}, dropped: [], lists: [], top: [], name: '' };
-  if (typeof window === 'undefined') return fallback;
+  return normalize({}, starter);
+};
+
+function load(): LibraryState {
+  if (typeof window === 'undefined') return starterLibrary();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    const saved = JSON.parse(raw) as Partial<LibraryState>;
-    return {
-      shows: saved.shows ?? saved.recent ?? starter,
-      watched: saved.watched ?? {},
-      recent: saved.recent ?? starter,
-      ratings: saved.ratings ?? {},
-      episodeRatings: saved.episodeRatings ?? {},
-      dropped: saved.dropped ?? [],
-      lists: saved.lists ?? [],
-      top: saved.top ?? [],
-      name: saved.name ?? '',
-    };
+    if (!raw) return starterLibrary();
+    const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
+    return normalize(JSON.parse(raw) as Partial<LibraryState>, starter);
   } catch {
-    return fallback;
+    return starterLibrary();
   }
 }
 
@@ -177,6 +189,10 @@ export interface LibraryApi {
   toggleInList: (listId: string, showId: string) => void;
   setTop: (ids: string[]) => void;
   setName: (name: string) => void;
+  /** Everything, for syncing to your account. */
+  data: LibraryState;
+  /** Swap in a whole library (from your account, or a fresh one on sign-out). */
+  replaceAll: (state: LibraryState) => void;
 }
 
 const LibraryContext = createContext<LibraryApi | null>(null);
@@ -218,6 +234,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       toggleInList: (listId: string, showId: string) => dispatch({ type: 'toggleInList', listId, showId }),
       setTop: (ids: string[]) => dispatch({ type: 'setTop', ids }),
       setName: (name: string) => dispatch({ type: 'setName', name }),
+      replaceAll: (s: LibraryState) => dispatch({ type: 'replace', state: s }),
     }),
     [],
   );
@@ -233,6 +250,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       lists: state.lists,
       top: state.top,
       name: state.name,
+      data: state,
       watched: state.watched,
       episodeRatings: state.episodeRatings,
       episodeRating: (showId, key) => state.episodeRatings[showId]?.[key],

@@ -560,3 +560,96 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+/* Account */
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 var(--space-5) var(--space-6);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(79, 125, 255, 0.18), rgba(79, 125, 255, 0.04));
+  border: 1px solid rgba(79, 125, 255, 0.3);
+}
+.account-card .btn {
+  align-self: flex-start;
+}
+.account-card__title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.account-card__body {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.profile__account {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+  border-top: 1px solid var(--hairline);
+  margin: 0 var(--space-5);
+  text-align: center;
+}
+.sync-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--text-disabled);
+}
+.sync-dot--saved {
+  background: #3ecf8e;
+}
+.sync-dot--saving,
+.sync-dot--loading {
+  background: var(--accent);
+  animation: sync-blink 1s ease-in-out infinite alternate;
+}
+.sync-dot--offline,
+.sync-dot--error {
+  background: #e8bf4f;
+}
+@keyframes sync-blink {
+  to {
+    opacity: 0.3;
+  }
+}
+.signin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.signin__code {
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.signin__error {
+  color: #ff8a8a;
+  font-size: 14px;
+}
+.signin__note {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.signin__row {
+  display: flex;
+  justify-content: space-between;
+}
+.signin__row .section__link {
+  margin: 0;
+}
+.signin__row .section__link:disabled {
+  opacity: 0.5;
+}

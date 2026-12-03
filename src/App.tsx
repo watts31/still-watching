@@ -12,6 +12,7 @@ import { Lists } from './screens/Lists/Lists';
 import { Search } from './screens/Search/Search';
 import { ShowPage } from './screens/Show/ShowPage';
 import { CatalogProvider } from './state/catalog';
+import { AccountProvider } from './state/account';
 import { LibraryProvider } from './state/library';
 import { useBadgeUnlocks } from './state/useBadgeUnlocks';
 
@@ -39,6 +40,7 @@ export function App() {
 
   return (
     <LibraryProvider>
+      <AccountProvider>
       <CatalogProvider>
         <div className="app">
           {!online && (
@@ -65,6 +67,7 @@ export function App() {
           <TabBar active={activeTab} onSelect={(id) => navigate({ name: id })} unreadChats />
         </div>
       </CatalogProvider>
+      </AccountProvider>
     </LibraryProvider>
   );
 }

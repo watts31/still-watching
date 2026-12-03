@@ -1,0 +1,209 @@
+/**
+ * Your account: sign in with a code sent to your email, and your library is saved to your account.
+ *
+ * Signed out, everything works exactly as before (saved on this phone only).
+ * Signed in, every change is saved online a moment later, and opening the app on another device
+ * picks up where you left off. With no signal, changes wait and save once you're back online.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
+import { fingerprint, isPristine, mergeLibraries } from '../lib/sync';
+import { normalize, starterLibrary, useLibrary, type LibraryState } from './library';
+
+export type SyncStatus = 'off' | 'loading' | 'saved' | 'saving' | 'offline' | 'error';
+
+interface AccountApi {
+  /** undefined while we check for a saved sign-in */
+  session: Session | null | undefined;
+  email?: string;
+  userId?: string;
+  sync: SyncStatus;
+  sendCode: (email: string) => Promise<string | null>;
+  verifyCode: (email: string, code: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
+}
+
+const AccountContext = createContext<AccountApi | null>(null);
+
+/** Which account this phone last synced with, and whether there are changes not saved online yet. */
+interface SyncMeta {
+  userId: string;
+  dirty: boolean;
+}
+const META_KEY = 'still-watching.sync';
+const readMeta = (): SyncMeta | null => {
+  try {
+    return JSON.parse(localStorage.getItem(META_KEY) ?? 'null') as SyncMeta | null;
+  } catch {
+    return null;
+  }
+};
+const writeMeta = (m: SyncMeta | null) => {
+  try {
+    if (m) localStorage.setItem(META_KEY, JSON.stringify(m));
+    else localStorage.removeItem(META_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
+const friendlyError = (message: string) => {
+  const m = message.toLowerCase();
+  if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Too many tries. Wait a minute, then try again.';
+  if (m.includes('expired') || m.includes('invalid') || m.includes('token')) return 'That code didn’t work. Check it, or send a new one.';
+  if (m.includes('fetch') || m.includes('network')) return 'Can’t connect. Check your signal and try again.';
+  if (m.includes('email')) return 'Check the email address and try again.';
+  return 'Something went wrong. Try again in a moment.';
+};
+
+export function AccountProvider({ children }: { children: ReactNode }) {
+  const lib = useLibrary();
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [sync, setSync] = useState<SyncStatus>('off');
+  const userId = session?.user.id;
+
+  // Latest library, readable from async code without re-running effects.
+  const latest = useRef(lib.data);
+  latest.current = lib.data;
+  const replaceAll = lib.replaceAll;
+  /** What the account has (as far as we know), so we only save real changes. */
+  const synced = useRef<string | null>(null);
+  const ready = useRef(false);
+  const pushing = useRef(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  /** Save the library to the account. */
+  const push = useCallback(async (uid: string) => {
+    if (pushing.current) return;
+    const state = latest.current;
+    const print = fingerprint(state);
+    if (print === synced.current) {
+      writeMeta({ userId: uid, dirty: false });
+      return setSync('saved');
+    }
+    pushing.current = true;
+    setSync('saving');
+    const { error } = await supabase.from('libraries').upsert({ user_id: uid, data: state }, { onConflict: 'user_id' });
+    pushing.current = false;
+    if (error) {
+      setSync(navigator.onLine ? 'error' : 'offline');
+      return;
+    }
+    synced.current = print;
+    // More changes came in while saving: save again.
+    if (fingerprint(latest.current) !== print) return push(uid);
+    writeMeta({ userId: uid, dirty: false });
+    setSync('saved');
+    // Keep your name findable by friends.
+    supabase.from('profiles').update({ name: state.name }).eq('id', uid).then(() => {});
+  }, []);
+
+  /** Load the account's library and combine it with this phone's. */
+  const pull = useCallback(
+    async (uid: string) => {
+      const { data, error } = await supabase.from('libraries').select('data').eq('user_id', uid).maybeSingle();
+      if (error) {
+        setSync(navigator.onLine ? 'error' : 'offline');
+        return false;
+      }
+      const local = latest.current;
+      const meta = readMeta();
+      const sameAccount = meta?.userId === uid;
+      if (!data) {
+        // First time on this account: it starts with what's on this phone.
+        synced.current = null;
+        ready.current = true;
+        await push(uid);
+        return true;
+      }
+      const remote = normalize(data.data as Partial<LibraryState>);
+      synced.current = fingerprint(remote);
+      let next: LibraryState;
+      if (sameAccount && !meta.dirty) next = remote; // nothing new here: the account is the truth
+      else if (isPristine(local)) next = remote; // new phone: just load the account
+      else next = mergeLibraries(local, remote); // changes here not saved yet (or a different account's data): combine
+      if (fingerprint(next) !== fingerprint(local)) replaceAll(next);
+      latest.current = next;
+      ready.current = true;
+      if (fingerprint(next) !== synced.current) await push(uid);
+      else {
+        writeMeta({ userId: uid, dirty: false });
+        setSync('saved');
+      }
+      return true;
+    },
+    [push, replaceAll],
+  );
+
+  // Signed in: load from the account, then keep it updated.
+  useEffect(() => {
+    if (!userId) {
+      ready.current = false;
+      setSync('off');
+      return;
+    }
+    setSync('loading');
+    pull(userId);
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      // Coming back to the app: save anything pending, then pick up changes from other devices.
+      if (readMeta()?.dirty) push(userId);
+      else pull(userId);
+    };
+    const online = () => (readMeta()?.dirty ? push(userId) : pull(userId));
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', online);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', online);
+    };
+  }, [userId, pull, push]);
+
+  // Every change: mark it, then save a moment later (many quick taps become one save).
+  useEffect(() => {
+    if (!userId || !ready.current) return;
+    if (fingerprint(lib.data) === synced.current) return;
+    writeMeta({ userId, dirty: true });
+    setSync(navigator.onLine ? 'saving' : 'offline');
+    const t = setTimeout(() => push(userId), 1200);
+    return () => clearTimeout(t);
+  }, [lib.data, userId, push]);
+
+  const sendCode = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    return error ? friendlyError(error.message) : null;
+  }, []);
+
+  const verifyCode = useCallback(async (email: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
+    return error ? friendlyError(error.message) : null;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (userId && readMeta()?.dirty) await push(userId);
+    await supabase.auth.signOut();
+    // Your library stays in your account; this phone goes back to a fresh start.
+    writeMeta(null);
+    synced.current = null;
+    ready.current = false;
+    replaceAll(starterLibrary());
+  }, [userId, push, replaceAll]);
+
+  const api = useMemo<AccountApi>(
+    () => ({ session, email: session?.user.email, userId, sync, sendCode, verifyCode, signOut }),
+    [session, userId, sync, sendCode, verifyCode, signOut],
+  );
+  return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
+}
+
+export function useAccount() {
+  const ctx = useContext(AccountContext);
+  if (!ctx) throw new Error('useAccount must be used inside AccountProvider');
+  return ctx;
+}
