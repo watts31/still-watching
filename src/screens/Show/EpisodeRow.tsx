@@ -1,6 +1,7 @@
 import { Icon } from '../../components/Icon';
 import type { Episode } from '../../data/types';
 import { hasAired } from '../../lib/progress';
+import { fmtStars, toStars } from '../../lib/rating';
 
 interface EpisodeRowProps {
   ep: Episode;
@@ -24,7 +25,7 @@ export function EpisodeRow({ ep, watched, isNext, meta, rating, onToggle, onOpen
           <span className="episode__title">{ep.title || `Episode ${ep.number}`}</span>
           <span className="t-caption">
             {meta}
-            {rating ? <span className="episode__rating"> · ★ {rating}</span> : null}
+            {rating ? <span className="episode__rating"> · ★ {fmtStars(toStars(rating))}</span> : null}
           </span>
         </span>
       </button>

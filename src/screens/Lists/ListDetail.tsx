@@ -3,6 +3,7 @@ import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import type { Show } from '../../data/types';
 import { epLabel, nextEpisode } from '../../lib/progress';
+import { fmtStars, toStars } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { useCatalog } from '../../state/catalog';
@@ -46,7 +47,7 @@ export function ListDetail({ id }: { id: string }) {
       return next ? `Next: ${epLabel(next)}` : 'Caught up';
     }
     const r = lib.ratings[show.id];
-    return r ? `★ ${r}/10` : show.year ? String(show.year) : ' ';
+    return r ? `★ ${fmtStars(toStars(r))}` : show.year ? String(show.year) : ' ';
   };
 
   return (

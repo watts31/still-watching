@@ -8,6 +8,7 @@ import { TrailerPlayer } from '../../components/TrailerPlayer';
 import { ProviderLogo, WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, isBefore, nextEpisode, nextUpcoming, seasonsOf, shortDate } from '../../lib/progress';
+import { fmtPublic, fmtStars, toStars } from '../../lib/rating';
 import { goBack } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { tmdbIdFrom, useCatalog } from '../../state/catalog';
@@ -78,7 +79,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
     show.year,
     show.genres.slice(0, 2).join(', ') || undefined,
     seasons.length ? `${seasons.length} season${seasons.length === 1 ? '' : 's'}` : undefined,
-    show.rating ? `★ ${show.rating.toFixed(1)}` : undefined,
+    show.rating ? `★ ${fmtPublic(show.rating)}` : undefined,
   ].filter(Boolean);
 
   const mark = (eps: Episode[]) => lib.markWatched(show.id, eps.map(episodeKey));
@@ -290,8 +291,10 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           onClose={closeSheet}
           onRate={(n) => {
             lib.rate(show.id, n);
-            showToast(n ? `Rated ${show.title} ${n}/10` : 'Rating removed');
-            closeSheet();
+            showToast(n ? `Rated ${show.title} ★ ${fmtStars(toStars(n))}` : 'Rating removed');
+            // A beat to see where you landed, then close.
+            if (n) setTimeout(closeSheet, 350);
+            else closeSheet();
           }}
         />
       )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import { searchTv, tmdbEnabled, trendingTv, type SearchResult } from '../../lib/tmdb';
+import { fmtPublic } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { showIdFor, useCatalog } from '../../state/catalog';
@@ -93,7 +94,7 @@ function ResultRow({ result }: { result: SearchResult }) {
   const id = showIdFor(result.tmdbId);
   const added = lib.has(id);
   const seed = { tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
-  const meta = [result.year, result.rating ? `★ ${result.rating.toFixed(1)}` : undefined].filter(Boolean).join(' · ');
+  const meta = [result.year, result.rating ? `★ ${fmtPublic(result.rating)}` : undefined].filter(Boolean).join(' · ');
 
   return (
     <li className="result">

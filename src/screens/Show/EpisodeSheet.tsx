@@ -1,10 +1,11 @@
 import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
-import { RatingPicker } from '../../components/RatingPicker';
+import { ArcRating } from '../../components/ArcRating';
 import { Sheet } from '../../components/Sheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, shortDate } from '../../lib/progress';
+import { fmtStars, toStars, toStored } from '../../lib/rating';
 import { showToast } from '../../lib/toast';
 import { useLibrary } from '../../state/library';
 
@@ -45,14 +46,14 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
               </button>
             )}
           </div>
-          <RatingPicker
-            value={rating}
-            label="Episode rating out of 10"
-            onPick={(n) => {
-              lib.rateEpisode(show.id, key, n);
+          <ArcRating
+            value={rating ? toStars(rating) : undefined}
+            label={`Rate ${epLabel(ep)}`}
+            onCommit={(stars) => {
+              lib.rateEpisode(show.id, key, toStored(stars));
               // Rating an episode means you've seen it.
               if (!watched) lib.markWatched(show.id, key);
-              showToast(`Rated ${epLabel(ep)} ${n}/10`);
+              showToast(`Rated ${epLabel(ep)} ★ ${fmtStars(stars)}`);
             }}
           />
         </section>
