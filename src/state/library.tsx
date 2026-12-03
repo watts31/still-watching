@@ -1,10 +1,17 @@
 /**
- * Your library: which shows you follow and which episodes you've watched.
+ * Your library: shows you follow, episodes you've watched, ratings, dropped shows and custom lists.
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { starterShows } from '../data/starter';
+
+export interface CustomList {
+  id: string;
+  name: string;
+  showIds: string[];
+  createdAt: number;
+}
 
 interface LibraryState {
   /** Shows in Your Shows (ids like "tv-95396"). */
@@ -13,18 +20,30 @@ interface LibraryState {
   watched: Record<string, string[]>;
   /** showIds, most recently active first: decides Home's order. */
   recent: string[];
+  /** showId → your rating, 1–10 */
+  ratings: Record<string, number>;
+  /** Shows you've given up on. */
+  dropped: string[];
+  lists: CustomList[];
 }
 
 type Action =
   | { type: 'add'; showId: string }
   | { type: 'remove'; showId: string }
   | { type: 'mark'; showId: string; keys: string[] }
-  | { type: 'unmark'; showId: string; keys: string[] };
+  | { type: 'unmark'; showId: string; keys: string[] }
+  | { type: 'rate'; showId: string; rating: number | null }
+  | { type: 'drop'; showId: string; dropped: boolean }
+  | { type: 'createList'; list: CustomList }
+  | { type: 'renameList'; listId: string; name: string }
+  | { type: 'deleteList'; listId: string }
+  | { type: 'toggleInList'; listId: string; showId: string };
 
 // v3: starts fresh (earlier versions saved sample progress).
 const STORAGE_KEY = 'still-watching.library.v3';
 
 const toFront = (list: string[], id: string) => [id, ...list.filter((x) => x !== id)];
+const without = (list: string[], id: string) => list.filter((x) => x !== id);
 
 function reducer(state: LibraryState, action: Action): LibraryState {
   switch (action.type) {
@@ -32,32 +51,62 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       if (state.shows.includes(action.showId)) return state;
       return { ...state, shows: [...state.shows, action.showId], recent: toFront(state.recent, action.showId) };
     case 'remove':
-      return {
-        ...state,
-        shows: state.shows.filter((id) => id !== action.showId),
-        recent: state.recent.filter((id) => id !== action.showId),
-      };
+      return { ...state, shows: without(state.shows, action.showId), recent: without(state.recent, action.showId) };
     case 'mark': {
       const current = state.watched[action.showId] ?? [];
       const added = action.keys.filter((k) => !current.includes(k));
       if (added.length === 0) return state;
       return {
-        // Logging an episode also adds the show to Your Shows.
+        ...state,
+        // Logging an episode adds the show to Your Shows and un-drops it.
         shows: state.shows.includes(action.showId) ? state.shows : [...state.shows, action.showId],
         watched: { ...state.watched, [action.showId]: [...current, ...added] },
         recent: toFront(state.recent, action.showId),
+        dropped: without(state.dropped, action.showId),
       };
     }
     case 'unmark': {
       const current = state.watched[action.showId] ?? [];
       return { ...state, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
     }
+    case 'rate': {
+      const ratings = { ...state.ratings };
+      if (action.rating === null) delete ratings[action.showId];
+      else ratings[action.showId] = Math.min(10, Math.max(1, Math.round(action.rating)));
+      return { ...state, ratings };
+    }
+    case 'drop':
+      return {
+        ...state,
+        dropped: action.dropped ? [...without(state.dropped, action.showId), action.showId] : without(state.dropped, action.showId),
+        // A dropped show leaves Home; resuming brings it back.
+        shows: action.dropped
+          ? state.shows
+          : state.shows.includes(action.showId)
+            ? state.shows
+            : [...state.shows, action.showId],
+      };
+    case 'createList':
+      return { ...state, lists: [...state.lists, action.list] };
+    case 'renameList':
+      return { ...state, lists: state.lists.map((l) => (l.id === action.listId ? { ...l, name: action.name } : l)) };
+    case 'deleteList':
+      return { ...state, lists: state.lists.filter((l) => l.id !== action.listId) };
+    case 'toggleInList':
+      return {
+        ...state,
+        lists: state.lists.map((l) =>
+          l.id !== action.listId
+            ? l
+            : { ...l, showIds: l.showIds.includes(action.showId) ? without(l.showIds, action.showId) : [...l.showIds, action.showId] },
+        ),
+      };
   }
 }
 
 function load(): LibraryState {
   const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter };
+  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter, ratings: {}, dropped: [], lists: [] };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -67,21 +116,34 @@ function load(): LibraryState {
       shows: saved.shows ?? saved.recent ?? starter,
       watched: saved.watched ?? {},
       recent: saved.recent ?? starter,
+      ratings: saved.ratings ?? {},
+      dropped: saved.dropped ?? [],
+      lists: saved.lists ?? [],
     };
   } catch {
     return fallback;
   }
 }
 
-interface LibraryApi {
+export interface LibraryApi {
   shows: string[];
   recent: string[];
+  ratings: Record<string, number>;
+  dropped: string[];
+  lists: CustomList[];
   has: (showId: string) => boolean;
+  isDropped: (showId: string) => boolean;
   watchedSet: (showId: string) => ReadonlySet<string>;
   addShow: (showId: string) => void;
   removeShow: (showId: string) => void;
   markWatched: (showId: string, key: string | string[]) => void;
   unmarkWatched: (showId: string, key: string | string[]) => void;
+  rate: (showId: string, rating: number | null) => void;
+  setDropped: (showId: string, dropped: boolean) => void;
+  createList: (name: string, firstShowId?: string) => string;
+  renameList: (listId: string, name: string) => void;
+  deleteList: (listId: string) => void;
+  toggleInList: (listId: string, showId: string) => void;
 }
 
 const LibraryContext = createContext<LibraryApi | null>(null);
@@ -104,26 +166,41 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     return out;
   }, [state.watched]);
 
-  const addShow = useCallback((showId: string) => dispatch({ type: 'add', showId }), []);
-  const removeShow = useCallback((showId: string) => dispatch({ type: 'remove', showId }), []);
-  const markWatched = useCallback((showId: string, key: string | string[]) => dispatch({ type: 'mark', showId, keys: asList(key) }), []);
-  const unmarkWatched = useCallback(
-    (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
+  const actions = useMemo(
+    () => ({
+      addShow: (showId: string) => dispatch({ type: 'add', showId }),
+      removeShow: (showId: string) => dispatch({ type: 'remove', showId }),
+      markWatched: (showId: string, key: string | string[]) => dispatch({ type: 'mark', showId, keys: asList(key) }),
+      unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
+      rate: (showId: string, rating: number | null) => dispatch({ type: 'rate', showId, rating }),
+      setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
+      createList: (name: string, firstShowId?: string) => {
+        const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        dispatch({ type: 'createList', list: { id, name: name.trim() || 'Untitled list', showIds: firstShowId ? [firstShowId] : [], createdAt: Date.now() } });
+        return id;
+      },
+      renameList: (listId: string, name: string) => dispatch({ type: 'renameList', listId, name: name.trim() || 'Untitled list' }),
+      deleteList: (listId: string) => dispatch({ type: 'deleteList', listId }),
+      toggleInList: (listId: string, showId: string) => dispatch({ type: 'toggleInList', listId, showId }),
+    }),
     [],
   );
+
+  const has = useCallback((id: string) => state.shows.includes(id), [state.shows]);
 
   const api = useMemo<LibraryApi>(
     () => ({
       shows: state.shows,
       recent: state.recent,
-      has: (id) => state.shows.includes(id),
+      ratings: state.ratings,
+      dropped: state.dropped,
+      lists: state.lists,
+      has,
+      isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),
-      addShow,
-      removeShow,
-      markWatched,
-      unmarkWatched,
+      ...actions,
     }),
-    [state.shows, state.recent, sets, addShow, removeShow, markWatched, unmarkWatched],
+    [state, sets, has, actions],
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

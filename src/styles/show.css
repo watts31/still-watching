@@ -336,3 +336,177 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* Rating trio: You · Friends · Everyone */
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  margin-top: calc(-1 * var(--space-2));
+}
+.trio__cell {
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+}
+.trio__cell + .trio__cell {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--hairline);
+}
+.trio__label {
+  color: var(--text-muted);
+}
+.trio__mine {
+  color: var(--accent);
+}
+.trio__unit {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.trio__rate {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.trio__empty {
+  color: var(--text-disabled);
+}
+.trio__cell--you {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.trio__cell--you:active {
+  opacity: 0.6;
+}
+
+.show__dropped {
+  margin-top: calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--fill-subtle);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.show__dropped button {
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 32px;
+}
+
+/* Rate sheet */
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.rate-grid__n {
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.rate-grid__n:active {
+  transform: scale(0.94);
+}
+.rate-grid__n.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rate-grid__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+/* Shared sheet bits */
+.sheet__text-btn {
+  width: 100%;
+  min-height: var(--touch-target);
+  margin-top: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.sheet__text-btn.is-danger {
+  color: var(--danger);
+}
+.sheet__divider {
+  height: 1px;
+  margin: var(--space-4) 0 0;
+  background: var(--hairline);
+}
+.text-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.text-input:focus {
+  border-color: var(--accent);
+}
+.text-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Add to list sheet */
+.pick-lists {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+.pick-list {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+}
+.pick-list__name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pick-list__box {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pick-list__box.is-on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.pick-list--new {
+  color: var(--accent);
+}
+.pick-list--new .pick-list__name {
+  color: var(--accent);
+}
+.new-list {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

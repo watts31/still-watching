@@ -7,6 +7,7 @@ import { activity, friends } from '../../data/starter';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
 import { navigate } from '../../lib/router';
+import { statusOf } from '../../lib/status';
 import { comingSoon } from '../../lib/toast';
 import { useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
@@ -25,11 +26,21 @@ export function Home() {
   const lib = useLibrary();
   const catalog = useCatalog();
   // Order is fixed when Home opens, so cards don't jump around as you log episodes.
-  const [order] = useState(() => [...lib.recent.filter((id) => lib.shows.includes(id)), ...lib.shows.filter((id) => !lib.recent.includes(id))]);
+  // Shows with an episode to watch lead; finished shows live on the Finished list instead.
+  const [order] = useState(() => {
+    const ids = [...lib.recent.filter((id) => lib.shows.includes(id)), ...lib.shows.filter((id) => !lib.recent.includes(id))].filter(
+      (id) => statusOf(catalog.get(id), lib.watchedSet(id), lib.isDropped(id)) !== 'finished',
+    );
+    const hasNext = (id: string) => {
+      const show = catalog.get(id);
+      return !show?.loaded || nextEpisode(show, lib.watchedSet(id)) !== null;
+    };
+    return [...ids.filter(hasNext), ...ids.filter((id) => !hasNext(id))];
+  });
   const [announcement, setAnnouncement] = useState('');
 
   const shows = order
-    .filter((id) => lib.shows.includes(id)) // drop any removed since Home opened
+    .filter((id) => lib.shows.includes(id) && !lib.isDropped(id)) // skip removed or dropped shows
     .map((id) => catalog.get(id))
     .filter((s): s is Show => Boolean(s));
   const [lead, ...rest] = shows;

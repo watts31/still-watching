@@ -38,6 +38,8 @@ export interface Show {
   /** 0–10 public score */
   rating?: number;
   overview?: string;
+  /** No more episodes coming (ended or canceled). */
+  ended?: boolean;
   episodes: Episode[];
   artwork: Artwork;
   watch?: WatchOptions;

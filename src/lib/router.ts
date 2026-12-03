@@ -5,7 +5,7 @@
  *   #/            Home        #/search        Search
  *   #/discover    Discover    #/show/tv-123   Show page
  *   #/lists       Lists
- *   #/friends     Friends
+ *   #/friends     Friends     #/list/watching List page (built-in or custom)
  */
 import { useSyncExternalStore } from 'react';
 
@@ -15,7 +15,8 @@ export type Route =
   | { name: 'lists' }
   | { name: 'friends' }
   | { name: 'search' }
-  | { name: 'show'; id: string };
+  | { name: 'show'; id: string }
+  | { name: 'list'; id: string };
 
 export function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -26,14 +27,15 @@ export function parse(hash: string): Route {
     case 'search':
       return { name: parts[0] };
     case 'show':
-      return parts[1] ? { name: 'show', id: decodeURIComponent(parts[1]) } : { name: 'home' };
+    case 'list':
+      return parts[1] ? { name: parts[0], id: decodeURIComponent(parts[1]) } : { name: 'home' };
     default:
       return { name: 'home' };
   }
 }
 
 export const href = (r: Route) =>
-  r.name === 'home' ? '#/' : r.name === 'show' ? `#/show/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+  r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);

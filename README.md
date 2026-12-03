@@ -15,7 +15,10 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Search (TMDB) and add/remove shows | ✅ Working |
 | Show pages: seasons, episodes, catch-up marking | ✅ Working |
 | Back button / swipe-back between screens | ✅ Working |
-| Discover, Lists, Friends tabs | Placeholders |
+| Ratings (1–10) with You / Friends / Everyone | ✅ Working (friends' scores arrive with accounts) |
+| Lists: Watching / Want to Watch / Finished / Dropped (automatic) | ✅ Working |
+| Custom lists: create, rename, delete, add/remove shows | ✅ Working |
+| Discover, Friends tabs | Placeholders |
 | Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |

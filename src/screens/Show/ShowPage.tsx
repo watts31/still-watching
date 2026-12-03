@@ -12,9 +12,18 @@ import { goBack } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { tmdbIdFrom, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
+import { AddToListSheet } from './AddToListSheet';
 import { EpisodeRow } from './EpisodeRow';
+import { RateSheet } from './RateSheet';
+import { RatingTrio } from './RatingTrio';
 
-type OpenSheet = null | { kind: 'watch' } | { kind: 'trailer' } | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
+type OpenSheet =
+  | null
+  | { kind: 'watch' }
+  | { kind: 'trailer' }
+  | { kind: 'rate' }
+  | { kind: 'lists' }
+  | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
 export function ShowPage({ id }: { id: string }) {
   const lib = useLibrary();
@@ -45,6 +54,9 @@ export function ShowPage({ id }: { id: string }) {
 function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibrary> }) {
   const watched = lib.watchedSet(show.id);
   const inLibrary = lib.has(show.id);
+  const dropped = lib.isDropped(show.id);
+  const myRating = lib.ratings[show.id];
+  const inCustomLists = lib.lists.some((l) => l.showIds.includes(show.id));
   const next = show.loaded ? nextEpisode(show, watched) : null;
   const upcoming = nextUpcoming(show);
   const seasons = seasonsOf(show);
@@ -119,6 +131,14 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           <Button
             variant="secondary"
             iconOnly
+            className={inCustomLists ? 'is-on' : undefined}
+            aria-label="Add to list"
+            icon={<Icon name="lists" size={20} strokeWidth={2} />}
+            onClick={() => setSheet({ kind: 'lists' })}
+          />
+          <Button
+            variant="secondary"
+            iconOnly
             className={inLibrary ? 'is-on' : undefined}
             aria-pressed={inLibrary}
             aria-label={inLibrary ? 'In Your Shows. Tap to remove' : 'Add to Your Shows'}
@@ -134,6 +154,17 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             }}
           />
         </div>
+
+        {dropped && (
+          <p className="show__dropped">
+            You dropped this show.{' '}
+            <button type="button" onClick={() => lib.setDropped(show.id, false)}>
+              Resume
+            </button>
+          </p>
+        )}
+
+        <RatingTrio mine={myRating} everyone={show.rating} onRate={() => setSheet({ kind: 'rate' })} />
 
         {aired.length > 0 && (
           <div className="show__progress">
@@ -246,6 +277,19 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
       </div>
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'lists' && <AddToListSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'rate' && (
+        <RateSheet
+          title={show.title}
+          current={myRating}
+          onClose={closeSheet}
+          onRate={(n) => {
+            lib.rate(show.id, n);
+            showToast(n ? `Rated ${show.title} ${n}/10` : 'Rating removed');
+            closeSheet();
+          }}
+        />
+      )}
       {sheet?.kind === 'trailer' && show.trailer && (
         <TrailerPlayer youtubeKey={show.trailer.youtubeKey} title={show.title} onClose={closeSheet} />
       )}

@@ -87,12 +87,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   // Load everything in your library, plus shows your friends mention.
   useEffect(() => {
-    const ids = new Set([...lib.shows, ...activity.flatMap((a) => (a.showId ? [a.showId] : []))]);
+    const ids = new Set([
+      ...lib.shows,
+      ...lib.dropped,
+      ...lib.lists.flatMap((l) => l.showIds),
+      ...activity.flatMap((a) => (a.showId ? [a.showId] : [])),
+    ]);
     for (const id of ids) {
       const tmdbId = tmdbIdFrom(id);
       if (tmdbId) ensure({ tmdbId });
     }
-  }, [lib.shows, ensure]);
+  }, [lib.shows, lib.dropped, lib.lists, ensure]);
 
   const anyLoaded = useMemo(() => Object.values(shows).some((s) => s.loaded), [shows]);
   const status: CatalogStatus = !tmdbEnabled ? 'no-token' : failed > 0 && !anyLoaded ? 'offline' : 'ready';

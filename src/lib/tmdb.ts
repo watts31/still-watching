@@ -9,7 +9,7 @@ import type { Episode, Provider, Show, WatchOptions } from '../data/types';
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v3.'; // v3 adds trailers
+const CACHE_PREFIX = 'still-watching.tmdb.v4.'; // v4 adds ended status
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
@@ -65,6 +65,7 @@ interface RawTv {
   genres?: { name: string }[];
   vote_average?: number;
   overview?: string;
+  status?: string;
   backdrop_path?: string | null;
   poster_path?: string | null;
   episode_run_time?: number[];
@@ -121,6 +122,7 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
     genres: (tv.genres ?? []).map((g) => g.name),
     rating: tv.vote_average || undefined,
     overview: tv.overview || undefined,
+    ended: tv.status === 'Ended' || tv.status === 'Canceled',
     episodes,
     artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
     watch: toWatch(tv['watch/providers']),
