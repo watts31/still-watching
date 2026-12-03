@@ -4,6 +4,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
 import { Sheet } from '../../components/Sheet';
+import { TrailerPlayer } from '../../components/TrailerPlayer';
 import { ProviderLogo, WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, isBefore, nextEpisode, nextUpcoming, seasonsOf, shortDate } from '../../lib/progress';
@@ -13,7 +14,7 @@ import { tmdbIdFrom, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { EpisodeRow } from './EpisodeRow';
 
-type OpenSheet = null | { kind: 'watch' } | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
+type OpenSheet = null | { kind: 'watch' } | { kind: 'trailer' } | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
 export function ShowPage({ id }: { id: string }) {
   const lib = useLibrary();
@@ -92,6 +93,12 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
         <button type="button" className="icon-btn show__back" aria-label="Back" onClick={goBack}>
           <Icon name="chevronLeft" size={24} strokeWidth={2} />
         </button>
+        {show.trailer && (
+          <button type="button" className="show__trailer" onClick={() => setSheet({ kind: 'trailer' })}>
+            <Icon name="play" size={14} />
+            Trailer
+          </button>
+        )}
         <div className="show__titles">
           <h1 className="t-show-title">{show.title || ' '}</h1>
           <p className="show__meta">{meta.length ? meta.join(' · ') : ' '}</p>
@@ -239,6 +246,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
       </div>
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'trailer' && show.trailer && (
+        <TrailerPlayer youtubeKey={show.trailer.youtubeKey} title={show.title} onClose={closeSheet} />
+      )}
       {sheet?.kind === 'catch-up' && (
         <Sheet title={`Mark ${epLabel(sheet.ep)} watched`} subtitle={show.title} onClose={closeSheet}>
           <p className="catch-up__text">

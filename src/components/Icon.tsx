@@ -24,6 +24,7 @@ const paths = {
     </>
   ),
   chevronRight: <path d="m9 18 6-6-6-6" />,
+  play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   chevronLeft: <path d="m15 18-6-6 6-6" />,
 } as const;
 

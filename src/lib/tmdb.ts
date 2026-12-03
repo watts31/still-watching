@@ -9,7 +9,7 @@ import type { Episode, Provider, Show, WatchOptions } from '../data/types';
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v2.'; // v2 adds descriptions
+const CACHE_PREFIX = 'still-watching.tmdb.v3.'; // v3 adds trailers
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
@@ -40,6 +40,10 @@ interface RawProviders {
   results?: Record<string, { link?: string; flatrate?: RawProvider[]; free?: RawProvider[]; ads?: RawProvider[]; rent?: RawProvider[]; buy?: RawProvider[] }>;
 }
 
+interface RawVideos {
+  results?: { key: string; name: string; site: string; type: string; official?: boolean; published_at?: string }[];
+}
+
 interface RawEpisode {
   season_number: number;
   episode_number: number;
@@ -66,6 +70,7 @@ interface RawTv {
   episode_run_time?: number[];
   seasons?: RawSeason[];
   'watch/providers'?: RawProviders;
+  videos?: RawVideos;
   [appended: `season/${number}`]: RawSeason | undefined;
 }
 
@@ -83,6 +88,16 @@ function toWatch(raw?: RawProviders): WatchOptions {
     rent: toProviders(r?.rent),
     buy: toProviders(r?.buy),
   };
+}
+
+/** Best YouTube trailer: official trailers first, then any trailer, then a teaser; newest first. */
+function pickTrailer(raw?: RawVideos): Show['trailer'] {
+  const yt = (raw?.results ?? []).filter((v) => v.site === 'YouTube' && v.key);
+  const score = (v: (typeof yt)[number]) => (v.type === 'Trailer' ? 2 : v.type === 'Teaser' ? 1 : 0) * 2 + (v.official ? 1 : 0);
+  const best = yt
+    .filter((v) => v.type === 'Trailer' || v.type === 'Teaser')
+    .sort((a, b) => score(b) - score(a) || (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0];
+  return best ? { youtubeKey: best.key, name: best.name } : undefined;
 }
 
 function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show {
@@ -109,6 +124,7 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
     episodes,
     artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
     watch: toWatch(tv['watch/providers']),
+    trailer: pickTrailer(tv.videos),
     loaded: true,
   };
 }
@@ -116,8 +132,8 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
 /* ---------- Fetching ---------- */
 
 async function fetchShow(id: string, tmdbId: number, tone: string): Promise<Show> {
-  // 1st call: details, the season list and where to watch.
-  const tv = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: 'watch/providers' });
+  // 1st call: details, the season list, where to watch and trailers.
+  const tv = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: 'watch/providers,videos', include_video_language: 'en,null' });
   const seasonNumbers = (tv.seasons ?? []).filter((s) => s.season_number > 0 && s.episode_count > 0).map((s) => s.season_number);
 
   // Then every season's episodes, up to 20 seasons per call (TMDB's limit).

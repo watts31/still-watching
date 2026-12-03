@@ -16,7 +16,7 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Show pages: seasons, episodes, catch-up marking | ✅ Working |
 | Back button / swipe-back between screens | ✅ Working |
 | Discover, Lists, Friends tabs | Placeholders |
-| Trailers (YouTube via TMDB) | Planned |
+| Trailers (YouTube via TMDB) | ✅ Working (tap to play) |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |
 

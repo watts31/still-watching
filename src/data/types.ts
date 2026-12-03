@@ -41,6 +41,8 @@ export interface Show {
   episodes: Episode[];
   artwork: Artwork;
   watch?: WatchOptions;
+  /** YouTube trailer, if TMDB lists one. */
+  trailer?: { youtubeKey: string; name: string };
   /** false until real data has arrived */
   loaded: boolean;
 }

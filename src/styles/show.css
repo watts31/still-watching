@@ -102,6 +102,81 @@
   margin-top: -6px;
 }
 
+.show__trailer {
+  position: absolute;
+  top: calc(var(--space-3) + env(safe-area-inset-top));
+  right: var(--space-3);
+  height: var(--touch-target);
+  padding: 0 16px 0 14px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  background: rgba(7, 8, 11, 0.45);
+  -webkit-backdrop-filter: var(--blur-button);
+  backdrop-filter: var(--blur-button);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.show__trailer:active {
+  transform: scale(0.96);
+}
+
+/* Trailer player */
+.trailer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.trailer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.trailer__panel {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.trailer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-3) 0 var(--space-5);
+}
+.trailer__close {
+  background: var(--fill);
+}
+.trailer__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.trailer__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.trailer__youtube {
+  align-self: center;
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Where to Watch chips */
 .wtw-chips {
   display: flex;
