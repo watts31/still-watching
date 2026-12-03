@@ -9,11 +9,13 @@ interface ArcRatingProps {
   label: string;
 }
 
-// Geometry: a half circle, center (150, 185), radius 125, drawn in a 300×215 box.
+// Geometry (300×285 box): the score sits on top; the dome sits below it, center (150, 265), radius 125.
+// Your thumb comes from below, so nothing above the curve is ever hidden by it.
 const CX = 150;
-const CY = 185;
+const CY = 265;
 const R = 125;
-const NUM_Y = 145;
+const NUM_Y = 45; // middle of the big number
+const BUBBLE_LIFT = 60; // how far above your fingertip the drag bubble floats
 const STAR = 'M0,-10 L2.9,-4 9.5,-3.1 4.7,1.5 5.9,8.1 0,5 -5.9,8.1 -4.7,1.5 -9.5,-3.1 -2.9,-4 Z';
 
 const pointAt = (t: number, r = R): [number, number] => {
@@ -48,6 +50,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   const [popKey, setPopKey] = useState(0);
   const [justSaved, setJustSaved] = useState(0);
   const dragging = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   // The saved rating changed from outside (e.g. removed): start over from it.
   useEffect(() => {
@@ -99,6 +102,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
     }
     if (locked || !onCurve(p.x, p.y)) return; // only an unlocked swipe on the curve changes it
     dragging.current = true;
+    setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     preview(valueAt(p.x, p.y));
   };
@@ -109,6 +113,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
   };
   const onUp = () => {
     dragging.current = false;
+    setIsDragging(false);
   };
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
     if (e.key === 'Enter') return locked ? unlock() : lockIn();
@@ -133,7 +138,7 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
       <svg
         ref={svg}
         className={`arc__svg${locked ? ' is-locked' : ''}`}
-        viewBox="0 0 300 215"
+        viewBox="0 0 300 285"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -148,8 +153,8 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
         onPointerCancel={onUp}
         onKeyDown={onKey}
       >
-        <path className="arc__track" d={`M 25 ${CY} A ${R} ${R} 0 0 1 275 ${CY}`} />
-        {rated && <path className="arc__fill" d={`M 25 ${CY} A ${R} ${R} 0 0 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} />}
+        <path className="arc__track" d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`} />
+        {rated && <path className="arc__fill" d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} />}
         {[0, 1, 2, 3, 4].map((i) => {
           const [sx, sy] = pointAt((i + 0.5) / 5, R - 36);
           const fill = Math.min(1, Math.max(0, (v ?? 0) - i));
@@ -163,29 +168,38 @@ export function ArcRating({ value, onCommit, label }: ArcRatingProps) {
             </g>
           );
         })}
-        <circle className={`arc__thumb${rated ? '' : ' is-idle'}`} cx={rated ? tx : 25} cy={rated ? ty : CY} r="15" />
+        <circle className={`arc__thumb${rated ? '' : ' is-idle'}`} cx={rated ? tx : CX - R} cy={rated ? ty : CY} r="15" />
         <g key={`n${popKey}`} className={popKey ? 'arc__center is-pop' : 'arc__center'}>
-          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="160" textAnchor="middle">
+          <text className={`arc__num${justSaved ? ' is-hidden-briefly' : ''}`} key={`t${justSaved}`} x="150" y="64" textAnchor="middle">
             {rated ? fmtStars(v) : '–'}
           </text>
         </g>
         {justSaved > 0 && (
           <g key={`ok${justSaved}`} className="arc__ok" aria-hidden="true">
-            <circle cx="150" cy="140" r="34" />
-            <path d="M134 140 l11 11 21-22" />
+            <circle cx="150" cy={NUM_Y} r="30" />
+            <path d={`M136 ${NUM_Y} l10 10 19-20`} />
           </g>
         )}
         {showLock && (
-          <g transform={`translate(${lockX.toFixed(1)} 146)`} aria-hidden="true">
+          <g transform={`translate(${lockX.toFixed(1)} ${NUM_Y + 4})`} aria-hidden="true">
             <g key={locked ? `closed${justSaved}` : 'open'} className={`arc__lock-icon${locked ? ' is-closed' : ' is-open'}`}>
               <rect x="-8" y="-1" width="16" height="12" rx="2.5" />
               <path d={locked ? 'M-4.5 -1 v-4 a4.5 4.5 0 0 1 9 0 v4' : 'M-4.5 -1 v-4 a4.5 4.5 0 0 1 9 0 v-1'} />
             </g>
           </g>
         )}
-        <text className="arc__word" x="150" y="188" textAnchor="middle">
+        <text className="arc__word" x="150" y="90" textAnchor="middle">
           {rated ? ratingWord[v] : ''}
         </text>
+        {isDragging && rated && (
+          <g className="arc__bubble" transform={`translate(${tx.toFixed(1)} ${(ty - BUBBLE_LIFT).toFixed(1)})`} aria-hidden="true">
+            <rect x="-30" y="-19" width="60" height="38" rx="19" />
+            <path d="M-7 18 L0 26 L7 18 Z" />
+            <text x="0" y="8" textAnchor="middle">
+              {fmtStars(v)}
+            </text>
+          </g>
+        )}
       </svg>
 
     </div>

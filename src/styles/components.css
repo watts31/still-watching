@@ -507,7 +507,7 @@
   fill: var(--text-muted);
 }
 .arc__center {
-  transform-origin: 150px 145px;
+  transform-origin: 150px 45px;
 }
 .arc__center.is-pop {
   animation: arc-pop 160ms var(--ease-out);
@@ -534,6 +534,16 @@
 }
 .arc__svg.is-locked {
   cursor: default;
+}
+.arc__bubble rect,
+.arc__bubble path {
+  fill: var(--primary);
+}
+.arc__bubble text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  fill: var(--on-primary);
 }
 .arc__lock-icon rect {
   fill: var(--text);
@@ -572,7 +582,7 @@
 }
 .arc__ok {
   animation: arc-ok 520ms var(--ease-out) forwards;
-  transform-origin: 150px 140px;
+  transform-origin: 150px 45px;
 }
 .arc__ok circle {
   fill: var(--accent);
