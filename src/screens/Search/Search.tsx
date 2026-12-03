@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState } from 'react';
+import { Artwork } from '../../components/Artwork';
+import { Icon } from '../../components/Icon';
+import { searchTv, tmdbEnabled, trendingTv, type SearchResult } from '../../lib/tmdb';
+import { goBack, navigate } from '../../lib/router';
+import { showToast } from '../../lib/toast';
+import { showIdFor, useCatalog } from '../../state/catalog';
+import { useLibrary } from '../../state/library';
+
+type Status = 'loading' | 'done' | 'error';
+
+/** Search TMDB for shows; empty search shows what's trending this week. */
+export function Search() {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [status, setStatus] = useState<Status>('loading');
+  const latest = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
+  const q = query.trim();
+
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!tmdbEnabled) {
+      setStatus('error');
+      return;
+    }
+    const ticket = ++latest.current;
+    setStatus('loading');
+    // Wait for a pause in typing so we don't search on every letter.
+    const timer = setTimeout(
+      () => {
+        (q ? searchTv(q) : trendingTv())
+          .then((r) => {
+            if (ticket !== latest.current) return; // an older search finished late: ignore it
+            setResults(r);
+            setStatus('done');
+          })
+          .catch(() => ticket === latest.current && setStatus('error'));
+      },
+      q ? 280 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  return (
+    <main className="search">
+      <header className="search__bar">
+        <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
+          <Icon name="chevronLeft" size={24} strokeWidth={2} />
+        </button>
+        <label className="search__field">
+          <Icon name="search" size={18} />
+          <span className="visually-hidden">Search shows</span>
+          <input
+            ref={input}
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Search shows"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" className="search__clear" aria-label="Clear search" onClick={() => setQuery('')}>
+              <Icon name="close" size={16} strokeWidth={2.2} />
+            </button>
+          )}
+        </label>
+      </header>
+
+      <h1 className="t-eyebrow search__heading">{q ? 'Results' : 'Trending this week'}</h1>
+
+      {status === 'error' && <p className="search__message">Can’t reach TMDB right now. Check your connection and try again.</p>}
+      {status === 'done' && results.length === 0 && <p className="search__message">No shows found for “{q}”.</p>}
+
+      <ul className={`search__results${status === 'loading' ? ' is-loading' : ''}`} aria-busy={status === 'loading'}>
+        {results.map((r) => (
+          <ResultRow key={r.tmdbId} result={r} />
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+function ResultRow({ result }: { result: SearchResult }) {
+  const lib = useLibrary();
+  const catalog = useCatalog();
+  const id = showIdFor(result.tmdbId);
+  const added = lib.has(id);
+  const seed = { tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
+  const meta = [result.year, result.rating ? `★ ${result.rating.toFixed(1)}` : undefined].filter(Boolean).join(' · ');
+
+  return (
+    <li className="result">
+      <button
+        type="button"
+        className="result__open"
+        onClick={() => {
+          catalog.ensure(seed);
+          navigate({ name: 'show', id });
+        }}
+      >
+        <Artwork art={{ tone: '#1a1c22', posterPath: result.posterPath }} kind="poster" size="w154" className="result__poster" />
+        <span className="result__text">
+          <span className="t-row-title">{result.title}</span>
+          {meta && <span className="t-caption">{meta}</span>}
+        </span>
+      </button>
+      <button
+        type="button"
+        className={`result__add${added ? ' is-added' : ''}`}
+        aria-label={added ? `${result.title} is in Your Shows` : `Add ${result.title} to Your Shows`}
+        aria-pressed={added}
+        onClick={() => {
+          if (added) return;
+          catalog.ensure(seed);
+          lib.addShow(id);
+          showToast(`Added ${result.title} to Your Shows`);
+        }}
+      >
+        <Icon name={added ? 'check' : 'plus'} size={18} strokeWidth={2.4} />
+      </button>
+    </li>
+  );
+}

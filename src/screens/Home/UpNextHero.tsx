@@ -7,6 +7,7 @@ import { ProgressBar } from '../../components/ProgressBar';
 import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import type { Episode, Show } from '../../data/types';
 import { airDayLabel, seasonPosition } from '../../lib/progress';
+import { navigate } from '../../lib/router';
 import { comingSoon } from '../../lib/toast';
 import { useFlash } from '../../lib/useFlash';
 
@@ -16,12 +17,13 @@ interface UpNextHeroProps {
   upcoming: Episode | null;
   onMark: (ep: Episode) => void;
   onAnnounce: (text: string) => void;
+  onOpen: () => void;
 }
 
 const me = { name: 'Your profile', initials: 'YN', avatarColor: 'var(--avatar-3)' };
 
 /** The big featured block at the top of Home: your next episode and one tap to log it. */
-export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextHeroProps) {
+export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }: UpNextHeroProps) {
   const [flash, trigger] = useFlash(700);
   const [justMarked, setJustMarked] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -48,7 +50,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextH
           Still Watching<span className="logo__mark">?</span>
         </span>
         <div className="hero__actions">
-          <button type="button" className="icon-btn" aria-label="Search" onClick={() => comingSoon('Search')}>
+          <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
             <Icon name="search" />
           </button>
           <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => comingSoon('Your profile')}>
@@ -60,7 +62,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce }: UpNextH
       <div className="hero__body">
         <p className="t-eyebrow hero__eyebrow">{eyebrow}</p>
         <h1 className="t-hero-title">
-          <button type="button" className="hero__title-btn" onClick={() => comingSoon('Show pages')}>
+          <button type="button" className="hero__title-btn" onClick={onOpen}>
             {show.title}
           </button>
         </h1>

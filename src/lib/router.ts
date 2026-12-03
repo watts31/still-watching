@@ -1,0 +1,71 @@
+/**
+ * Tiny hash router. Every screen change is a browser history entry,
+ * so the phone's back button and swipe-back work as expected.
+ *
+ *   #/            Home        #/search        Search
+ *   #/discover    Discover    #/show/tv-123   Show page
+ *   #/lists       Lists
+ *   #/friends     Friends
+ */
+import { useSyncExternalStore } from 'react';
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'discover' }
+  | { name: 'lists' }
+  | { name: 'friends' }
+  | { name: 'search' }
+  | { name: 'show'; id: string };
+
+export function parse(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  switch (parts[0]) {
+    case 'discover':
+    case 'lists':
+    case 'friends':
+    case 'search':
+      return { name: parts[0] };
+    case 'show':
+      return parts[1] ? { name: 'show', id: decodeURIComponent(parts[1]) } : { name: 'home' };
+    default:
+      return { name: 'home' };
+  }
+}
+
+export const href = (r: Route) =>
+  r.name === 'home' ? '#/' : r.name === 'show' ? `#/show/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+
+const subscribe = (cb: () => void) => {
+  window.addEventListener('hashchange', cb);
+  return () => window.removeEventListener('hashchange', cb);
+};
+
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+  return parse(hash);
+}
+
+// How many screens deep we've gone inside the app this session (for the in-app back arrow).
+let depth = 0;
+
+/** Go to a screen (adds a history entry). `replace` swaps the current one instead. */
+export function navigate(r: Route, { replace = false } = {}) {
+  const next = href(r);
+  if (window.location.hash === next) return;
+  if (replace) {
+    window.location.replace(next);
+  } else {
+    depth++;
+    window.location.hash = next;
+  }
+}
+
+/** In-app back arrow: step back if we came from inside the app, otherwise go Home. */
+export function goBack() {
+  if (depth > 0) {
+    depth--;
+    window.history.back();
+  } else {
+    navigate({ name: 'home' }, { replace: true });
+  }
+}

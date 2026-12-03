@@ -84,6 +84,13 @@ img {
   font-weight: 800;
   letter-spacing: -0.035em;
 }
+.t-show-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
 .t-page-title {
   font-family: var(--font-display);
   font-size: 30px;

@@ -12,7 +12,11 @@ A TV and movie tracker for friends: log what you watch, rate it, share lists, ch
 | Mark Watched (saved on this device) | ✅ Working |
 | Real shows, episodes, artwork (TMDB) | ✅ Working, cached on device |
 | Where to Watch (JustWatch via TMDB) | ✅ Working (US) |
-| Discover, Lists, Friends tabs, show pages | Placeholders |
+| Search (TMDB) and add/remove shows | ✅ Working |
+| Show pages: seasons, episodes, catch-up marking | ✅ Working |
+| Back button / swipe-back between screens | ✅ Working |
+| Discover, Lists, Friends tabs | Placeholders |
+| Trailers (YouTube via TMDB) | Planned |
 | Accounts, friends, sharing (Supabase) | After TMDB |
 | Chat, Flick Pick | Phase 2 |
 
@@ -41,7 +45,8 @@ src/
   styles/tokens.css     Design tokens (colors, type, spacing). Change the look here.
   styles/*.css          Global, component and screen styles. They only use tokens.
   components/           Reusable pieces: Button, Artwork, ShowCard, TabBar…
-  screens/Home/         The Home screen.
+  screens/              Home, Search and Show page.
+  lib/router.ts         Screen addresses (#/search, #/show/tv-123) so the back button works.
   state/library.tsx     Your watch history (instant updates, saved locally).
   lib/progress.ts       "What's next" logic: next episode, progress, labels.
   data/                 Types and sample data.

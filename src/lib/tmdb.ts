@@ -9,7 +9,7 @@ import type { Episode, Provider, Show, WatchOptions } from '../data/types';
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v1.';
+const CACHE_PREFIX = 'still-watching.tmdb.v2.'; // v2 adds descriptions
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
@@ -60,6 +60,7 @@ interface RawTv {
   first_air_date?: string;
   genres?: { name: string }[];
   vote_average?: number;
+  overview?: string;
   backdrop_path?: string | null;
   poster_path?: string | null;
   episode_run_time?: number[];
@@ -103,7 +104,8 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
     title: tv.name,
     year: tv.first_air_date ? Number(tv.first_air_date.slice(0, 4)) : undefined,
     genres: (tv.genres ?? []).map((g) => g.name),
-    rating: tv.vote_average,
+    rating: tv.vote_average || undefined,
+    overview: tv.overview || undefined,
     episodes,
     artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
     watch: toWatch(tv['watch/providers']),
@@ -164,4 +166,55 @@ export async function loadShow(id: string, tmdbId: number, tone: string, onShow:
   const fresh = await fetchShow(id, tmdbId, tone);
   writeCache(id, fresh);
   onShow(fresh);
+}
+
+/* ---------- Search & trending ---------- */
+
+export interface SearchResult {
+  tmdbId: number;
+  title: string;
+  year?: number;
+  rating?: number;
+  overview: string;
+  posterPath?: string;
+  backdropPath?: string;
+}
+
+interface RawSearch {
+  results: {
+    id: number;
+    name: string;
+    first_air_date?: string;
+    vote_average?: number;
+    vote_count?: number;
+    overview?: string;
+    poster_path?: string | null;
+    backdrop_path?: string | null;
+  }[];
+}
+
+const toResults = (raw: RawSearch): SearchResult[] =>
+  raw.results.map((r) => ({
+    tmdbId: r.id,
+    title: r.name,
+    year: r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : undefined,
+    rating: r.vote_count ? r.vote_average : undefined,
+    overview: r.overview ?? '',
+    posterPath: r.poster_path ?? undefined,
+    backdropPath: r.backdrop_path ?? undefined,
+  }));
+
+/** TV shows matching a search, most relevant first. */
+export async function searchTv(query: string): Promise<SearchResult[]> {
+  return toResults(await get<RawSearch>('/search/tv', { query, include_adult: 'false', language: 'en-US', page: '1' }));
+}
+
+/** This week's trending TV, for the empty search screen. Cached for the session. */
+let trendingCache: Promise<SearchResult[]> | null = null;
+export function trendingTv(): Promise<SearchResult[]> {
+  trendingCache ??= get<RawSearch>('/trending/tv/week', { language: 'en-US' }).then(toResults).catch((e) => {
+    trendingCache = null;
+    throw e;
+  });
+  return trendingCache;
 }

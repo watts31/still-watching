@@ -37,6 +37,7 @@ export interface Show {
   genres: string[];
   /** 0–10 public score */
   rating?: number;
+  overview?: string;
   episodes: Episode[];
   artwork: Artwork;
   watch?: WatchOptions;

@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { Button } from '../../components/Button';
 import { FriendRow } from '../../components/FriendRow';
+import { Icon } from '../../components/Icon';
 import { ShowCard } from '../../components/ShowCard';
-import { activity, friends, starterShows } from '../../data/starter';
+import { activity, friends } from '../../data/starter';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
+import { navigate } from '../../lib/router';
 import { comingSoon } from '../../lib/toast';
 import { useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { UpNextHero } from './UpNextHero';
 
-const libraryIds = new Set(starterShows.filter((s) => s.inLibrary).map((s) => s.id));
 const friendsById = new Map(friends.map((f) => [f.id, f]));
 
 const statusNotice: Partial<Record<CatalogStatus, string>> = {
@@ -17,14 +19,19 @@ const statusNotice: Partial<Record<CatalogStatus, string>> = {
   offline: 'Can’t reach TMDB right now. Showing what’s saved on this device.',
 };
 
+const open = (id: string) => navigate({ name: 'show', id });
+
 export function Home() {
   const lib = useLibrary();
   const catalog = useCatalog();
   // Order is fixed when Home opens, so cards don't jump around as you log episodes.
-  const [order] = useState(() => lib.recent.filter((id) => libraryIds.has(id)));
+  const [order] = useState(() => [...lib.recent.filter((id) => lib.shows.includes(id)), ...lib.shows.filter((id) => !lib.recent.includes(id))]);
   const [announcement, setAnnouncement] = useState('');
 
-  const shows = order.map((id) => catalog.get(id)).filter((s): s is Show => Boolean(s));
+  const shows = order
+    .filter((id) => lib.shows.includes(id)) // drop any removed since Home opened
+    .map((id) => catalog.get(id))
+    .filter((s): s is Show => Boolean(s));
   const [lead, ...rest] = shows;
 
   const mark = (show: Show, ep: Episode) => {
@@ -36,42 +43,59 @@ export function Home() {
 
   return (
     <main className="screen home">
-      {lead && (
+      {lead ? (
         <UpNextHero
           show={lead}
           next={lead.loaded ? nextEpisode(lead, lib.watchedSet(lead.id)) : null}
           upcoming={nextUpcoming(lead)}
           onMark={(ep) => lib.markWatched(lead.id, episodeKey(ep))}
           onAnnounce={setAnnouncement}
+          onOpen={() => open(lead.id)}
         />
+      ) : (
+        <section className="home-empty">
+          <span className="logo">
+            Still Watching<span className="logo__mark">?</span>
+          </span>
+          <h1 className="t-page-title">Start your list</h1>
+          <p>Add the shows you’re watching and we’ll keep track of what’s next.</p>
+          <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>
+            Find a Show
+          </Button>
+        </section>
       )}
 
       <div className="home__sections">
         {notice && <p className="home__notice">{notice}</p>}
 
-        <section className="section" aria-labelledby="your-shows">
-          <div className="section__head">
-            <h2 id="your-shows" className="t-section-title">
-              Your Shows
-            </h2>
-          </div>
-          <div className="rail">
-            {rest.map((show) => {
-              const watched = lib.watchedSet(show.id);
-              return (
-                <ShowCard
-                  key={show.id}
-                  show={show}
-                  next={show.loaded ? nextEpisode(show, watched) : null}
-                  upcoming={nextUpcoming(show)}
-                  progress={showProgress(show, watched)}
-                  onMark={(ep) => mark(show, ep)}
-                  onOpen={() => comingSoon('Show pages')}
-                />
-              );
-            })}
-          </div>
-        </section>
+        {rest.length > 0 && (
+          <section className="section" aria-labelledby="your-shows">
+            <div className="section__head">
+              <h2 id="your-shows" className="t-section-title">
+                Your Shows
+              </h2>
+              <button type="button" className="section__link" onClick={() => navigate({ name: 'search' })}>
+                Add
+              </button>
+            </div>
+            <div className="rail">
+              {rest.map((show) => {
+                const watched = lib.watchedSet(show.id);
+                return (
+                  <ShowCard
+                    key={show.id}
+                    show={show}
+                    next={show.loaded ? nextEpisode(show, watched) : null}
+                    upcoming={nextUpcoming(show)}
+                    progress={showProgress(show, watched)}
+                    onMark={(ep) => mark(show, ep)}
+                    onOpen={() => open(show.id)}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="section" aria-labelledby="friends-feed">
           <div className="section__head">
@@ -86,13 +110,14 @@ export function Home() {
             {activity.map((item) => {
               const friend = friendsById.get(item.friendId);
               if (!friend) return null;
+              const showId = item.showId;
               return (
                 <FriendRow
                   key={item.id}
                   item={item}
                   friend={friend}
-                  show={item.showId ? catalog.get(item.showId) : undefined}
-                  onOpen={() => comingSoon(item.showId ? 'Show pages' : 'Shared lists')}
+                  show={showId ? catalog.get(showId) : undefined}
+                  onOpen={() => (showId ? open(showId) : comingSoon('Shared lists'))}
                 />
               );
             })}

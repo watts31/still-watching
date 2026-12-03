@@ -1,63 +1,91 @@
 /**
- * Your watch history. Updates instantly (optimistic) and saves on this device.
+ * Your library: which shows you follow and which episodes you've watched.
+ * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { starterShows } from '../data/starter';
 
 interface LibraryState {
+  /** Shows in Your Shows (ids like "tv-95396"). */
+  shows: string[];
   /** showId → watched episode keys ("s2e5") */
   watched: Record<string, string[]>;
-  /** showIds, most recently watched first */
+  /** showIds, most recently active first: decides Home's order. */
   recent: string[];
 }
 
 type Action =
-  | { type: 'seed'; showId: string; keys: string[] }
-  | { type: 'mark'; showId: string; key: string }
-  | { type: 'unmark'; showId: string; key: string };
+  | { type: 'add'; showId: string }
+  | { type: 'remove'; showId: string }
+  | { type: 'mark'; showId: string; keys: string[] }
+  | { type: 'unmark'; showId: string; keys: string[] };
 
 // v3: starts fresh (earlier versions saved sample progress).
 const STORAGE_KEY = 'still-watching.library.v3';
 
+const toFront = (list: string[], id: string) => [id, ...list.filter((x) => x !== id)];
+
 function reducer(state: LibraryState, action: Action): LibraryState {
-  const current = state.watched[action.showId] ?? [];
   switch (action.type) {
-    case 'seed':
-      // Sample progress for starter shows, applied once; never overwrites your own.
-      if (action.showId in state.watched || action.keys.length === 0) return state;
-      return { ...state, watched: { ...state.watched, [action.showId]: action.keys } };
-    case 'mark':
-      if (current.includes(action.key)) return state;
+    case 'add':
+      if (state.shows.includes(action.showId)) return state;
+      return { ...state, shows: [...state.shows, action.showId], recent: toFront(state.recent, action.showId) };
+    case 'remove':
       return {
-        watched: { ...state.watched, [action.showId]: [...current, action.key] },
-        recent: [action.showId, ...state.recent.filter((id) => id !== action.showId)],
+        ...state,
+        shows: state.shows.filter((id) => id !== action.showId),
+        recent: state.recent.filter((id) => id !== action.showId),
       };
-    case 'unmark':
-      return { ...state, watched: { ...state.watched, [action.showId]: current.filter((k) => k !== action.key) } };
+    case 'mark': {
+      const current = state.watched[action.showId] ?? [];
+      const added = action.keys.filter((k) => !current.includes(k));
+      if (added.length === 0) return state;
+      return {
+        // Logging an episode also adds the show to Your Shows.
+        shows: state.shows.includes(action.showId) ? state.shows : [...state.shows, action.showId],
+        watched: { ...state.watched, [action.showId]: [...current, ...added] },
+        recent: toFront(state.recent, action.showId),
+      };
+    }
+    case 'unmark': {
+      const current = state.watched[action.showId] ?? [];
+      return { ...state, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
+    }
   }
 }
 
 function load(): LibraryState {
-  const fallback: LibraryState = { watched: {}, recent: starterShows.filter((s) => s.inLibrary).map((s) => s.id) };
+  const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
+  const fallback: LibraryState = { shows: starter, watched: {}, recent: starter };
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as LibraryState) : fallback;
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw) as Partial<LibraryState>;
+    return {
+      shows: saved.shows ?? saved.recent ?? starter,
+      watched: saved.watched ?? {},
+      recent: saved.recent ?? starter,
+    };
   } catch {
     return fallback;
   }
 }
 
 interface LibraryApi {
-  watchedSet: (showId: string) => ReadonlySet<string>;
+  shows: string[];
   recent: string[];
-  seed: (showId: string, keys: string[]) => void;
-  markWatched: (showId: string, key: string) => void;
-  unmarkWatched: (showId: string, key: string) => void;
+  has: (showId: string) => boolean;
+  watchedSet: (showId: string) => ReadonlySet<string>;
+  addShow: (showId: string) => void;
+  removeShow: (showId: string) => void;
+  markWatched: (showId: string, key: string | string[]) => void;
+  unmarkWatched: (showId: string, key: string | string[]) => void;
 }
 
 const LibraryContext = createContext<LibraryApi | null>(null);
+const asList = (k: string | string[]) => (Array.isArray(k) ? k : [k]);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
@@ -76,19 +104,26 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     return out;
   }, [state.watched]);
 
-  const seed = useCallback((showId: string, keys: string[]) => dispatch({ type: 'seed', showId, keys }), []);
-  const markWatched = useCallback((showId: string, key: string) => dispatch({ type: 'mark', showId, key }), []);
-  const unmarkWatched = useCallback((showId: string, key: string) => dispatch({ type: 'unmark', showId, key }), []);
+  const addShow = useCallback((showId: string) => dispatch({ type: 'add', showId }), []);
+  const removeShow = useCallback((showId: string) => dispatch({ type: 'remove', showId }), []);
+  const markWatched = useCallback((showId: string, key: string | string[]) => dispatch({ type: 'mark', showId, keys: asList(key) }), []);
+  const unmarkWatched = useCallback(
+    (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
+    [],
+  );
 
   const api = useMemo<LibraryApi>(
     () => ({
-      watchedSet: (id) => sets[id] ?? new Set(),
+      shows: state.shows,
       recent: state.recent,
-      seed,
+      has: (id) => state.shows.includes(id),
+      watchedSet: (id) => sets[id] ?? new Set(),
+      addShow,
+      removeShow,
       markWatched,
       unmarkWatched,
     }),
-    [sets, state.recent, seed, markWatched, unmarkWatched],
+    [state.shows, state.recent, sets, addShow, removeShow, markWatched, unmarkWatched],
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

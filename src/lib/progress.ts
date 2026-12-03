@@ -51,3 +51,17 @@ export function airDayLabel(iso: string, now = new Date()) {
 
 /** "2h", "1d" */
 export const ago = (hours: number) => (hours < 24 ? `${Math.max(1, Math.round(hours))}h` : `${Math.round(hours / 24)}d`);
+
+/** "Jan 17, 2025" */
+export function shortDate(iso: string) {
+  if (!iso) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Is episode a before episode b in watch order? */
+export const isBefore = (a: Pick<Episode, 'season' | 'number'>, b: Pick<Episode, 'season' | 'number'>) =>
+  a.season < b.season || (a.season === b.season && a.number < b.number);
+
+/** Distinct season numbers, in order. */
+export const seasonsOf = (show: Show) => [...new Set(show.episodes.map((e) => e.season))].sort((a, b) => a - b);

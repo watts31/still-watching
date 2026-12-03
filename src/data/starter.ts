@@ -12,8 +12,6 @@ export interface StarterShow {
   title: string;
   /** Placeholder color while artwork loads. */
   tone: string;
-  /** Sample progress: watched up to and including this season/episode. Omit = not started. */
-  through?: [season: number, episode: number];
   /** In your library (Home), or only referenced by friends. */
   inLibrary: boolean;
 }
