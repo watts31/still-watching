@@ -1,6 +1,7 @@
 /**
  * The starter library: real shows (by TMDB id) so the app has something to show
- * before accounts exist. Friends and their activity are still placeholders.
+ * before search and accounts exist. Every show starts unwatched (S1 · E1).
+ * Friends and their activity are still placeholders.
  */
 import type { Friend, FriendActivity } from './types';
 
@@ -20,11 +21,11 @@ export interface StarterShow {
 const tone = (a: string, b: string) => `radial-gradient(90% 75% at 65% 30%, ${a} 0%, ${b} 60%, #07080b 100%)`;
 
 export const starterShows: StarterShow[] = [
-  { id: 'tv-95396', tmdbId: 95396, title: 'Severance', tone: tone('#3d4f6b', '#151c28'), through: [2, 4], inLibrary: true },
-  { id: 'tv-136315', tmdbId: 136315, title: 'The Bear', tone: tone('#5b4a36', '#211a13'), through: [4, 2], inLibrary: true },
-  { id: 'tv-95480', tmdbId: 95480, title: 'Slow Horses', tone: tone('#46523f', '#191d16'), through: [5, 3], inLibrary: true },
-  { id: 'tv-136311', tmdbId: 136311, title: 'Shrinking', tone: tone('#5a4a5e', '#1e1820'), through: [2, 6], inLibrary: true },
-  { id: 'tv-100088', tmdbId: 100088, title: 'The Last of Us', tone: tone('#4a5340', '#191c15'), through: [2, 3], inLibrary: true },
+  { id: 'tv-95396', tmdbId: 95396, title: 'Severance', tone: tone('#3d4f6b', '#151c28'), inLibrary: true },
+  { id: 'tv-136315', tmdbId: 136315, title: 'The Bear', tone: tone('#5b4a36', '#211a13'), inLibrary: true },
+  { id: 'tv-95480', tmdbId: 95480, title: 'Slow Horses', tone: tone('#46523f', '#191d16'), inLibrary: true },
+  { id: 'tv-136311', tmdbId: 136311, title: 'Shrinking', tone: tone('#5a4a5e', '#1e1820'), inLibrary: true },
+  { id: 'tv-100088', tmdbId: 100088, title: 'The Last of Us', tone: tone('#4a5340', '#191c15'), inLibrary: true },
   { id: 'tv-83867', tmdbId: 83867, title: 'Andor', tone: tone('#5a3e36', '#1f1513'), inLibrary: false },
 ];
 

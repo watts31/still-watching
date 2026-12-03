@@ -17,7 +17,8 @@ type Action =
   | { type: 'mark'; showId: string; key: string }
   | { type: 'unmark'; showId: string; key: string };
 
-const STORAGE_KEY = 'still-watching.library.v2';
+// v3: starts fresh (earlier versions saved sample progress).
+const STORAGE_KEY = 'still-watching.library.v3';
 
 function reducer(state: LibraryState, action: Action): LibraryState {
   const current = state.watched[action.showId] ?? [];
