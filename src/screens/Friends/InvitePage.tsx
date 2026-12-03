@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { InstallCard } from '../../components/InstallCard';
+import { useInstall } from '../../lib/install';
 import { navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { useAccount } from '../../state/account';
@@ -15,6 +17,8 @@ export function InvitePage({ code }: { code: string }) {
   const [lookupError, setLookupError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [joined, setJoined] = useState<string | null>(null);
+  const inst = useInstall();
 
   useEffect(() => {
     fr.inviteInfo(code).then((r) => {
@@ -29,8 +33,12 @@ export function InvitePage({ code }: { code: string }) {
     const res = await fr.acceptInvite(code);
     setBusy(false);
     if (res.error) return showToast(res.error);
-    showToast(`You and ${res.name ?? 'your friend'} are now friends`);
-    navigate({ name: 'friends' }, { replace: true });
+    // In the browser: stay here to offer "Add to Home Screen". Already in the app: go to Friends.
+    if (inst.installed || (!inst.canPrompt && !inst.iosTip)) {
+      showToast(`You and ${res.name ?? 'your friend'} are now friends`);
+      return navigate({ name: 'friends' }, { replace: true });
+    }
+    setJoined(res.name ?? 'your friend');
   };
 
   return (
@@ -39,7 +47,16 @@ export function InvitePage({ code }: { code: string }) {
         <span className="friends-hero__icon" aria-hidden="true">
           <Icon name="friends" size={30} />
         </span>
-        {name === undefined ? (
+        {joined ? (
+          <>
+            <h2>You and {joined} are friends</h2>
+            <p>One more thing: put Still Watching? on your home screen so it’s a tap away.</p>
+            <InstallCard title="Still Watching?" body="Opens like a regular app." />
+            <Button variant="secondary" onClick={() => navigate({ name: 'friends' }, { replace: true })}>
+              Continue
+            </Button>
+          </>
+        ) : name === undefined ? (
           <h2>&nbsp;</h2>
         ) : name === null ? (
           <>
@@ -68,9 +85,11 @@ export function InvitePage({ code }: { code: string }) {
             )}
           </>
         )}
-        <button type="button" className="section__link" onClick={() => navigate({ name: 'home' }, { replace: true })}>
-          Not now
-        </button>
+        {!joined && (
+          <button type="button" className="section__link" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+            Not now
+          </button>
+        )}
       </section>
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
     </main>

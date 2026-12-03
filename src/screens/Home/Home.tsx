@@ -10,6 +10,7 @@ import { kindOf, useCatalog, type CatalogStatus } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { upcomingFor } from '../../lib/upcoming';
 import { UpcomingRow } from '../Upcoming/Upcoming';
+import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
@@ -79,6 +80,7 @@ export function Home() {
 
       <div className="home__sections">
         {notice && <p className="home__notice">{notice}</p>}
+        <InstallCard dismissible />
 
         {rest.length > 0 && (
           <section className="section" aria-labelledby="your-shows">
