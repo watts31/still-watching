@@ -4,6 +4,7 @@ import { useLibrary } from '../state/library';
 import { isPristine } from '../lib/sync';
 import { Icon } from './Icon';
 import { Artwork } from './Artwork';
+import { BadgeMedal } from './BadgeMedal';
 import { parseTitleId, useCatalog } from '../state/catalog';
 
 // Real titles for the illustrations (TMDB ids): a mix of shows and movies.
@@ -143,6 +144,41 @@ const slides: Slide[] = [
         <div className="tour-chip tour-rating-of">
           <Poster id={T.maniac} className="tour-chip__poster" />
           Rating <Name id={T.maniac} />
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Profile',
+    title: 'Show off your taste.',
+    body: 'Rank your all-time Top 10, earn badges that level up from Bronze to Platinum, and see your stats.',
+    art: (
+      <div className="tour-art tour-profile">
+        <div className="tour-top10">
+          {[T.leftovers, T.maniac, T.interstellar].map((id, i) => (
+            <span key={id} className="tour-top10__item" style={{ animationDelay: `${i * 120}ms` }}>
+              <span className="tour-top10__rank">{i + 1}</span>
+              <Poster id={id} className="tour-top10__poster" />
+            </span>
+          ))}
+        </div>
+        <div className="tour-badges">
+          <span className="tour-badge">
+            <BadgeMedal glyph="clock" tier="tier-3" nextTier="tier-4" progress={0.6} size={52} />
+            <span>Gold</span>
+          </span>
+          <span className="tour-badge">
+            <BadgeMedal glyph="star" tier="tier-2" nextTier="tier-3" progress={0.35} size={52} />
+            <span>Silver</span>
+          </span>
+          <span className="tour-badge">
+            <BadgeMedal glyph="crown" tier="tier-one" nextTier="" maxed size={52} />
+            <span>Earned</span>
+          </span>
+          <span className="tour-stat">
+            <b>212</b>
+            <span>hours watched</span>
+          </span>
         </div>
       </div>
     ),
