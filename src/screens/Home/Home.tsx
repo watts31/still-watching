@@ -15,6 +15,7 @@ import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
 import { FlickPickSheet, PickOnHome } from '../Pick/PickOnHome';
 import { RecsOnHome } from '../Swaps/RecsOnHome';
+import { SetupCard } from '../Setup/SetupCard';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
@@ -102,6 +103,7 @@ export function Home() {
 
       <div className="home__sections">
         {notice && <p className="home__notice">{notice}</p>}
+        <SetupCard />
         {rest.length > 0 && (
           <section className="section" aria-labelledby="your-shows">
             <div className="section__head">

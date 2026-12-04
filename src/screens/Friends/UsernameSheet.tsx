@@ -14,16 +14,12 @@ const fromName = (n: string) =>
     .replace(/[^a-z0-9]/g, '')
     .slice(0, 20);
 
-/** Pick or change your @username, with a live "available" check. */
-export function UsernameSheet({ onClose }: { onClose: () => void }) {
+/** Live checks for a username as you type: format, then availability. */
+export function useHandleCheck(value: string) {
   const fr = useFriends();
-  const lib = useLibrary();
-  const [value, setValue] = useState(fr.myUsername ?? fromName(lib.name));
-  const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'bad'>('idle');
-  const [busy, setBusy] = useState(false);
   const name = cleanUsername(value);
   const same = name === fr.myUsername;
-
+  const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'bad'>('idle');
   useEffect(() => {
     if (!name || same) return setState('idle');
     if (!USERNAME_RE.test(name)) return setState('bad');
@@ -35,7 +31,6 @@ export function UsernameSheet({ onClose }: { onClose: () => void }) {
       clearTimeout(t);
     };
   }, [name, same]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const hint =
     state === 'bad'
       ? name.length < 3
@@ -48,6 +43,42 @@ export function UsernameSheet({ onClose }: { onClose: () => void }) {
           : state === 'checking'
             ? 'Checking…'
             : 'Friends can search for this to add you.';
+  return { name, same, state, setState, hint };
+}
+
+/** The "@ yourname" input with a green check when it's free. */
+export function UsernameField({ value, onChange, state, hint }: { value: string; onChange: (v: string) => void; state: string; hint: string }) {
+  return (
+    <>
+      <label className={`handle-field is-${state}`}>
+        <span className="handle-field__at">@</span>
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/\s/g, '').toLowerCase())}
+          maxLength={21}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoComplete="username"
+          placeholder="yourname"
+          aria-label="Username"
+        />
+        {state === 'ok' && <Icon name="check" size={18} strokeWidth={3} />}
+      </label>
+      <p className={`handle-hint is-${state}`}>{hint}</p>
+    </>
+  );
+}
+
+export const usernameFromName = fromName;
+
+/** Pick or change your @username, with a live "available" check. */
+export function UsernameSheet({ onClose }: { onClose: () => void }) {
+  const fr = useFriends();
+  const lib = useLibrary();
+  const [value, setValue] = useState(fr.myUsername ?? fromName(lib.name));
+  const { name, same, state, setState, hint } = useHandleCheck(value);
+  const [busy, setBusy] = useState(false);
 
   return (
     <Sheet title={fr.myUsername ? 'Change Username' : 'Pick a Username'} subtitle="Your handle, like @ryan. Friends search it to add you." onClose={onClose}>
@@ -67,22 +98,7 @@ export function UsernameSheet({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        <label className={`handle-field is-${state}`}>
-          <span className="handle-field__at">@</span>
-          <input
-            value={value}
-            onChange={(e) => setValue(e.target.value.replace(/\s/g, '').toLowerCase())}
-            maxLength={21}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            autoComplete="username"
-            placeholder="yourname"
-            aria-label="Username"
-          />
-          {state === 'ok' && <Icon name="check" size={18} strokeWidth={3} />}
-        </label>
-        <p className={`handle-hint is-${state}`}>{hint}</p>
+        <UsernameField value={value} onChange={setValue} state={state} hint={hint} />
         <Button variant="primary" type="submit" disabled={busy || (!same && state !== 'ok')}>
           {busy ? 'Saving…' : 'Save'}
         </Button>

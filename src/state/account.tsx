@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { navigate } from '../lib/router';
+import { setupInProgress } from '../lib/setup';
 import { showToast } from '../lib/toast';
 import { appUrl, openedFromSignInLink, signInLinkError, supabase } from '../lib/supabase';
 import { fingerprint, isPristine, mergeLibraries } from '../lib/sync';
@@ -84,7 +85,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       if (openedFromSignInLink) {
         // Tidy the address (it held the sign-in) and land on your profile.
-        navigate({ name: 'profile' }, { replace: true });
+        const resume = setupInProgress();
+        navigate(resume ? { name: 'setup', id: resume === 'account' ? 'you' : resume } : { name: 'profile' }, { replace: true });
         if (data.session) showToast('Signed in. Your library is saved to your account');
         else if (signInLinkError) showToast(/expired|invalid/i.test(signInLinkError) ? 'That sign-in link expired. Send a new one' : 'That sign-in link didn’t work. Send a new one');
       }

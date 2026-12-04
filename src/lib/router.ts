@@ -1,3 +1,4 @@
+import { setupInProgress } from './setup';
 /**
  * Tiny hash router. Every screen change is a browser history entry,
  * so the phone's back button and swipe-back work as expected.
@@ -25,6 +26,7 @@ export type Route =
   | { name: 'chat'; id: string }
   | { name: 'chats'; id: string }
   | { name: 'swap'; id: string }
+  | { name: 'setup'; id: string }
   | { name: 'pick'; id: string }
   | { name: 'pickNew' }
   | { name: 'invite'; id: string }
@@ -32,7 +34,8 @@ export type Route =
   | { name: 'list'; id: string };
 
 export function parse(hash: string): Route {
-  if (/access_token=|error_description=/.test(hash)) return { name: 'profile' }; // returning from a sign-in link
+  // Returning from a sign-in link: back into setup if that's where they were, else to the profile.
+  if (/access_token=|error_description=/.test(hash)) return setupInProgress() ? { name: 'setup', id: 'you' } : { name: 'profile' };
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   switch (parts[0]) {
     case 'discover':
@@ -53,6 +56,8 @@ export function parse(hash: string): Route {
     case 'swap':
     case 'me':
       return parts[1] ? { name: parts[0], id: decodeURIComponent(parts[1]) } : { name: 'home' };
+    case 'setup':
+      return { name: 'setup', id: parts[1] ? decodeURIComponent(parts[1]) : 'account' };
     case 'pick':
       return parts[1] === 'new' ? { name: 'pickNew' } : parts[1] ? { name: 'pick', id: decodeURIComponent(parts[1]) } : { name: 'home' };
     default:
@@ -61,7 +66,7 @@ export function parse(hash: string): Route {
 }
 
 export const href = (r: Route) =>
-  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'chats' || r.name === 'swap' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'chats' || r.name === 'swap' || r.name === 'setup' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);

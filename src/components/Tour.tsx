@@ -347,7 +347,7 @@ export function Tour() {
       /* fine */
     }
     setOpen(false);
-    if (thenAdd && lib.shows.length === 0) navigate({ name: 'search' });
+    if (thenAdd && lib.shows.length === 0) navigate({ name: 'setup', id: 'account' });
   };
   const last = i === slides.length - 1;
   const go = (n: number) => setI(Math.max(0, Math.min(slides.length - 1, n)));

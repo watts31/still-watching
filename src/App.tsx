@@ -20,6 +20,7 @@ import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
 import { Tour } from './components/Tour';
+import { Setup } from './screens/Setup/Setup';
 import { SwapsProvider } from './state/swaps';
 import { SwapPage } from './screens/Swaps/SwapPage';
 import { NewPick } from './screens/Pick/NewPick';
@@ -80,6 +81,7 @@ export function App() {
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
+          {route.name === 'setup' && <Setup key={route.id} id={route.id} />}
           {route.name === 'swap' && <SwapPage key={route.id} friendId={route.id} />}
           {route.name === 'chats' && <ChatGroupPage key={route.id} groupKey={route.id} />}
           {route.name === 'pickNew' && <NewPick />}
@@ -88,7 +90,7 @@ export function App() {
           <AvatarSync />
           <Toaster />
           <Tour />
-          {route.name !== 'chat' && route.name !== 'pick' && <FriendsTabBar active={activeTab} />}
+          {route.name !== 'chat' && route.name !== 'pick' && route.name !== 'setup' && <FriendsTabBar active={activeTab} />}
         </div>
       </SwapsProvider>
       </PicksProvider>
