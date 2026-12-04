@@ -17,11 +17,13 @@ interface Slide {
   art: ReactNode;
 }
 
+const ARC = 'M 25 185 A 125 125 0 0 1 275 185';
+
 const slides: Slide[] = [
   {
     eyebrow: 'Welcome',
     title: 'Everything you watch, in one place.',
-    body: 'Track shows and movies, see what’s next, and share it all with friends.',
+    body: 'Track shows and movies, rate them, and share it all with friends.',
     art: (
       <div className="tour-art tour-art--logo">
         <span className="tour-ring" />
@@ -31,7 +33,7 @@ const slides: Slide[] = [
     ),
   },
   {
-    eyebrow: 'Up next',
+    eyebrow: 'Track',
     title: 'Always know what’s next.',
     body: 'Tap once to mark an episode watched. New episodes show up on Home the week they air.',
     art: (
@@ -53,9 +55,32 @@ const slides: Slide[] = [
     ),
   },
   {
+    eyebrow: 'Rate',
+    title: 'Rate with one swipe.',
+    body: 'Slide along the arc to rate, half-stars and all. Tap the number to lock it in. Rate whole shows or single episodes.',
+    art: (
+      <div className="tour-art tour-arc">
+        <svg viewBox="0 0 300 210" className="tour-arc__svg" aria-hidden="true">
+          <path d={ARC} className="tour-arc__track" />
+          <path d={ARC} className="tour-arc__fill" pathLength={100} />
+          <circle r="11" className="tour-arc__finger">
+            <animateMotion dur="3.2s" repeatCount="indefinite" path={ARC} keyPoints="0;0.9;0.9" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
+          </circle>
+        </svg>
+        <div className="tour-arc__score">
+          <span className="tour-arc__num">4.5</span>
+          <span className="tour-arc__stars">★★★★½</span>
+          <span className="tour-arc__lock">
+            <Icon name="check" size={12} strokeWidth={3} /> Locked in
+          </span>
+        </div>
+      </div>
+    ),
+  },
+  {
     eyebrow: 'Lists',
     title: 'Lists that fill themselves.',
-    body: 'Want to Watch, your own lists, lists shared with friends, and smart lists made from your ratings.',
+    body: 'Want to Watch, your own lists, lists shared with friends, and smart lists built from your ratings.',
     art: (
       <div className="tour-art">
         <div className="tour-fan">
@@ -69,7 +94,55 @@ const slides: Slide[] = [
     ),
   },
   {
-    eyebrow: 'Friends',
+    eyebrow: 'Where to watch',
+    title: 'Your services, first.',
+    body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
+    art: (
+      <div className="tour-art tour-services">
+        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV+'].map((n, i) => (
+          <span key={n} className={`tour-chip tour-service${i < 3 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 70}ms` }}>
+            {i < 3 && <Icon name="check" size={12} strokeWidth={3} />}
+            {n}
+          </span>
+        ))}
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Swap Lists',
+    title: 'Swap recommendations.',
+    body: 'Send friends what they should watch. Each friend gets a Swap List: what they picked for you, and what you picked for them.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card tour-swap">
+          <div className="tour-swap__tabs">
+            <span className="is-on">For You · 3</span>
+            <span>For Jess · 2</span>
+          </div>
+          <div className="tour-swap__row">
+            <span className="tour-swap__poster tour-swap__poster--1" />
+            <span className="tour-swap__text">
+              <span className="tour-line" />
+              <em>“Trust me on this one”</em>
+              <b className="is-good">Rated ★4.5</b>
+            </span>
+          </div>
+          <div className="tour-swap__row">
+            <span className="tour-swap__poster tour-swap__poster--2" />
+            <span className="tour-swap__text">
+              <span className="tour-line tour-line--short" />
+              <b>Not started yet</b>
+            </span>
+          </div>
+        </div>
+        <div className="tour-chip tour-float tour-float--e">
+          <Icon name="send" size={12} /> Sent to Jess
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Chat',
     title: 'Talk about it. Spoiler-free.',
     body: 'Start a chat about any show. Messages from further ahead stay blurred until you catch up.',
     art: (
@@ -97,21 +170,6 @@ const slides: Slide[] = [
           </span>
         </div>
         <div className="tour-chip tour-chip--match tour-float tour-float--d">It’s a match!</div>
-      </div>
-    ),
-  },
-  {
-    eyebrow: 'Where to watch',
-    title: 'Your services, first.',
-    body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
-    art: (
-      <div className="tour-art tour-services">
-        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV+'].map((n, i) => (
-          <span key={n} className={`tour-chip tour-service${i < 3 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 70}ms` }}>
-            {i < 3 && <Icon name="check" size={12} strokeWidth={3} />}
-            {n}
-          </span>
-        ))}
       </div>
     ),
   },
