@@ -53,8 +53,9 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, o
         <Logo />
         <div className="hero__actions">
           {onPick && (
-            <button type="button" className="icon-btn" aria-label="Flick Pick" onClick={onPick}>
-              <Icon name="spark" />
+            <button type="button" className="pick-pill" onClick={onPick}>
+              <Icon name="spark" size={15} strokeWidth={2.2} />
+              Flick Pick
             </button>
           )}
           <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>

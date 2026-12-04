@@ -71,15 +71,31 @@ export function Home() {
         />
       ) : (
         <section className="home-empty">
-          <Logo />
-          <h1 className="t-page-title">Start your list</h1>
-          <p>Add the shows you’re watching and we’ll keep track of what’s next. Movies too.</p>
-          <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>
-            Find a Show
-          </Button>
-          <Button variant="secondary" icon={<Icon name="spark" size={18} />} onClick={() => setPicking(true)}>
-            Flick Pick
-          </Button>
+          <div className="home-empty__bar">
+            <Logo />
+            <div className="hero__actions">
+              <button type="button" className="pick-pill" onClick={() => setPicking(true)}>
+                <Icon name="spark" size={15} strokeWidth={2.2} />
+                Flick Pick
+              </button>
+              <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
+                <Icon name="search" />
+              </button>
+            </div>
+          </div>
+          <div className="home-empty__body">
+            <span className="home-empty__icon" aria-hidden="true">
+              <Icon name="play" size={28} />
+            </span>
+            <h1 className="t-page-title">Add shows and movies to get started</h1>
+            <p>Add what you’re watching and we’ll keep track of what’s next, what’s new, and where to stream it.</p>
+            <Button variant="primary" icon={<Icon name="search" size={18} strokeWidth={2.2} />} onClick={() => navigate({ name: 'search' })}>
+              Search Shows and Movies
+            </Button>
+            <Button variant="secondary" icon={<Icon name="discover" size={18} />} onClick={() => navigate({ name: 'discover' })}>
+              Browse What’s Popular
+            </Button>
+          </div>
         </section>
       )}
 
@@ -114,6 +130,8 @@ export function Home() {
           </section>
         )}
 
+        <MoviesToWatch />
+
         <PickOnHome />
 
         {upcoming.length > 0 && (
@@ -133,8 +151,6 @@ export function Home() {
             </ul>
           </section>
         )}
-
-        <MoviesToWatch />
 
         <FriendsOnHome />
 

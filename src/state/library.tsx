@@ -4,7 +4,6 @@
  * Later this syncs to your account; components won't need to change.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import { starterShows } from '../data/starter';
 import type { AvatarChoice, Provider } from '../data/types';
 
 export interface CustomList {
@@ -168,19 +167,15 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
   };
 }
 
-/** A brand-new library: just the starter shows, nothing logged. */
-export const starterLibrary = (): LibraryState => {
-  const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-  return normalize({}, starter);
-};
+/** A brand-new library: empty, so new people start by adding their own shows and movies. */
+export const starterLibrary = (): LibraryState => normalize({});
 
 function load(): LibraryState {
   if (typeof window === 'undefined') return starterLibrary();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return starterLibrary();
-    const starter = starterShows.filter((s) => s.inLibrary).map((s) => s.id);
-    return normalize(JSON.parse(raw) as Partial<LibraryState>, starter);
+    return normalize(JSON.parse(raw) as Partial<LibraryState>);
   } catch {
     return starterLibrary();
   }
