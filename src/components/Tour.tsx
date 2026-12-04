@@ -3,6 +3,56 @@ import { navigate } from '../lib/router';
 import { useLibrary } from '../state/library';
 import { isPristine } from '../lib/sync';
 import { Icon } from './Icon';
+import { ratingWord } from '../lib/rating';
+
+// The same arc you rate with (see ArcRating), playing a 4.5-star rating on a loop.
+const CX = 150;
+const CY = 185;
+const R = 125;
+const ARC = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
+const STAR = 'M0,-10 L2.9,-4 9.5,-3.1 4.7,1.5 5.9,8.1 0,5 -5.9,8.1 -4.7,1.5 -9.5,-3.1 -2.9,-4 Z';
+const pointAt = (t: number, r = R) => {
+  const a = Math.PI - t * Math.PI;
+  return [CX + r * Math.cos(a), CY - r * Math.sin(a)];
+};
+
+function ArcDemo() {
+  return (
+    <svg className="arc__svg tour-arcdemo" viewBox="0 -50 300 265" aria-hidden="true">
+      <path className="arc__track" d={ARC} />
+      <path className="arc__fill tour-arcdemo__fill" d={ARC} pathLength={100} />
+      {[0, 1, 2, 3, 4].map((i) => {
+        const [sx, sy] = pointAt((i + 0.5) / 5, R - 36);
+        return (
+          <g key={i} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(1.15)`}>
+            <clipPath id={`tour-star-${i}`}>
+              <rect x="-10" y="-11" width={i < 4 ? 20 : 10} height="22" />
+            </clipPath>
+            <path d={STAR} className="arc__star-outline" />
+            <path d={STAR} className="arc__star-fill tour-arcdemo__star" clipPath={`url(#tour-star-${i})`} style={{ animationDelay: `${0.25 + i * 0.32}s` }} />
+          </g>
+        );
+      })}
+      <circle className="arc__thumb" r="15">
+        <animateMotion dur="3.6s" repeatCount="indefinite" path={ARC} keyPoints="0;0.9;0.9" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
+      </circle>
+      <g className="tour-arcdemo__center">
+        <text className="arc__num" x="150" y="160" textAnchor="middle">
+          4.5
+        </text>
+        <text className="arc__word" x="150" y="188" textAnchor="middle">
+          {ratingWord[4.5]}
+        </text>
+      </g>
+      <g transform="translate(212 146)" className="tour-arcdemo__lock">
+        <g className="arc__lock-icon is-closed">
+          <rect x="-8" y="-1" width="16" height="12" rx="2.5" />
+          <path d="M-4.5 -1 v-4 a4.5 4.5 0 0 1 9 0 v4" />
+        </g>
+      </g>
+    </svg>
+  );
+}
 
 const SEEN_KEY = 'still-watching.tourSeen';
 const OPEN_EVENT = 'still-watching:tour';
@@ -17,7 +67,6 @@ interface Slide {
   art: ReactNode;
 }
 
-const ARC = 'M 25 185 A 125 125 0 0 1 275 185';
 
 const slides: Slide[] = [
   {
@@ -60,20 +109,7 @@ const slides: Slide[] = [
     body: 'Slide along the arc to rate, half-stars and all. Tap the number to lock it in. Rate whole shows or single episodes.',
     art: (
       <div className="tour-art tour-arc">
-        <svg viewBox="0 0 300 210" className="tour-arc__svg" aria-hidden="true">
-          <path d={ARC} className="tour-arc__track" />
-          <path d={ARC} className="tour-arc__fill" pathLength={100} />
-          <circle r="11" className="tour-arc__finger">
-            <animateMotion dur="3.2s" repeatCount="indefinite" path={ARC} keyPoints="0;0.9;0.9" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
-          </circle>
-        </svg>
-        <div className="tour-arc__score">
-          <span className="tour-arc__num">4.5</span>
-          <span className="tour-arc__stars">★★★★½</span>
-          <span className="tour-arc__lock">
-            <Icon name="check" size={12} strokeWidth={3} /> Locked in
-          </span>
-        </div>
+        <ArcDemo />
       </div>
     ),
   },
@@ -90,21 +126,6 @@ const slides: Slide[] = [
         </div>
         <div className="tour-chip tour-float tour-float--b">★ Your 4+ Stars</div>
         <div className="tour-chip tour-float tour-float--c">Movie Night · shared</div>
-      </div>
-    ),
-  },
-  {
-    eyebrow: 'Where to watch',
-    title: 'Your services, first.',
-    body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
-    art: (
-      <div className="tour-art tour-services">
-        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV+'].map((n, i) => (
-          <span key={n} className={`tour-chip tour-service${i < 3 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 70}ms` }}>
-            {i < 3 && <Icon name="check" size={12} strokeWidth={3} />}
-            {n}
-          </span>
-        ))}
       </div>
     ),
   },
@@ -138,6 +159,21 @@ const slides: Slide[] = [
         <div className="tour-chip tour-float tour-float--e">
           <Icon name="send" size={12} /> Sent to Jess
         </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Where to watch',
+    title: 'Your services, first.',
+    body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
+    art: (
+      <div className="tour-art tour-services">
+        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV+'].map((n, i) => (
+          <span key={n} className={`tour-chip tour-service${i < 3 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 70}ms` }}>
+            {i < 3 && <Icon name="check" size={12} strokeWidth={3} />}
+            {n}
+          </span>
+        ))}
       </div>
     ),
   },

@@ -416,82 +416,46 @@
   .tour *, .tour { animation: none !important; transition: none !important; }
 }
 
-/* Rate slide: the arc fills, the score pops, then it locks. */
+/* Rate slide: the real arc's look, filling to 4.5, then locking. */
 .tour-arc {
-  height: 260px;
+  height: 250px;
 }
-.tour-arc__svg {
-  width: 280px;
-  overflow: visible;
+.tour-arcdemo {
+  width: 300px;
+  cursor: default;
 }
-.tour-arc__track,
-.tour-arc__fill {
-  fill: none;
-  stroke-width: 14;
-  stroke-linecap: round;
-}
-.tour-arc__track {
-  stroke: rgba(255, 255, 255, 0.1);
-}
-.tour-arc__fill {
-  stroke: #f5c518;
+.tour-arcdemo__fill {
   stroke-dasharray: 100;
-  animation: tour-arc-fill 3.2s ease-in-out infinite;
+  animation: tour-arc-fill 3.6s ease-in-out infinite;
 }
 @keyframes tour-arc-fill {
   0% { stroke-dashoffset: 100; }
-  55%, 100% { stroke-dashoffset: 10; }
+  50%, 100% { stroke-dashoffset: 10; }
 }
-.tour-arc__finger {
-  fill: #fff;
-  opacity: 0.9;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+.tour-arcdemo__star {
+  animation: tour-arc-star 3.6s ease-out infinite;
 }
-.tour-arc__score {
-  position: absolute;
-  top: 118px;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+@keyframes tour-arc-star {
+  0% { opacity: 0; }
+  6%, 92% { opacity: 1; }
+  100% { opacity: 0; }
 }
-.tour-arc__num {
-  font-family: var(--font-display);
-  font-size: 56px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  animation: tour-arc-num 3.2s ease-in-out infinite;
-}
-.tour-arc__stars {
-  color: #f5c518;
-  font-size: 16px;
-  letter-spacing: 2px;
-  animation: tour-arc-num 3.2s ease-in-out infinite;
+.tour-arcdemo__center {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tour-arc-num 3.6s ease-in-out infinite;
 }
 @keyframes tour-arc-num {
-  0%, 20% { opacity: 0.15; transform: scale(0.9); }
-  55% { opacity: 1; transform: scale(1.08); }
-  62%, 100% { opacity: 1; transform: scale(1); }
+  0%, 15% { opacity: 0.2; }
+  50% { opacity: 1; transform: scale(1.06); }
+  56%, 100% { opacity: 1; transform: scale(1); }
 }
-.tour-arc__lock {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(62, 207, 142, 0.16);
-  color: #3ecf8e;
-  font-size: 11px;
-  font-weight: 700;
-  animation: tour-arc-lock 3.2s ease-in-out infinite;
+.tour-arcdemo__lock {
+  animation: tour-arc-lock 3.6s ease-in-out infinite;
 }
 @keyframes tour-arc-lock {
-  0%, 66% { opacity: 0; transform: translateY(4px); }
-  74%, 96% { opacity: 1; transform: none; }
+  0%, 62% { opacity: 0; }
+  70%, 95% { opacity: 1; }
   100% { opacity: 0; }
 }
 
