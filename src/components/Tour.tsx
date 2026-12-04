@@ -3,6 +3,34 @@ import { navigate } from '../lib/router';
 import { useLibrary } from '../state/library';
 import { isPristine } from '../lib/sync';
 import { Icon } from './Icon';
+import { Artwork } from './Artwork';
+import { parseTitleId, useCatalog } from '../state/catalog';
+
+// Real titles for the illustrations (TMDB ids): a mix of shows and movies.
+const T = {
+  leftovers: 'tv-54344',
+  maniac: 'tv-73411',
+  severance: 'tv-95396',
+  bear: 'tv-136315',
+  dune: 'movie-693134',
+  oppenheimer: 'movie-872585',
+  interstellar: 'movie-157336',
+  barbie: 'movie-346698',
+};
+const TOUR_IDS = Object.values(T);
+
+function Poster({ id, className }: { id: string; className: string }) {
+  const { get } = useCatalog();
+  return <Artwork art={get(id)?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" className={`tour-img ${className}`} />;
+}
+function Backdrop({ id, className }: { id: string; className: string }) {
+  const { get } = useCatalog();
+  return <Artwork art={get(id)?.artwork ?? { tone: '#1a1c22' }} kind="backdrop" size="w780" className={`tour-img ${className}`} />;
+}
+function Name({ id }: { id: string }) {
+  const { get } = useCatalog();
+  return <>{get(id)?.title ?? '\u00a0'}</>;
+}
 import { ratingWord } from '../lib/rating';
 
 // The same arc you rate with (see ArcRating), playing a 4.5-star rating on a loop.
@@ -88,9 +116,11 @@ const slides: Slide[] = [
     art: (
       <div className="tour-art">
         <div className="tour-card tour-upnext">
-          <span className="tour-upnext__art" />
+          <Backdrop id={T.leftovers} className="tour-upnext__art" />
           <span className="tour-kicker">Up next</span>
-          <span className="tour-line tour-line--title" />
+          <span className="tour-upnext__title">
+            <Name id={T.leftovers} />
+          </span>
           <span className="tour-upnext__ep">S2 · E4</span>
           <span className="tour-btn">
             <span className="tour-check">
@@ -110,6 +140,10 @@ const slides: Slide[] = [
     art: (
       <div className="tour-art tour-arc">
         <ArcDemo />
+        <div className="tour-chip tour-rating-of">
+          <Poster id={T.maniac} className="tour-chip__poster" />
+          Rating <Name id={T.maniac} />
+        </div>
       </div>
     ),
   },
@@ -120,9 +154,9 @@ const slides: Slide[] = [
     art: (
       <div className="tour-art">
         <div className="tour-fan">
-          <span className="tour-poster tour-poster--1" />
-          <span className="tour-poster tour-poster--2" />
-          <span className="tour-poster tour-poster--3" />
+          <Poster id={T.bear} className="tour-poster tour-poster--1" />
+          <Poster id={T.oppenheimer} className="tour-poster tour-poster--2" />
+          <Poster id={T.severance} className="tour-poster tour-poster--3" />
         </div>
         <div className="tour-chip tour-float tour-float--b">★ Your 4+ Stars</div>
         <div className="tour-chip tour-float tour-float--c">Movie Night · shared</div>
@@ -141,17 +175,21 @@ const slides: Slide[] = [
             <span>For Jess · 2</span>
           </div>
           <div className="tour-swap__row">
-            <span className="tour-swap__poster tour-swap__poster--1" />
+            <Poster id={T.maniac} className="tour-swap__poster" />
             <span className="tour-swap__text">
-              <span className="tour-line" />
+              <strong>
+                <Name id={T.maniac} />
+              </strong>
               <em>“Trust me on this one”</em>
               <b className="is-good">Rated ★4.5</b>
             </span>
           </div>
           <div className="tour-swap__row">
-            <span className="tour-swap__poster tour-swap__poster--2" />
+            <Poster id={T.interstellar} className="tour-swap__poster" />
             <span className="tour-swap__text">
-              <span className="tour-line tour-line--short" />
+              <strong>
+                <Name id={T.interstellar} />
+              </strong>
               <b>Not started yet</b>
             </span>
           </div>
@@ -183,7 +221,15 @@ const slides: Slide[] = [
     body: 'Start a chat about any show. Messages from further ahead stay blurred until you catch up.',
     art: (
       <div className="tour-art tour-chat">
-        <div className="tour-chat__head">You S1 E9 · Jess S1 E3</div>
+        <div className="tour-chat__head">
+          <Poster id={T.severance} className="tour-chat__poster" />
+          <span>
+            <strong>
+              <Name id={T.severance} />
+            </strong>
+            You S1 E9 · Jess S1 E3
+          </span>
+        </div>
         <div className="tour-bubble">Wait, who is that?!</div>
         <div className="tour-bubble tour-bubble--blur">
           <span>That twist in episode 9…</span>
@@ -200,12 +246,15 @@ const slides: Slide[] = [
     art: (
       <div className="tour-art">
         <div className="tour-swipe">
-          <span className="tour-poster tour-poster--back" />
+          <Poster id={T.barbie} className="tour-poster tour-poster--back" />
           <span className="tour-poster tour-poster--front">
+            <Poster id={T.dune} className="tour-poster__fill" />
             <span className="tour-yes">Yes!</span>
           </span>
         </div>
-        <div className="tour-chip tour-chip--match tour-float tour-float--d">It’s a match!</div>
+        <div className="tour-chip tour-chip--match tour-float tour-float--d">
+          It’s a match: <Name id={T.dune} />
+        </div>
       </div>
     ),
   },
@@ -214,6 +263,7 @@ const slides: Slide[] = [
 /** A short swipeable welcome tour. Shows once for brand-new people; replay it from Profile. */
 export function Tour() {
   const lib = useLibrary();
+  const { ensure } = useCatalog();
   const [open, setOpen] = useState(() => {
     try {
       if (localStorage.getItem(SEEN_KEY)) return false;
@@ -235,6 +285,14 @@ export function Tour() {
     window.addEventListener(OPEN_EVENT, show);
     return () => window.removeEventListener(OPEN_EVENT, show);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    for (const id of TOUR_IDS) {
+      const p = parseTitleId(id);
+      if (p) ensure(p);
+    }
+  }, [open, ensure]);
 
   useEffect(() => {
     if (!open) return;
