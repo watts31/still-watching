@@ -20,6 +20,8 @@ import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
 import { Tour } from './components/Tour';
+import { SwapsProvider } from './state/swaps';
+import { SwapPage } from './screens/Swaps/SwapPage';
 import { NewPick } from './screens/Pick/NewPick';
 import { PickPage } from './screens/Pick/PickPage';
 import { ChatPage } from './screens/Chat/ChatPage';
@@ -46,7 +48,7 @@ export function App() {
   }, [routeKey]);
 
   const activeTab: TabId =
-    route.name === 'list' || route.name === 'shared' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' || route.name === 'shared' || route.name === 'swap' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
@@ -56,6 +58,7 @@ export function App() {
       <SharedListsProvider>
       <ChatProvider>
       <PicksProvider>
+      <SwapsProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -77,6 +80,7 @@ export function App() {
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
+          {route.name === 'swap' && <SwapPage key={route.id} friendId={route.id} />}
           {route.name === 'chats' && <ChatGroupPage key={route.id} groupKey={route.id} />}
           {route.name === 'pickNew' && <NewPick />}
           {route.name === 'pick' && <PickPage key={route.id} id={route.id} />}
@@ -86,6 +90,7 @@ export function App() {
           <Tour />
           {route.name !== 'chat' && route.name !== 'pick' && <FriendsTabBar active={activeTab} />}
         </div>
+      </SwapsProvider>
       </PicksProvider>
       </ChatProvider>
       </SharedListsProvider>

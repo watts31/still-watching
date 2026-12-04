@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Button } from '../../components/Button';
 import { TalkSheet } from '../Chat/TalkSheet';
+import { RecommendSheet } from '../Swaps/RecommendSheet';
+import { ShareSheet } from '../Swaps/ShareSheet';
 import { Icon } from '../../components/Icon';
 import { RatingScreen } from '../../components/RatingScreen';
 import { TrailerPlayer } from '../../components/TrailerPlayer';
@@ -15,7 +17,7 @@ import { Overview, TitleHero, WhereToWatchSection, fmtRuntime } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 
-type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk';
+type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share';
 
 /** A movie: same look as a show page, but one Mark Watched instead of seasons and episodes. */
 export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<typeof useLibrary> }) {
@@ -84,9 +86,9 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
           <Button
             variant="secondary"
             iconOnly
-            aria-label="Talk about this with friends"
-            icon={<Icon name="chat" size={20} strokeWidth={2} />}
-            onClick={() => setSheet('talk')}
+            aria-label="Share with friends"
+            icon={<Icon name="send" size={19} strokeWidth={2} />}
+            onClick={() => setSheet('share')}
           />
           <Button
             variant="secondary"
@@ -152,6 +154,8 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
         />
       )}
       {sheet === 'talk' && <TalkSheet titleId={movie.id} title={movie.title} onClose={close} />}
+      {sheet === 'rec' && <RecommendSheet titleId={movie.id} title={movie.title} onClose={close} />}
+      {sheet === 'share' && <ShareSheet title={movie.title} onClose={close} onRecommend={() => setSheet('rec')} onTalk={() => setSheet('talk')} />}
     </main>
   );
 }

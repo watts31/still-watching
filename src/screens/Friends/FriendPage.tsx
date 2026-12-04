@@ -9,6 +9,7 @@ import { fmtHours, profileStats } from '../../lib/stats';
 import { statusOf } from '../../lib/status';
 import { showToast } from '../../lib/toast';
 import { kindOf, parseTitleId, useCatalog } from '../../state/catalog';
+import { useSwaps } from '../../state/swaps';
 import { useFriends } from '../../state/friends';
 import { useChat } from '../../state/chat';
 import { Button } from '../../components/Button';
@@ -111,6 +112,8 @@ export function FriendPage({ id }: { id: string }) {
         </section>
       )}
 
+      <FriendSwap friendId={id} />
+
       {top.length > 0 && (
         <section className="profile__section top10" aria-labelledby="their-top">
           <div className="profile__section-head">
@@ -198,5 +201,46 @@ export function FriendPage({ id }: { id: string }) {
         )}
       </section>
     </main>
+  );
+}
+
+/** "Jess recommends": their suggestions for you, and a way into your Swap List. */
+function FriendSwap({ friendId }: { friendId: string }) {
+  const swaps = useSwaps();
+  const fr = useFriends();
+  const { get } = useCatalog();
+  const first = fr.friends.find((f) => f.id === friendId)?.name.split(' ')[0] ?? 'They';
+  const recs = swaps.forMe(friendId);
+  const sent = swaps.fromMe(friendId).length;
+  return (
+    <section className="profile__section" aria-labelledby="their-recs">
+      <div className="profile__section-head">
+        <h2 id="their-recs" className="t-section-title">
+          {recs.length ? `${first} Recommends` : 'Swap List'}
+        </h2>
+        <button type="button" className="section__link" onClick={() => navigate({ name: 'swap', id: friendId })}>
+          {recs.length ? 'See all' : 'Open'}
+        </button>
+      </div>
+      {recs.length ? (
+        <div className="rail">
+          {recs.slice(0, 12).map((r) => {
+            const t = get(r.titleId);
+            return (
+              <button key={r.id} type="button" className="rec-tile" onClick={() => navigate({ name: 'show', id: r.titleId })}>
+                <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="rec-tile__poster" />
+                <span className="rec-tile__title">{t?.title ?? ' '}</span>
+                {r.note && <span className="rec-tile__from">“{r.note}”</span>}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <button type="button" className="thread-start swap-start" onClick={() => navigate({ name: 'swap', id: friendId })}>
+          <Icon name="send" size={18} />
+          {sent ? `You’ve sent ${first} ${sent}. Nothing back yet.` : `Recommend something to ${first}`}
+        </button>
+      )}
+    </section>
   );
 }

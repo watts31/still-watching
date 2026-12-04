@@ -11,6 +11,8 @@ import { useAccount } from '../../state/account';
 import { countTitles, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { useSharedLists } from '../../state/sharedLists';
+import { useFriends } from '../../state/friends';
+import { useSwaps } from '../../state/swaps';
 import { since } from '../Chat/chatUtils';
 import { NewSharedListSheet } from '../Shared/NewSharedListSheet';
 import { ListMosaic } from './ListMosaic';
@@ -210,6 +212,8 @@ export function Lists() {
         )}
       </section>
 
+      {account.session && <SwapsSection />}
+
       {/* Made for you */}
       <section className="lists__section" aria-labelledby="made-for-you">
         <h2 id="made-for-you" className="t-section-title">
@@ -334,5 +338,54 @@ function ListActions({ list, onClose }: { list: ListContents; onClose: () => voi
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Swap Lists: one per friend, with what you've suggested to each other. */
+function SwapsSection() {
+  const fr = useFriends();
+  const swaps = useSwaps();
+  if (!fr.friends.length) return null;
+  const rows = fr.friends
+    .map((f) => {
+      const forMe = swaps.forMe(f.id);
+      const fromMe = swaps.fromMe(f.id);
+      const latest = [...forMe, ...fromMe].sort((a, b) => b.at.localeCompare(a.at))[0];
+      return { f, forMe, fromMe, latest };
+    })
+    .sort((a, b) => (b.latest?.at ?? '').localeCompare(a.latest?.at ?? ''));
+  return (
+    <section className="lists__section" aria-labelledby="swaps">
+      <div className="lists__head">
+        <h2 id="swaps" className="t-section-title">
+          Swap Lists
+        </h2>
+      </div>
+      <p className="lists__note lists__note--tight">Recommend shows to each other. Each friend gets their own.</p>
+      <ul className="shared-cards">
+        {rows.map(({ f, forMe, fromMe }) => {
+          const first = f.name.split(' ')[0];
+          return (
+            <li key={f.id}>
+              <button type="button" className="shared-card" onClick={() => navigate({ name: 'swap', id: f.id })}>
+                <span className="swap-avatar">
+                  <Avatar person={f} size={44} />
+                  <span className="swap-avatar__badge" aria-hidden="true">
+                    <Icon name="send" size={11} strokeWidth={2.4} />
+                  </span>
+                </span>
+                <span className="shared-card__text">
+                  <span className="shared-card__name">Swap with {first}</span>
+                  <span className="shared-card__latest">
+                    {forMe.length || fromMe.length ? `${forMe.length} for you · ${fromMe.length} for ${first}` : 'Nothing swapped yet'}
+                  </span>
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

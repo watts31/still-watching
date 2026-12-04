@@ -1,5 +1,5 @@
 /** Pieces shared by show pages and movie pages. */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
@@ -84,11 +84,24 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
 
 export function Overview({ text }: { text?: string }) {
   const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+  // Offer "More" whenever the text is actually cut off on this screen (not by character count).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const check = () => setClipped(el.scrollHeight > el.clientHeight + 2);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [text, open]);
   if (!text) return null;
   return (
     <section className="show__section">
-      <p className={`show__overview${open ? ' is-open' : ''}`}>{text}</p>
-      {text.length > 160 && (
+      <p ref={ref} className={`show__overview${open ? ' is-open' : ''}`} onClick={() => clipped && setOpen((o) => !o)}>
+        {text}
+      </p>
+      {(clipped || open) && (
         <button type="button" className="section__link show__more" onClick={() => setOpen((o) => !o)}>
           {open ? 'Less' : 'More'}
         </button>

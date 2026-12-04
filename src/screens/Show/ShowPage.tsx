@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { TalkSheet } from '../Chat/TalkSheet';
+import { RecommendSheet } from '../Swaps/RecommendSheet';
+import { ShareSheet } from '../Swaps/ShareSheet';
 import { Icon } from '../../components/Icon';
 import { ProgressBar } from '../../components/ProgressBar';
 import { RatingScreen } from '../../components/RatingScreen';
@@ -28,6 +30,8 @@ type OpenSheet =
   | { kind: 'rate' }
   | { kind: 'lists' }
   | { kind: 'talk' }
+  | { kind: 'rec' }
+  | { kind: 'share' }
   | { kind: 'episode'; ep: Episode }
   | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
@@ -124,9 +128,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           <Button
             variant="secondary"
             iconOnly
-            aria-label="Talk about this with friends"
-            icon={<Icon name="chat" size={20} strokeWidth={2} />}
-            onClick={() => setSheet({ kind: 'talk' })}
+            aria-label="Share with friends"
+            icon={<Icon name="send" size={19} strokeWidth={2} />}
+            onClick={() => setSheet({ kind: 'share' })}
           />
           <Button
             variant="secondary"
@@ -286,6 +290,8 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
         </Sheet>
       )}
       {sheet?.kind === 'talk' && <TalkSheet titleId={show.id} title={show.title} onClose={closeSheet} />}
+      {sheet?.kind === 'rec' && <RecommendSheet titleId={show.id} title={show.title} onClose={closeSheet} />}
+      {sheet?.kind === 'share' && <ShareSheet title={show.title} onClose={closeSheet} onRecommend={() => setSheet({ kind: 'rec' })} onTalk={() => setSheet({ kind: 'talk' })} />}
     </main>
   );
 }

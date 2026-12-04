@@ -14,6 +14,7 @@ import { UpcomingRow } from '../Upcoming/Upcoming';
 import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
 import { FlickPickSheet, PickOnHome } from '../Pick/PickOnHome';
+import { RecsOnHome } from '../Swaps/RecsOnHome';
 import { MoviesToWatch } from './MoviesToWatch';
 import { UpNextHero } from './UpNextHero';
 
@@ -151,6 +152,8 @@ export function Home() {
             </ul>
           </section>
         )}
+
+        <RecsOnHome />
 
         <FriendsOnHome />
 
