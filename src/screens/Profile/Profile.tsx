@@ -22,6 +22,7 @@ import { SignInSheet } from './SignInSheet';
 import { AccountPanel, ServicesPicker } from '../Settings/Settings';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
+import { UsernameSheet } from '../Friends/UsernameSheet';
 
 type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'services' | 'account';
 const TITLES: Record<Section, string> = {
@@ -40,6 +41,7 @@ export function Profile() {
   const { get } = useCatalog();
   const account = useAccount();
   const fr = useFriends();
+  const [pickingHandle, setPickingHandle] = useState(false);
   const stats = useMemo(() => profileStats(lib, get), [lib, get]);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -71,6 +73,7 @@ export function Profile() {
           <Avatar person={{ id: 'me', name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={116} />
         </button>
         <h1 className="me-hero__name">{name}</h1>
+        {fr.myUsername && <p className="me-hero__handle">@{fr.myUsername}</p>}
         {lib.bio && <p className="me-hero__bio">{lib.bio}</p>}
         <p className="me-hero__stats">
           {fmtHours(stats.minutes)} hours · {stats.ratingTotal} rated
@@ -153,7 +156,14 @@ export function Profile() {
             setEditing(false);
             setPicking(true);
           }}
+          onUsername={() => {
+            setEditing(false);
+            setPickingHandle(true);
+          }}
         />
+      )}
+      {pickingHandle && (
+        <UsernameSheet onClose={() => setPickingHandle(false)} />
       )}
       {picking && <AvatarPicker onClose={() => setPicking(false)} />}
     </main>
@@ -382,8 +392,9 @@ function ActivityTab() {
 
 /* ---------- Edit ---------- */
 
-function EditProfileSheet({ onClose, onPicture }: { onClose: () => void; onPicture: () => void }) {
+function EditProfileSheet({ onClose, onPicture, onUsername }: { onClose: () => void; onPicture: () => void; onUsername: () => void }) {
   const lib = useLibrary();
+  const fr = useFriends();
   const [name, setName] = useState(lib.name);
   const [bio, setBio] = useState(lib.bio);
   return (
@@ -412,6 +423,14 @@ function EditProfileSheet({ onClose, onPicture }: { onClose: () => void; onPictu
           </span>
           <textarea className="text-input field__area" value={bio} maxLength={140} rows={3} placeholder="e.g. Prestige TV, comfort sitcoms, anything with Pedro Pascal" onChange={(e) => setBio(e.target.value)} />
         </label>
+        {fr.usernamesReady && (
+          <button type="button" className="settings__row settings__link" onClick={onUsername}>
+            <span>Username</span>
+            <span className="settings__value">
+              {fr.myUsername ? `@${fr.myUsername}` : 'Pick one'} <Icon name="chevronRight" size={16} />
+            </span>
+          </button>
+        )}
         <button
           type="button"
           className="settings__row settings__link"

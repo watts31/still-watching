@@ -8,6 +8,7 @@ import { useFriends, type Person } from '../../state/friends';
 import { useLibrary } from '../../state/library';
 import { SignInSheet } from '../Profile/SignInSheet';
 import { PersonRow } from './PersonRow';
+import { UsernameSheet } from './UsernameSheet';
 import { ChatList } from '../Chat/ChatList';
 
 /** Share your invite link: the phone's share menu, or copy it. */
@@ -38,6 +39,7 @@ export function Friends() {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Person[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [pickingName, setPickingName] = useState(false);
 
   useEffect(() => {
     if (q.trim().length < 2) return setResults(null);
@@ -104,6 +106,18 @@ export function Friends() {
         </button>
       )}
 
+      {lib.name && fr.usernamesReady && !fr.myUsername && (
+        <button type="button" className="name-nudge handle-nudge" onClick={() => setPickingName(true)}>
+          <span className="handle-nudge__at" aria-hidden="true">
+            @
+          </span>
+          <span>
+            <b>Pick a username</b> so friends can find and add you.
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      )}
+
       <ChatList />
 
       <section className="invite-card">
@@ -119,19 +133,19 @@ export function Friends() {
       <div className="friends__search">
         <label className="search__field">
           <Icon name="search" size={18} />
-          <span className="visually-hidden">Find friends by name</span>
-          <input type="search" placeholder="Find friends by name" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          <span className="visually-hidden">Find friends by username or name</span>
+          <input type="search" placeholder="Search @username or name" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCapitalize="none" />
         </label>
       </div>
 
       {results && (
         <section className="friends__section" aria-label="Search results">
           {results.length === 0 ? (
-            <p className="friends__empty">No one named “{q.trim()}” yet. Try sharing your invite link instead.</p>
+            <p className="friends__empty">No one found for “{q.trim()}”. Check the spelling, or share your invite link instead.</p>
           ) : (
             <ul className="person-list">
               {results.map((p) => (
-                <PersonRow key={p.id} person={p} onOpen={isFriend(p.id) ? () => navigate({ name: 'friend', id: p.id }) : undefined}>
+                <PersonRow key={p.id} person={p} sub={p.username ? `@${p.username}` : undefined} onOpen={isFriend(p.id) ? () => navigate({ name: 'friend', id: p.id }) : undefined}>
                   {isFriend(p.id) ? (
                     <span className="person-row__state">Friends</span>
                   ) : isOutgoing(p.id) ? (
@@ -175,7 +189,7 @@ export function Friends() {
         {!fr.ready ? (
           <p className="friends__empty">Loading…</p>
         ) : fr.friends.length === 0 ? (
-          <p className="friends__empty">No friends yet. Share your invite link, or search for someone by name.</p>
+          <p className="friends__empty">No friends yet. Search for someone’s @username above, or share your invite link.</p>
         ) : (
           <ul className="person-list">
             {fr.friends.map((p) => (
@@ -203,6 +217,31 @@ export function Friends() {
           </ul>
         </section>
       )}
+
+      {fr.suggestions.length > 0 && (
+        <section className="friends__section" aria-labelledby="may-know">
+          <h2 id="may-know" className="t-section-title friends__head">
+            People You May Know
+          </h2>
+          <ul className="person-list">
+            {fr.suggestions.map(({ person: p, mutual, via }) => (
+              <PersonRow
+                key={p.id}
+                person={p}
+                sub={`${p.username ? `@${p.username} · ` : ''}Friends with ${via}${mutual > 1 ? ` +${mutual - 1}` : ''}`}
+              >
+                <button type="button" className="pill-btn is-primary" disabled={busy === p.id} onClick={() => act(p.id, () => fr.request(p.id), `Request sent to ${p.name}`)}>
+                  Add
+                </button>
+                <button type="button" className="icon-btn person-row__x" aria-label={`Hide ${p.name}`} onClick={() => fr.dismissSuggestion(p.id)}>
+                  <Icon name="close" size={16} strokeWidth={2.2} />
+                </button>
+              </PersonRow>
+            ))}
+          </ul>
+        </section>
+      )}
+      {pickingName && <UsernameSheet onClose={() => setPickingName(false)} />}
     </main>
   );
 }

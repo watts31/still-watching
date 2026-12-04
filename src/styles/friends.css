@@ -300,3 +300,139 @@ span.person-row__main {
   padding: 0 12px;
   font-size: 13px;
 }
+
+/* Usernames */
+.handle-nudge {
+  align-items: center;
+}
+.handle-nudge__at {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(47, 123, 240, 0.18);
+  color: #8fb6ff;
+  font-weight: 800;
+  font-size: 16px;
+}
+.handle-field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 52px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.2s ease;
+}
+.handle-field:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.handle-field.is-taken,
+.handle-field.is-bad {
+  box-shadow: 0 0 0 2px #ff5c5c;
+}
+.handle-field.is-ok {
+  box-shadow: 0 0 0 2px #3ecf8e;
+}
+.handle-field__at {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.handle-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+}
+.handle-field > svg {
+  color: #3ecf8e;
+}
+.handle-hint {
+  margin: -4px 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.handle-hint.is-ok {
+  color: #3ecf8e;
+}
+.handle-hint.is-taken,
+.handle-hint.is-bad {
+  color: #ff7a7a;
+}
+.me-hero__handle {
+  margin: -4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.profile__handle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.person-row__x {
+  color: var(--text-muted);
+  width: 36px;
+  height: 36px;
+}
+
+/* Privacy switches */
+.settings__subhead {
+  margin: var(--space-4) 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.toggle-row {
+  width: 100%;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.toggle-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.2s ease;
+}
+.switch.is-on {
+  background: #3ecf8e;
+}
+.switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+.switch.is-on .switch__knob {
+  transform: translateX(18px);
+}

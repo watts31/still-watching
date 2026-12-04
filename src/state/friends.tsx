@@ -17,7 +17,21 @@ export interface Person {
   name: string;
   initials: string;
   avatarColor: string;
+  /** Their @handle, once they've picked one. */
+  username?: string;
 }
+
+/** Someone your friends know. */
+export interface Suggestion {
+  person: Person;
+  mutual: number;
+  /** One friend you share, by name. */
+  via: string;
+}
+
+/** Usernames must be 3–20 lowercase letters, numbers, dots or underscores. */
+export const USERNAME_RE = /^[a-z0-9._]{3,20}$/;
+export const cleanUsername = (u: string) => u.trim().toLowerCase().replace(/^@/, '');
 
 export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added';
 
@@ -59,6 +73,16 @@ interface FriendsApi {
   inviteInfo: (code: string) => Promise<{ name: string | null; error?: string }>;
   acceptInvite: (code: string) => Promise<{ name?: string; error?: string }>;
   refresh: () => Promise<void>;
+  /** False until 10_usernames.sql has been run in Supabase. */
+  usernamesReady: boolean;
+  myUsername?: string;
+  discoverable: boolean;
+  suggestable: boolean;
+  setUsername: (u: string) => Promise<string | null>;
+  isTaken: (u: string) => Promise<boolean>;
+  setPrivacy: (p: { discoverable?: boolean; suggestable?: boolean }) => Promise<string | null>;
+  suggestions: Suggestion[];
+  dismissSuggestion: (id: string) => void;
 }
 
 const FriendsContext = createContext<FriendsApi | null>(null);
@@ -66,7 +90,7 @@ const FriendsContext = createContext<FriendsApi | null>(null);
 const COLORS = ['var(--avatar-1)', 'var(--avatar-2)', 'var(--avatar-3)', 'var(--avatar-4)'];
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-export function toPerson(id: string, name?: string | null): Person {
+export function toPerson(id: string, name?: string | null, username?: string | null): Person {
   const n = name?.trim() || 'New friend';
   const initials =
     n
@@ -75,7 +99,7 @@ export function toPerson(id: string, name?: string | null): Person {
       .map((w) => w[0])
       .join('')
       .toUpperCase() || '?';
-  return { id, name: n, initials, avatarColor: COLORS[hash(id) % COLORS.length] };
+  return { id, name: n, initials, avatarColor: COLORS[hash(id) % COLORS.length], username: username ?? undefined };
 }
 
 /** Friends' recent activity. Works before and after the list_name column exists (05_activity_added.sql). */
@@ -110,9 +134,37 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [libs, setLibs] = useState<Record<string, LibraryState>>({});
   const [feed, setFeed] = useState<ActivityItem[]>([]);
   const [ready, setReady] = useState(false);
+  const [mine, setMine] = useState<{ ready: boolean; username?: string; discoverable: boolean; suggestable: boolean }>({ ready: false, discoverable: true, suggestable: true });
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [dismissed, setDismissed] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('still-watching.dismissedSuggestions') ?? '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  // Your username and privacy settings, plus people you may know (needs 10_usernames.sql).
+  const loadMine = useCallback(async () => {
+    if (!me) return;
+    const { data, error } = await supabase.from('profiles').select('username, discoverable, suggestable').eq('id', me).maybeSingle();
+    if (error) return setMine({ ready: false, discoverable: true, suggestable: true });
+    const d = (data ?? {}) as { username?: string | null; discoverable?: boolean; suggestable?: boolean };
+    setMine({ ready: true, username: d.username ?? undefined, discoverable: d.discoverable ?? true, suggestable: d.suggestable ?? true });
+    const sg = await supabase.rpc('people_you_may_know');
+    if (!sg.error)
+      setSuggestions(
+        ((sg.data ?? []) as { id: string; name: string; username: string | null; mutual: number; via: string }[]).map((r) => ({
+          person: toPerson(r.id, r.name, r.username),
+          mutual: r.mutual,
+          via: r.via.split(' ')[0],
+        })),
+      );
+  }, [me]);
 
   const refresh = useCallback(async () => {
     if (!me) return;
+    loadMine();
     const { data: fr } = await supabase.from('friendships').select('requester, addressee, status');
     const list = (fr ?? []) as Row[];
     const other = (r: Row) => (r.requester === me ? r.addressee : r.requester);
@@ -120,13 +172,19 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const friendIds = list.filter((r) => r.status === 'accepted').map(other);
 
     const [profiles, libraries, activity] = await Promise.all([
-      ids.length ? supabase.from('profiles').select('id, name').in('id', ids) : Promise.resolve({ data: [] }),
+      ids.length
+        ? supabase
+            .from('profiles')
+            .select('id, name, username')
+            .in('id', ids)
+            .then((r) => (r.error ? supabase.from('profiles').select('id, name').in('id', ids) : r))
+        : Promise.resolve({ data: [] }),
       friendIds.length ? supabase.from('libraries').select('user_id, data').in('user_id', friendIds) : Promise.resolve({ data: [] }),
       friendIds.length ? loadActivity(friendIds) : Promise.resolve({ data: [] }),
     ]);
     const ppl: Record<string, Person> = {};
     for (const id of ids) ppl[id] = toPerson(id);
-    for (const p of (profiles.data ?? []) as { id: string; name: string }[]) ppl[p.id] = toPerson(p.id, p.name);
+    for (const p of (profiles.data ?? []) as unknown as { id: string; name: string; username?: string | null }[]) ppl[p.id] = toPerson(p.id, p.name, p.username);
     const lb: Record<string, LibraryState> = {};
     for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
     const items = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; created_at: string }[]).map(
@@ -252,9 +310,12 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
           return r ? [{ person: p, rating: r }] : [];
         }),
       search: async (q) => {
-        const term = q.trim().replace(/[%_,()]/g, '');
-        if (term.length < 2 || !me) return [];
-        const { data } = await supabase.from('profiles').select('id, name').ilike('name', `%${term}%`).neq('id', me).limit(20);
+        const term = q.trim().replace(/[%,()]/g, '');
+        if (term.replace(/^@/, '').length < 2 || !me) return [];
+        const r = await supabase.rpc('search_people', { q: term });
+        if (!r.error) return ((r.data ?? []) as { id: string; name: string; username: string | null }[]).map((p) => toPerson(p.id, p.name, p.username));
+        // Before 10_usernames.sql: search by name.
+        const { data } = await supabase.from('profiles').select('id, name').ilike('name', `%${term.replace(/_/g, '')}%`).neq('id', me).limit(20);
         return ((data ?? []) as { id: string; name: string }[]).filter((p) => p.name).map((p) => toPerson(p.id, p.name));
       },
       request: async (id) => {
@@ -289,8 +350,41 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       },
       acceptInvite,
       refresh,
+      usernamesReady: mine.ready,
+      myUsername: mine.username,
+      discoverable: mine.discoverable,
+      suggestable: mine.suggestable,
+      isTaken: async (u) => {
+        const name = cleanUsername(u);
+        const { data } = await supabase.from('profiles').select('id').eq('username', name).neq('id', me!).limit(1);
+        return ((data ?? []) as unknown[]).length > 0;
+      },
+      setUsername: async (u) => {
+        const name = cleanUsername(u);
+        if (!USERNAME_RE.test(name)) return 'Use 3–20 letters, numbers, dots or underscores.';
+        const { error } = await supabase.from('profiles').update({ username: name }).eq('id', me!);
+        if (error) return (error as { code?: string }).code === '23505' ? 'That username is taken.' : 'Couldn’t save. Try again.';
+        setMine((m) => ({ ...m, username: name }));
+        return null;
+      },
+      setPrivacy: async (p) => {
+        setMine((m) => ({ ...m, ...p }));
+        const { error } = await supabase.from('profiles').update(p).eq('id', me!);
+        if (error) await loadMine();
+        return error ? 'Couldn’t save. Try again.' : null;
+      },
+      suggestions: suggestions.filter((sg) => !dismissed.includes(sg.person.id) && !rows.some((r) => r.requester === sg.person.id || r.addressee === sg.person.id)),
+      dismissSuggestion: (id) => {
+        const next = [...new Set([...dismissed, id])].slice(-200);
+        setDismissed(next);
+        try {
+          localStorage.setItem('still-watching.dismissedSuggestions', JSON.stringify(next));
+        } catch {
+          /* fine */
+        }
+      },
     };
-  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite]);
+  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine]);
 
   return <FriendsContext.Provider value={api}>{children}</FriendsContext.Provider>;
 }

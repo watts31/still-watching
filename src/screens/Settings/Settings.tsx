@@ -6,6 +6,7 @@ import type { Provider } from '../../data/types';
 import { baseName, isMine, MAJOR, serviceChoices } from '../../lib/services';
 import { showToast } from '../../lib/toast';
 import { useAccount, type SyncStatus } from '../../state/account';
+import { useFriends } from '../../state/friends';
 import { useLibrary } from '../../state/library';
 import { SignInSheet } from '../Profile/SignInSheet';
 
@@ -115,6 +116,7 @@ export function AccountPanel() {
               </span>
             </div>
             {account.sync === 'error' && account.syncError && <p className="sync-error">{account.syncError}</p>}
+            <PrivacyToggles />
             <button
               type="button"
               className="sheet__text-btn is-danger settings__signout"
@@ -139,6 +141,37 @@ export function AccountPanel() {
         )}
       </section>
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
+    </>
+  );
+}
+
+function Toggle({ label, detail, on, onChange }: { label: string; detail: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="settings__row toggle-row" onClick={() => onChange(!on)}>
+      <span className="toggle-row__text">
+        <span>{label}</span>
+        <span className="t-caption">{detail}</span>
+      </span>
+      <span className={`switch${on ? ' is-on' : ''}`} aria-hidden="true">
+        <span className="switch__knob" />
+      </span>
+    </button>
+  );
+}
+
+/** Who can find you. Only shows once usernames are set up (10_usernames.sql). */
+function PrivacyToggles() {
+  const fr = useFriends();
+  if (!fr.usernamesReady) return null;
+  const set = async (p: { discoverable?: boolean; suggestable?: boolean }) => {
+    const err = await fr.setPrivacy(p);
+    if (err) showToast(err);
+  };
+  return (
+    <>
+      <p className="settings__subhead">Privacy</p>
+      <Toggle label="Find me by username" detail="People can search your @username or name to send a request." on={fr.discoverable} onChange={(v) => set({ discoverable: v })} />
+      <Toggle label="Show me in People You May Know" detail="Friends of your friends can see you as a suggestion." on={fr.suggestable} onChange={(v) => set({ suggestable: v })} />
     </>
   );
 }
