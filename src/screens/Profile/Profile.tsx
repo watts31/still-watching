@@ -3,6 +3,7 @@ import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { openTour } from '../../components/Tour';
 import { Sheet } from '../../components/Sheet';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import { badgeStates } from '../../lib/badges';
@@ -109,6 +110,10 @@ export function Profile() {
         <button type="button" className="me-row" onClick={() => go('account')}>
           <span className="me-row__label">Account</span>
           {account.session === null && <span className="me-row__detail">Not signed in</span>}
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
+        <button type="button" className="me-row" onClick={openTour}>
+          <span className="me-row__label">Take the Tour</span>
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </button>
         <a className="me-row" href={`${import.meta.env.BASE_URL}privacy.html`}>

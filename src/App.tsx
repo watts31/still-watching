@@ -19,6 +19,7 @@ import { ChatProvider, useChat } from './state/chat';
 import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
+import { Tour } from './components/Tour';
 import { NewPick } from './screens/Pick/NewPick';
 import { PickPage } from './screens/Pick/PickPage';
 import { ChatPage } from './screens/Chat/ChatPage';
@@ -82,6 +83,7 @@ export function App() {
           <BadgeWatcher />
           <AvatarSync />
           <Toaster />
+          <Tour />
           {route.name !== 'chat' && route.name !== 'pick' && <FriendsTabBar active={activeTab} />}
         </div>
       </PicksProvider>
