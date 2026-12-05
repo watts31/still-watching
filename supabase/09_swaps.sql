@@ -12,6 +12,7 @@ create table if not exists public.recommendations (
 create index if not exists recommendations_to_idx on public.recommendations (to_user);
 create index if not exists recommendations_from_idx on public.recommendations (from_user);
 alter table public.recommendations enable row level security;
+grant select, insert, update, delete on public.recommendations to authenticated;
 
 -- Only the two people involved can see a recommendation.
 drop policy if exists "See recommendations you sent or got" on public.recommendations;
