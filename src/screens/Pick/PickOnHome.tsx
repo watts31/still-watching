@@ -57,15 +57,15 @@ function PickCard({ p, onHide }: { p: Pick; onHide: () => void }) {
   const st = pickStatus(p, me);
   const winner = st.titleId ? get(st.titleId) : undefined;
   return (
-    <div className={`pick-card${st.hot ? ' is-hot' : ''}`}>
-      <button type="button" className="pick-card__main" onClick={() => navigate({ name: 'pick', id: p.id })}>
-        {winner && <Artwork art={winner.artwork} kind="poster" size="w92" alt="" className="pick-card__poster" />}
-        <span className="pick-card__text">
-          <span className="pick-card__who">{withWhom(p, me)}</span>
-          <span className="pick-card__status">{winner && st.done ? `${st.text === 'It’s a match!' ? 'Match' : 'Top pick'}: ${winner.title}` : st.text}</span>
+    <div className={`hpick${st.hot ? ' is-hot' : ''}`}>
+      <button type="button" className="hpick__main" onClick={() => navigate({ name: 'pick', id: p.id })}>
+        {winner && <Artwork art={winner.artwork} kind="poster" size="w92" alt="" className="hpick__poster" />}
+        <span className="hpick__text">
+          <span className="hpick__who">{withWhom(p, me)}</span>
+          <span className="hpick__status">{winner && st.done ? `${st.text === 'It’s a match!' ? 'Match' : 'Top pick'}: ${winner.title}` : st.text}</span>
         </span>
       </button>
-      <button type="button" className="pick-card__x" aria-label="Hide from Home" onClick={onHide}>
+      <button type="button" className="hpick__x" aria-label="Hide from Home" onClick={onHide}>
         <Icon name="close" size={14} strokeWidth={2.4} />
       </button>
     </div>
@@ -94,7 +94,7 @@ export function PickOnHome() {
           Your Flick Picks
         </h2>
       </div>
-      <div className="pick-cards">
+      <div className="hpicks">
         {shown.map((p) => (
           <PickCard key={p.id} p={p} onHide={() => hide(p.id)} />
         ))}
@@ -138,14 +138,14 @@ export function FlickPickSheet({ onClose }: { onClose: () => void }) {
                     }}
                   >
                     {winner ? (
-                      <Artwork art={winner.artwork} kind="poster" size="w92" alt="" className="pick-card__poster" />
+                      <Artwork art={winner.artwork} kind="poster" size="w92" alt="" className="hpick__poster" />
                     ) : (
                       <span className="pick-past__icon" aria-hidden="true">
                         <Icon name="spark" size={18} />
                       </span>
                     )}
-                    <span className="pick-card__text">
-                      <span className="pick-card__who">{withWhom(p, me)}</span>
+                    <span className="hpick__text">
+                      <span className="hpick__who">{withWhom(p, me)}</span>
                       <span className="t-caption">
                         {winner && st.done ? winner.title : st.text} · {describeSettings(p.settings)}
                       </span>

@@ -72,6 +72,7 @@ export function NewPick() {
       setDealing(false);
       return showToast('Not enough titles fit those answers. Try another mood or “No limit.”');
     }
+    settings.cards = Object.fromEntries(deck.map((id) => [id, { t: get(id)?.title || undefined, p: get(id)?.artwork.posterPath }]));
     const res = await picks.create(settings, deck, who);
     setDealing(false);
     if (res.error || !res.id) return showToast(res.error ?? 'Couldn’t start the pick');

@@ -165,7 +165,8 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     for (const p of picks)
       for (const t of p.deck) {
         const parsed = parseTitleId(t);
-        if (parsed) ensure(parsed);
+        const card = p.settings.cards?.[t];
+        if (parsed) ensure({ ...parsed, title: card?.t, posterPath: card?.p });
       }
   }, [picks, ensure]);
 

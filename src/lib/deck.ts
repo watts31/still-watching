@@ -16,6 +16,8 @@ export interface PickSettings {
   moods: Mood[];
   rewatch: boolean;
   short: boolean;
+  /** Title and poster for each card, so everyone sees them right away (before full details load). */
+  cards?: Record<string, { t?: string; p?: string }>;
 }
 
 export const moods: { id: Mood; label: string; emoji: string; genres: { movie: string[]; tv: string[] } }[] = [

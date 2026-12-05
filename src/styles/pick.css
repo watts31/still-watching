@@ -682,17 +682,17 @@
 }
 
 /* Home: one small card per Flick Pick in progress. */
-.pick-cards {
+.hpicks {
   display: flex;
   gap: var(--space-2);
   padding: 0 var(--space-5);
   overflow-x: auto;
   scrollbar-width: none;
 }
-.pick-cards::-webkit-scrollbar {
+.hpicks::-webkit-scrollbar {
   display: none;
 }
-.pick-card {
+.hpick {
   position: relative;
   flex: none;
   width: 200px;
@@ -700,10 +700,10 @@
   background: var(--surface-1);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-.pick-card.is-hot {
+.hpick.is-hot {
   box-shadow: 0 0 0 1px rgba(62, 207, 142, 0.45);
 }
-.pick-card__main {
+.hpick__main {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -716,37 +716,37 @@
   text-align: left;
   cursor: pointer;
 }
-.pick-card__poster {
+.hpick__poster {
   flex: none;
   width: 30px !important;
   border-radius: 4px;
   overflow: hidden;
 }
-.pick-card__text {
+.hpick__text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   flex: 1;
 }
-.pick-card__text > * {
+.hpick__text > * {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pick-card__who {
+.hpick__who {
   font-weight: 700;
   font-size: 14px;
 }
-.pick-card__status {
+.hpick__status {
   font-size: 12px;
   color: var(--text-secondary);
 }
-.pick-card.is-hot .pick-card__status {
+.hpick.is-hot .hpick__status {
   color: #3ecf8e;
   font-weight: 600;
 }
-.pick-card__x {
+.hpick__x {
   position: absolute;
   top: 4px;
   right: 4px;
