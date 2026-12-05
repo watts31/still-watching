@@ -218,29 +218,6 @@ export function Friends() {
         </section>
       )}
 
-      {fr.suggestions.length > 0 && (
-        <section className="friends__section" aria-labelledby="may-know">
-          <h2 id="may-know" className="t-section-title friends__head">
-            People You May Know
-          </h2>
-          <ul className="person-list">
-            {fr.suggestions.map(({ person: p, mutual, via }) => (
-              <PersonRow
-                key={p.id}
-                person={p}
-                sub={`${p.username ? `@${p.username} · ` : ''}Friends with ${via}${mutual > 1 ? ` +${mutual - 1}` : ''}`}
-              >
-                <button type="button" className="pill-btn is-primary" disabled={busy === p.id} onClick={() => act(p.id, () => fr.request(p.id), `Request sent to ${p.name}`)}>
-                  Add
-                </button>
-                <button type="button" className="icon-btn person-row__x" aria-label={`Hide ${p.name}`} onClick={() => fr.dismissSuggestion(p.id)}>
-                  <Icon name="close" size={16} strokeWidth={2.2} />
-                </button>
-              </PersonRow>
-            ))}
-          </ul>
-        </section>
-      )}
       {pickingName && <UsernameSheet onClose={() => setPickingName(false)} />}
     </main>
   );

@@ -252,7 +252,7 @@ function FriendsStep({ onNext }: { onNext: () => void }) {
     };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const people = results ?? fr.suggestions.map((s) => s.person);
+  const people = results ?? [];
   const status = (id: string) => (fr.friends.some((p) => p.id === id) ? 'Friends' : fr.outgoing.some((p) => p.id === id) || sent.includes(id) ? 'Requested' : null);
 
   return (
@@ -275,7 +275,6 @@ function FriendsStep({ onNext }: { onNext: () => void }) {
             {fr.friends.length > 3 ? ` +${fr.friends.length - 3}` : ''}.
           </p>
         )}
-        {!results && fr.suggestions.length > 0 && <p className="setup__note">People you may know</p>}
         {results && results.length === 0 && <p className="setup__note">No one found. Your invite link always works.</p>}
         <ul className="person-list setup__people">
           {people.slice(0, 8).map((p) => {

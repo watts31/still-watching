@@ -171,7 +171,6 @@ function PrivacyToggles() {
     <>
       <p className="settings__subhead">Privacy</p>
       <Toggle label="Find me by username" detail="People can search your @username or name to send a request." on={fr.discoverable} onChange={(v) => set({ discoverable: v })} />
-      <Toggle label="Show me in People You May Know" detail="Friends of your friends can see you as a suggestion." on={fr.suggestable} onChange={(v) => set({ suggestable: v })} />
     </>
   );
 }

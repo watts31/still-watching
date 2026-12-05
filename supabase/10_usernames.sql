@@ -63,3 +63,6 @@ language sql stable security definer set search_path = '' as $$
   limit 12;
 $$;
 grant execute on function public.people_you_may_know() to authenticated;
+
+-- People You May Know was removed from the app (it surfaced friends-of-friends to strangers).
+drop function if exists public.people_you_may_know();

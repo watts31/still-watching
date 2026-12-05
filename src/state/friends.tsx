@@ -151,15 +151,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     if (error) return setMine({ ready: false, discoverable: true, suggestable: true });
     const d = (data ?? {}) as { username?: string | null; discoverable?: boolean; suggestable?: boolean };
     setMine({ ready: true, username: d.username ?? undefined, discoverable: d.discoverable ?? true, suggestable: d.suggestable ?? true });
-    const sg = await supabase.rpc('people_you_may_know');
-    if (!sg.error)
-      setSuggestions(
-        ((sg.data ?? []) as { id: string; name: string; username: string | null; mutual: number; via: string }[]).map((r) => ({
-          person: toPerson(r.id, r.name, r.username),
-          mutual: r.mutual,
-          via: r.via.split(' ')[0],
-        })),
-      );
+    // People You May Know was removed: it showed friends-of-friends to people who didn't know them.
+    setSuggestions([]);
   }, [me]);
 
   const refresh = useCallback(async () => {
