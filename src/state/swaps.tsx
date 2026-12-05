@@ -21,6 +21,8 @@ interface SwapsApi {
   ready: boolean;
   /** False until 09_swaps.sql has been run in Supabase. */
   available: boolean;
+  /** What Supabase said when Swap Lists couldn't load (to help set-up). */
+  problem?: string;
   recs: Rec[];
   /** Recommendations friends sent you (newest first), optionally from one friend. */
   forMe: (friendId?: string) => Rec[];
@@ -41,6 +43,7 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
   const [recs, setRecs] = useState<Rec[]>([]);
   const [ready, setReady] = useState(false);
   const [available, setAvailable] = useState(true);
+  const [problem, setProblem] = useState<string>();
 
   const refresh = useCallback(async () => {
     if (!me) return;
@@ -50,9 +53,11 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
       .order('created_at', { ascending: false });
     if (error) {
       setAvailable(false);
+      setProblem((error as { message?: string }).message);
       return setReady(true);
     }
     setAvailable(true);
+    setProblem(undefined);
     setRecs(
       ((data ?? []) as { id: string; from_user: string; to_user: string; title_id: string; note: string | null; created_at: string }[]).map((r) => ({
         id: r.id,
@@ -97,6 +102,7 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
     return {
       ready,
       available,
+      problem,
       recs: live,
       forMe: (friendId) => live.filter((r) => r.to === me && (!friendId || r.from === friendId)),
       fromMe: (friendId) => live.filter((r) => r.from === me && r.to === friendId),
@@ -117,7 +123,7 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
       },
       refresh,
     };
-  }, [recs, ready, available, me, fr.friends, refresh]);
+  }, [recs, ready, available, problem, me, fr.friends, refresh]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

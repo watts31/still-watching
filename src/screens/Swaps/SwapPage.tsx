@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -26,6 +26,10 @@ export function SwapPage({ friendId }: { friendId: string }) {
   const [tab, setTab] = useState<'me' | 'them'>(forMe.length || !fromMe.length ? 'me' : 'them');
   const [picking, setPicking] = useState(false);
   const first = friend?.name.split(' ')[0] ?? 'them';
+  // Check again each time the page opens (e.g. right after the Supabase setup was run).
+  useEffect(() => {
+    swaps.refresh();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!me || !friend) {
     return (
@@ -98,7 +102,11 @@ export function SwapPage({ friendId }: { friendId: string }) {
         </span>
       </header>
 
-      {!swaps.available && <p className="home__notice">Swap Lists need a quick setup in Supabase (09_swaps.sql).</p>}
+      {!swaps.available && (
+        <p className="home__notice">
+          Swap Lists can’t load yet.{swaps.problem ? ` Supabase says: “${swaps.problem}”` : ''}
+        </p>
+      )}
 
       <div className="swap-tabs" role="tablist" aria-label="Whose picks">
         <button type="button" role="tab" aria-selected={tab === 'me'} className={`swap-tab${tab === 'me' ? ' is-on' : ''}`} onClick={() => setTab('me')}>
