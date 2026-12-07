@@ -83,6 +83,14 @@ interface FriendsApi {
   setPrivacy: (p: { discoverable?: boolean; suggestable?: boolean }) => Promise<string | null>;
   suggestions: Suggestion[];
   dismissSuggestion: (id: string) => void;
+  /** People you've blocked (only you can see this). */
+  blocked: Person[];
+  isBlocked: (id: string) => boolean;
+  /** Block: removes the friendship and stops requests and one-on-one messages between you. */
+  block: (id: string) => Promise<string | null>;
+  unblock: (id: string) => Promise<string | null>;
+  /** Send a report to the app's owner. */
+  report: (id: string, what: 'photo' | 'name' | 'bio' | 'message' | 'other', reason?: string) => Promise<string | null>;
 }
 
 const FriendsContext = createContext<FriendsApi | null>(null);
@@ -136,6 +144,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [mine, setMine] = useState<{ ready: boolean; username?: string; discoverable: boolean; suggestable: boolean }>({ ready: false, discoverable: true, suggestable: true });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [dismissed, setDismissed] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('still-watching.dismissedSuggestions') ?? '[]');
@@ -158,10 +167,11 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!me) return;
     loadMine();
-    const { data: fr } = await supabase.from('friendships').select('requester, addressee, status');
+    const [{ data: fr }, bl] = await Promise.all([supabase.from('friendships').select('requester, addressee, status'), supabase.from('blocks').select('blocked')]);
+    const blockedIds = bl.error ? [] : ((bl.data ?? []) as { blocked: string }[]).map((b) => b.blocked);
     const list = (fr ?? []) as Row[];
     const other = (r: Row) => (r.requester === me ? r.addressee : r.requester);
-    const ids = [...new Set(list.map(other))];
+    const ids = [...new Set([...list.map(other), ...blockedIds])];
     const friendIds = list.filter((r) => r.status === 'accepted').map(other);
 
     const [profiles, libraries, activity] = await Promise.all([
@@ -184,6 +194,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, at: a.created_at }),
     );
     setRows(list);
+    setBlockedIds(blockedIds);
     setPeople(ppl);
     setLibs(lb);
     setFeed(items);
@@ -294,7 +305,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       friends,
       incoming,
       outgoing,
-      feed,
+      feed: feed.filter((a) => !blockedIds.includes(a.person.id)),
       libraryOf: (id) => libs[id],
       person: (id) => people[id],
       ratingsFor: (titleId) =>
@@ -369,6 +380,26 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         return error ? 'Couldn’t save. Try again.' : null;
       },
       suggestions: suggestions.filter((sg) => !dismissed.includes(sg.person.id) && !rows.some((r) => r.requester === sg.person.id || r.addressee === sg.person.id)),
+      blocked: blockedIds.map((id) => people[id] ?? toPerson(id)),
+      isBlocked: (id) => blockedIds.includes(id),
+      block: async (id) => {
+        const { error } = await supabase.from('blocks').insert({ blocked: id });
+        if (error && !/duplicate/i.test(error.message)) return /relation|does not exist|schema cache/i.test(error.message) ? 'Blocking isn’t set up yet (13_blocking.sql).' : 'Couldn’t block. Try again.';
+        await supabase.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
+        setBlockedIds((b) => [...new Set([...b, id])]);
+        await refresh();
+        return null;
+      },
+      unblock: async (id) => {
+        const { error } = await supabase.from('blocks').delete().eq('blocker', me!).eq('blocked', id);
+        if (error) return 'Couldn’t unblock. Try again.';
+        setBlockedIds((b) => b.filter((x) => x !== id));
+        return null;
+      },
+      report: async (id, what, reason) => {
+        const { error } = await supabase.from('reports').insert({ reported_user: id, what, reason: reason?.slice(0, 500) || null });
+        return error ? 'Couldn’t send the report. Try again.' : null;
+      },
       dismissSuggestion: (id) => {
         const next = [...new Set([...dismissed, id])].slice(-200);
         setDismissed(next);
@@ -379,7 +410,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         }
       },
     };
-  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine]);
+  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine, blockedIds]);
 
   return <FriendsContext.Provider value={api}>{children}</FriendsContext.Provider>;
 }

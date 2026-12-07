@@ -10,6 +10,7 @@ import { statusOf } from '../../lib/status';
 import { showToast } from '../../lib/toast';
 import { kindOf, parseTitleId, useCatalog } from '../../state/catalog';
 import { useSwaps } from '../../state/swaps';
+import { BlockSheet, ReportSheet } from './SafetySheets';
 import { useFriends } from '../../state/friends';
 import { useChat } from '../../state/chat';
 import { Button } from '../../components/Button';
@@ -33,6 +34,7 @@ export function FriendPage({ id }: { id: string }) {
   const person = fr.person(id);
   const lib = fr.libraryOf(id);
   const [confirm, setConfirm] = useState(false);
+  const [safety, setSafety] = useState<'report' | 'block' | null>(null);
   const chat = useChat();
   const [opening, setOpening] = useState(false);
 
@@ -186,6 +188,15 @@ export function FriendPage({ id }: { id: string }) {
         >
           {confirm ? 'Tap again to remove friend' : 'Remove Friend'}
         </button>
+        <div className="profile__safety">
+          <button type="button" className="section__link" onClick={() => setSafety('report')}>
+            Report
+          </button>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="section__link is-danger" onClick={() => setSafety('block')}>
+            Block
+          </button>
+        </div>
         {lib?.avatar?.kind === 'photo' && (
           <button
             type="button"
@@ -201,6 +212,8 @@ export function FriendPage({ id }: { id: string }) {
           </button>
         )}
       </section>
+      {safety === 'report' && <ReportSheet person={person} onClose={() => setSafety(null)} />}
+      {safety === 'block' && <BlockSheet person={person} onClose={() => setSafety(null)} />}
     </main>
   );
 }

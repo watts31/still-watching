@@ -608,3 +608,78 @@ span.person-row__main {
 .add-friends__invite > svg {
   color: var(--text-muted);
 }
+
+/* Report and block */
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.report__quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-style: italic;
+}
+.report__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.report__reason {
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.report__reason.is-on {
+  background: rgba(47, 123, 240, 0.14);
+  box-shadow: 0 0 0 2px #2f7bf0;
+}
+.report__note {
+  min-height: 64px;
+  resize: none;
+}
+.report__block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.report__block input {
+  width: 20px;
+  height: 20px;
+  accent-color: #ff453a;
+}
+.report__list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 24px;
+}
+.profile__safety {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+}
+.section__link.is-danger {
+  color: #ff6b63;
+}
+.msg__bubble.is-blocked {
+  opacity: 0.6;
+  font-style: italic;
+}

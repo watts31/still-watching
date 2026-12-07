@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -13,6 +13,9 @@ import { useLibrary } from '../../state/library';
 import { clock, dayLabel, furthest, hasSeen, tagFor, tagPoint } from './chatUtils';
 import { useProgressLine } from './groups';
 import { TitlePickSheet } from './ChatGroupPage';
+import { useLongPress } from '../../lib/useLongPress';
+import { useFriends, type Person } from '../../state/friends';
+import { BlockSheet, ReportSheet } from '../Friends/SafetySheets';
 
 /** A conversation: live messages, spoiler tags that blur for friends who aren't there yet. */
 export function ChatPage({ id }: { id: string }) {
@@ -27,6 +30,9 @@ export function ChatPage({ id }: { id: string }) {
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
+  const [msgMenu, setMsgMenu] = useState<{ person: Person; body: string } | null>(null);
+  const [safety, setSafety] = useState<'report' | 'block' | null>(null);
+  const fr = useFriends();
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
@@ -189,7 +195,16 @@ export function ChatPage({ id }: { id: string }) {
                   {!mine && many && <span className="msg__avatar">{lastOfRun && sender && <Avatar person={sender} size={26} />}</span>}
                   <div className="msg__col">
                     {!mine && many && firstOfRun && <span className="msg__name">{sender?.name.split(' ')[0]}</span>}
-                    <div className={`msg__bubble${hidden ? ' is-hidden' : ''}${m.failed ? ' is-failed' : ''}`}>
+                    {!mine && fr.isBlocked(m.sender) ? (
+                      <div className="msg__bubble is-blocked">
+                        <p className="msg__body">Hidden · you blocked this person</p>
+                      </div>
+                    ) : (
+                    <HoldBubble
+                      enabled={!mine && Boolean(sender)}
+                      onHold={() => sender && setMsgMenu({ person: sender, body: m.body })}
+                      className={`msg__bubble${hidden ? ' is-hidden' : ''}${m.failed ? ' is-failed' : ''}`}
+                    >
                       {m.tag && m.tag.titleId === conv.titleId ? (
                         !hidden && tagPoint(m.tag) && <span className="msg__stamp">{tagPoint(m.tag)}</span>
                       ) : (
@@ -205,7 +220,8 @@ export function ChatPage({ id }: { id: string }) {
                           <span className="msg__reveal-tap">Tap to reveal</span>
                         </button>
                       )}
-                    </div>
+                    </HoldBubble>
+                    )}
                     {lastOfRun && (
                       <span className="msg__time">
                         {m.failed ? 'Not sent' : m.id < 0 ? 'Sending…' : clock(m.at)}
@@ -285,6 +301,20 @@ export function ChatPage({ id }: { id: string }) {
       )}
       {menu && group && <GroupMenu id={id} onClose={() => setMenu(false)} />}
       {menu && conv.isDirect && <DirectMenu id={id} onClose={() => setMenu(false)} />}
+      {msgMenu && !safety && (
+        <Sheet title={`Message from ${msgMenu.person.name.split(' ')[0]}`} onClose={() => setMsgMenu(null)}>
+          <div className="me-menu">
+            <button type="button" className="me-row" onClick={() => setSafety('report')}>
+              <span className="me-row__label">Report Message</span>
+            </button>
+            <button type="button" className="me-row" onClick={() => setSafety('block')}>
+              <span className="me-row__label is-danger">Block {msgMenu.person.name.split(' ')[0]}</span>
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {msgMenu && safety === 'report' && <ReportSheet person={msgMenu.person} message={msgMenu.body} onClose={() => { setSafety(null); setMsgMenu(null); }} />}
+      {msgMenu && safety === 'block' && <BlockSheet person={msgMenu.person} onClose={() => { setSafety(null); setMsgMenu(null); }} />}
       {menu && conv.titleId && <TitleChatMenu id={id} onClose={() => setMenu(false)} />}
     </main>
   );
@@ -487,6 +517,7 @@ function ChatShortcuts({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function DirectMenu({ id, onClose }: { id: string; onClose: () => void }) {
+  const [safety, setSafety] = useState<'report' | 'block' | null>(null);
   const chat = useChat();
   const me = useAccount().userId;
   const conv = chat.get(id)!;
@@ -507,8 +538,26 @@ function DirectMenu({ id, onClose }: { id: string; onClose: () => void }) {
             <span className="me-row__label">View profile</span>
             <Icon name="chevronRight" size={18} />
           </button>
+          <button type="button" className="me-row" onClick={() => setSafety('report')}>
+            <span className="me-row__label">Report {friend.name.split(' ')[0]}</span>
+          </button>
+          <button type="button" className="me-row" onClick={() => setSafety('block')}>
+            <span className="me-row__label is-danger">Block {friend.name.split(' ')[0]}</span>
+          </button>
         </div>
       )}
+      {friend && safety === 'report' && <ReportSheet person={friend} onClose={onClose} />}
+      {friend && safety === 'block' && <BlockSheet person={friend} onClose={onClose} />}
     </Sheet>
+  );
+}
+
+/** A message bubble you can press and hold (someone else's) for Report and Block. */
+function HoldBubble({ enabled, onHold, className, children }: { enabled: boolean; onHold: () => void; className: string; children: ReactNode }) {
+  const { handlers } = useLongPress(onHold);
+  return (
+    <div className={className} {...(enabled ? handlers : {})}>
+      {children}
+    </div>
   );
 }

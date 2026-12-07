@@ -20,8 +20,11 @@ export interface ChatGroup {
 export function useChatGroups(): ChatGroup[] {
   const chat = useChat();
   const me = useAccount().userId;
+  const fr = useFriends();
   const byKey = new Map<string, ChatGroup>();
   for (const c of chat.conversations) {
+    // One-on-one chats with someone you blocked are hidden.
+    if (c.members.length <= 2 && c.members.some((m) => m.id !== me && fr.isBlocked(m.id))) continue;
     const key = chat.keyOf(c);
     let g = byKey.get(key);
     if (!g) {

@@ -113,6 +113,7 @@ export function AccountPanel() {
             </div>
             {account.sync === 'error' && account.syncError && <p className="sync-error">{account.syncError}</p>}
             <PrivacyToggles />
+            <BlockedList />
             <button
               type="button"
               className="sheet__text-btn is-danger settings__signout"
@@ -167,6 +168,32 @@ function PrivacyToggles() {
     <>
       <p className="settings__subhead">Privacy</p>
       <Toggle label="Find me by username" detail="People can search your @username or name to send a request." on={fr.discoverable} onChange={(v) => set({ discoverable: v })} />
+    </>
+  );
+}
+
+/** People you've blocked, with Unblock. Only shows when there's someone on it. */
+function BlockedList() {
+  const fr = useFriends();
+  if (!fr.blocked.length) return null;
+  return (
+    <>
+      <p className="settings__subhead">Blocked</p>
+      {fr.blocked.map((p) => (
+        <div key={p.id} className="settings__row">
+          <span>{p.name}</span>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={async () => {
+              const err = await fr.unblock(p.id);
+              showToast(err ?? `Unblocked ${p.name.split(' ')[0]}`);
+            }}
+          >
+            Unblock
+          </button>
+        </div>
+      ))}
     </>
   );
 }
