@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { navigate } from '../../lib/router';
 import { useAccount } from '../../state/account';
+import { Artwork } from '../../components/Artwork';
+import { Avatar } from '../../components/Avatar';
+import { fmtStars, toStars } from '../../lib/rating';
+import { parseTitleId, useCatalog } from '../../state/catalog';
+import type { ActivityItem } from '../../state/friends';
+import { since } from '../Chat/chatUtils';
 import { useFriends } from '../../state/friends';
 import { FeedList, relevantToMe } from '../Friends/FeedList';
 import { useLibrary } from '../../state/library';
@@ -14,7 +20,7 @@ export function FriendsOnHome() {
   const fr = useFriends();
   const [signingIn, setSigningIn] = useState(false);
   const lib = useLibrary();
-  const items = fr.feed.filter((a) => relevantToMe(a, lib)).slice(0, 6);
+  const entries = groupFeed(fr.feed.filter((a) => relevantToMe(a, lib)).slice(0, 30)).slice(0, 4);
 
   return (
     <section className="section" aria-labelledby="friends-feed">
@@ -35,8 +41,10 @@ export function FriendsOnHome() {
             Sign In
           </Button>
         </div>
-      ) : !fr.ready ? null : items.length > 0 ? (
-        <FeedList items={items} />
+      ) : !fr.ready ? null : entries.length > 0 ? (
+        <div className="feed-entries">
+          {entries.map((e) => (e.length >= 3 ? <FeedGroup key={e[0].id} items={e} /> : <FeedList key={e[0].id} items={e} />))}
+        </div>
       ) : (
         <div className="home-cta">
           <p>{fr.friends.length ? 'When friends rate or finish something, it shows up here.' : 'Invite friends to see what they’re watching.'}</p>
@@ -49,5 +57,61 @@ export function FriendsOnHome() {
       )}
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
     </section>
+  );
+}
+
+/**
+ * Bunch up runs of the same thing by the same friend (Kyle rating six movies in one sitting) so one
+ * busy friend doesn't fill the whole section. Runs within 12 hours of each other count as one.
+ */
+function groupFeed(items: ActivityItem[]): ActivityItem[][] {
+  const out: ActivityItem[][] = [];
+  for (const a of items) {
+    const last = out[out.length - 1];
+    const prev = last?.[last.length - 1];
+    if (prev && prev.person.id === a.person.id && prev.kind === a.kind && Math.abs(Date.parse(prev.at) - Date.parse(a.at)) < 12 * 36e5) last.push(a);
+    else out.push([a]);
+  }
+  return out;
+}
+
+const groupVerb: Record<string, string> = { rated: 'rated', finished: 'finished', started: 'started', added: 'added', top10: 'added to their Top 10' };
+
+/** "Kyle Cole rated 6 titles", with a row of posters and their stars. */
+function FeedGroup({ items }: { items: ActivityItem[] }) {
+  const { get, ensure } = useCatalog();
+  useEffect(() => {
+    for (const a of items) {
+      const p = parseTitleId(a.titleId);
+      if (p) ensure(p);
+    }
+  }, [items, ensure]);
+  const who = items[0].person;
+  const movies = items.every((a) => a.titleId.startsWith('movie-'));
+  const shows = items.every((a) => a.titleId.startsWith('tv-'));
+  const noun = movies ? 'movies' : shows ? 'shows' : 'titles';
+  return (
+    <div className="feed-group">
+      <button type="button" className="friend-row feed-group__head" onClick={() => navigate({ name: 'friend', id: who.id })}>
+        <Avatar person={who} />
+        <span className="friend-row__text">
+          <span className="friend-row__line">
+            <strong>{who.name}</strong> {groupVerb[items[0].kind] ?? 'watched'} {items.length} {noun}
+          </span>
+          <span className="t-caption">{since(items[0].at) === 'now' ? 'just now' : `${since(items[0].at)} ago`}</span>
+        </span>
+      </button>
+      <div className="feed-group__posters">
+        {items.map((a) => {
+          const t = get(a.titleId);
+          return (
+            <button key={a.id} type="button" className="feed-group__item" onClick={() => navigate({ name: 'show', id: a.titleId })} aria-label={t?.title ?? a.title}>
+              <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w154" alt="" className="feed-group__poster" />
+              {a.kind === 'rated' && a.rating ? <span className="feed-group__stars">★ {fmtStars(toStars(a.rating))}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
