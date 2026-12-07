@@ -173,3 +173,19 @@
   text-transform: uppercase;
   pointer-events: none;
 }
+
+.discover__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: var(--space-3) var(--space-5) 0;
+  padding: 6px 12px 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}

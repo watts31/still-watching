@@ -347,6 +347,20 @@ export const discoverRails: Record<Kind, { key: string; title: string; load: () 
 
 export const discoverByGenre = byGenre;
 
+/** "People who liked this also liked": TMDB's recommendations for one title. */
+export const recommendationsFor = (kind: Kind, tmdbId: number) => list(`/${kind}/${tmdbId}/recommendations`, kind);
+
+/** Highly rated but not hugely popular, in these genres: the "how did I miss this?" row. */
+export const hiddenGems = (kind: Kind, genreIds: number[]) =>
+  list(`/discover/${kind}`, kind, {
+    sort_by: 'vote_average.desc',
+    'vote_count.gte': kind === 'movie' ? '300' : '150',
+    'vote_count.lte': kind === 'movie' ? '3000' : '1500',
+    'vote_average.gte': '7.4',
+    include_adult: 'false',
+    ...(genreIds.length ? { with_genres: genreIds.join('|') } : {}),
+  });
+
 export interface Genre {
   id: number;
   name: string;

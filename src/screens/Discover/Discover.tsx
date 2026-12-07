@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { PosterTile } from '../../components/PosterTile';
 import type { Kind } from '../../data/types';
-import { discoverByGenre, discoverRails, genresFor, onServices, tmdbEnabled, type Genre, type SearchResult } from '../../lib/tmdb';
+import { discoverByGenre, tmdbEnabled, type Genre, type SearchResult } from '../../lib/tmdb';
+import { useCatalog } from '../../state/catalog';
+import { useFriends } from '../../state/friends';
+import { alreadyYours, buildRows, type Row } from './discoverRows';
 import { useLibrary } from '../../state/library';
 import { navigate } from '../../lib/router';
 
@@ -53,7 +56,6 @@ export function Discover() {
   // Opens on Movies for people who mostly watch movies; after that, whichever you last picked.
   const [kind, setKindState] = useState<Kind>(() => remembered<Kind>(KIND_KEY, focus === 'movie' ? 'movie' : 'tv'));
   const [genre, setGenreState] = useState<Genre | null>(() => remembered<Genre | null>(genreKey(kind), null));
-  const [genres, setGenres] = useState<Genre[]>([]);
 
   const setKind = (k: Kind) => {
     if (k === kind) return;
@@ -67,14 +69,22 @@ export function Discover() {
     remember(genreKey(kind), g);
   };
 
+  // The rows are worked out once per visit (and when you switch Shows/Movies), from your ratings,
+  // friends, services and genres. Titles that show up in an earlier row are skipped in later ones.
+  const lib = useLibrary();
+  const fr = useFriends();
+  const { get } = useCatalog();
+  const [rows, setRows] = useState<Row[]>([]);
+  const claimed = useRef(new Map<number, number>());
   useEffect(() => {
     let alive = true;
-    setGenres([]);
-    if (tmdbEnabled) genresFor(kind).then((g) => alive && setGenres(g)).catch(() => {});
+    claimed.current = new Map();
+    setRows([]);
+    if (tmdbEnabled) buildRows(kind, lib, fr, get).then((r) => alive && setRows(r));
     return () => {
       alive = false;
     };
-  }, [kind]);
+  }, [kind, serviceKey, fr.friends.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className="screen discover">
@@ -94,56 +104,90 @@ export function Discover() {
         <span className="kind-switch__thumb" data-kind={kind} aria-hidden="true" />
       </div>
 
-      <div key={kind} className="genre-chips" role="tablist" aria-label="Genres">
-        <button type="button" role="tab" aria-selected={!genre} className={`genre-chip${genre ? '' : ' is-active'}`} onClick={() => setGenre(null)}>
-          All
-        </button>
-        {genres.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            role="tab"
-            aria-selected={genre?.id === g.id}
-            className={`genre-chip${genre?.id === g.id ? ' is-active' : ''}`}
-            onClick={() => setGenre(g)}
-          >
-            {shortName(g)}
-          </button>
-        ))}
-      </div>
-
       {genre ? (
-        <GenreGrid key={`${kind}-${genre.id}`} kind={kind} genre={genre} />
-      ) : (
         <>
-          {services.length > 0 && (
-            <Rail key={`${kind}-yours-${serviceKey}`} id={`${kind}-yours-${serviceKey}`} title="On Your Services" load={() => onServices(kind, services.map((s) => s.id))} />
-          )}
-          {discoverRails[kind].map((r) => (
-            <Rail key={r.key} id={r.key} title={r.title} load={r.load} />
-          ))}
+          <button type="button" className="discover__back" onClick={() => setGenre(null)}>
+            <Icon name="chevronLeft" size={18} strokeWidth={2.2} /> All {kind === 'tv' ? 'shows' : 'movies'}
+          </button>
+          <GenreGrid key={`${kind}-${genre.id}`} kind={kind} genre={genre} />
         </>
+      ) : (
+        rows.map((r, i) => (
+          <Rail
+            key={r.key}
+            id={r.key}
+            index={i}
+            title={r.title}
+            load={r.load}
+            claimed={claimed.current}
+            onSeeAll={r.genre ? () => setGenre(r.genre!) : undefined}
+            eager={i < 3}
+          />
+        ))
       )}
     </main>
   );
 }
 
-function Rail({ id, title, load }: { id: string; title: string; load: () => Promise<SearchResult[]> }) {
-  const state = useList(load, id);
+function Rail({
+  id,
+  index,
+  title,
+  load,
+  claimed,
+  onSeeAll,
+  eager,
+}: {
+  id: string;
+  index: number;
+  title: string;
+  load: () => Promise<SearchResult[]>;
+  claimed: Map<number, number>;
+  onSeeAll?: () => void;
+  eager: boolean;
+}) {
+  const lib = useLibrary();
+  const ref = useRef<HTMLElement>(null);
+  // Load when the row is about to scroll into view, so Discover opens instantly.
+  const [near, setNear] = useState(eager);
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setNear(true), { rootMargin: '600px 0px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  const state = useList(near ? load : () => new Promise<SearchResult[]>(() => {}), near ? id : `${id}-waiting`);
+
+  // Skip what's already yours and what an earlier row already showed (decided once, so tapping + doesn't make tiles jump).
+  const [items, setItems] = useState<SearchResult[] | null>(null);
+  useEffect(() => {
+    if (state.status !== 'done') return;
+    const seen = new Set<number>();
+    const fresh = state.items
+      .filter((r) => !seen.has(r.tmdbId) && seen.add(r.tmdbId) && !alreadyYours(lib, r.kind, r.tmdbId) && (claimed.get(r.tmdbId) ?? index) >= index)
+      .slice(0, 20);
+    fresh.slice(0, 10).forEach((r) => claimed.set(r.tmdbId, index));
+    setItems(fresh);
+  }, [state.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (state.status === 'done' && items && items.length < 3) return null; // too thin to be worth a row
   return (
-    <section className="section discover__rail" aria-labelledby={`rail-${id}`}>
+    <section ref={ref} className="section discover__rail" aria-labelledby={`rail-${id}`}>
       <div className="section__head">
         <h2 id={`rail-${id}`} className="t-section-title">
           {title}
         </h2>
+        {onSeeAll && (
+          <button type="button" className="section__link" onClick={onSeeAll}>
+            See all
+          </button>
+        )}
       </div>
       {state.status === 'error' ? (
         <p className="discover__error">Can’t load this right now.</p>
       ) : (
-        <div className="rail" aria-busy={state.status === 'loading'}>
-          {state.status === 'loading'
-            ? [0, 1, 2, 3].map((i) => <div key={i} className="poster-tile is-skeleton" aria-hidden="true" />)
-            : state.items.slice(0, 20).map((r) => <PosterTile key={r.tmdbId} result={r} />)}
+        <div className="rail" aria-busy={!items}>
+          {!items ? [0, 1, 2, 3].map((i) => <div key={i} className="poster-tile is-skeleton" aria-hidden="true" />) : items.map((r) => <PosterTile key={r.tmdbId} result={r} />)}
         </div>
       )}
     </section>
