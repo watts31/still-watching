@@ -100,16 +100,29 @@ export function useAlerts() {
       if (s && ep) out.push({ id: `ep:${id}:${ep.season}:${ep.number}`, at: `${today}T00:00:00`, text: `New episode of ${s.title} today: S${ep.season} E${ep.number}`, icon: 'play', titleId: id, go: { name: 'show', id } });
     }
 
-    for (const f of fr.friends) {
-      const theirs = fr.libraryOf(f.id);
-      for (const r of swaps.fromMe(f.id)) {
-        const rating = theirs?.ratings[r.titleId];
-        const t = name(r.titleId);
-        if (rating && t) out.push({ id: `rated:${f.id}:${r.titleId}:${rating}`, text: `${first(f)} rated ${t} ★${(rating / 2).toString()} (you recommended it)`, icon: 'star', person: f, titleId: r.titleId, go: { name: 'swap', id: f.id } });
+    // Friends watching what you suggested: started, finished, then rated. Both sides can turn this off.
+    if (lib.data.recAlerts !== false)
+      for (const f of fr.friends) {
+        const theirs = fr.libraryOf(f.id);
+        if (!theirs || theirs.shareRecProgress === false) continue;
+        for (const r of swaps.fromMe(f.id)) {
+          const t = name(r.titleId);
+          if (!t) continue;
+          const rating = theirs.ratings[r.titleId];
+          const w = theirs.watched[r.titleId] ?? [];
+          const isMovie = r.titleId.startsWith('movie-');
+          const eps = get(r.titleId)?.episodes ?? [];
+          const aired = eps.filter((e) => e.airDate && e.airDate <= today);
+          const done = isMovie ? w.includes('movie') : aired.length > 0 && aired.every((e) => w.includes(`s${e.season}e${e.number}`));
+          const ongoing = aired.length < eps.length;
+          const base = { person: f, titleId: r.titleId, go: { name: 'swap', id: f.id } as Route };
+          if (rating) out.push({ ...base, id: `rated:${f.id}:${r.titleId}:${rating}`, text: `${first(f)} rated ${t} ★${(rating / 2).toString()} (you suggested it)`, icon: 'star' });
+          else if (done) out.push({ ...base, id: `done:${f.id}:${r.titleId}`, text: isMovie ? `${first(f)} watched ${t}, your suggestion` : ongoing ? `${first(f)} caught up on ${t}, your suggestion` : `${first(f)} finished ${t}, your suggestion`, icon: 'play' });
+          else if (w.length) out.push({ ...base, id: `started:${f.id}:${r.titleId}`, text: `${first(f)} started watching ${t}, your suggestion`, icon: 'play' });
+        }
       }
-    }
     return out;
-  }, [fr, swaps, picks.picks, shared.lists, lib.shows, get, me]);
+  }, [fr, swaps, picks.picks, shared.lists, lib.shows, lib.data.recAlerts, get, me]);
 
   // Stamp anything new without a time of its own.
   useEffect(() => {

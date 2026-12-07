@@ -43,6 +43,10 @@ export interface LibraryState {
   focus?: Focus;
   /** Friend suggestions you hid from Home (they stay in your Swap List; the friend isn't told). */
   hiddenRecs?: string[];
+  /** Alert me when a friend watches something I suggested (default on). */
+  recAlerts?: boolean;
+  /** Let friends get that alert when I watch their suggestions (default on). */
+  shareRecProgress?: boolean;
 }
 
 export type Focus = 'tv' | 'movie' | 'both';
@@ -75,6 +79,7 @@ type Action =
   | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'setPinned'; showId?: string }
   | { type: 'hideRec'; showId: string; hidden: boolean }
+  | { type: 'setPrefs'; prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'> }
   | { type: 'setFocus'; focus: Focus }
   | { type: 'replace'; state: LibraryState };
 
@@ -98,6 +103,8 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       };
     case 'setPinned':
       return { ...state, pinned: action.showId };
+    case 'setPrefs':
+      return { ...state, ...action.prefs };
     case 'hideRec': {
       const rest = (state.hiddenRecs ?? []).filter((id) => id !== action.showId);
       return { ...state, hiddenRecs: action.hidden ? [...rest, action.showId] : rest };
@@ -192,6 +199,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     pinned: saved.pinned,
     focus: saved.focus,
     hiddenRecs: saved.hiddenRecs ?? [],
+    recAlerts: saved.recAlerts,
+    shareRecProgress: saved.shareRecProgress,
   };
 }
 
@@ -241,6 +250,7 @@ export interface LibraryApi {
   /** Hide (or un-hide) a friend's suggestion from Home. */
   hideRec: (showId: string, hidden?: boolean) => void;
   hiddenRecs: string[];
+  setPrefs: (prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'>) => void;
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -309,6 +319,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       setPinned: (showId?: string) => dispatch({ type: 'setPinned', showId }),
       hideRec: (showId: string, hidden = true) => dispatch({ type: 'hideRec', showId, hidden }),
+      setPrefs: (prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'>) => dispatch({ type: 'setPrefs', prefs }),
       setFocus: (focus: Focus) => dispatch({ type: 'setFocus', focus }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

@@ -21,13 +21,13 @@ import { TOP_MAX, useLibrary } from '../../state/library';
 import { FeedList } from '../Friends/FeedList';
 import { Badges } from './Badges';
 import { SignInSheet } from './SignInSheet';
-import { AccountPanel, ServicesPicker } from '../Settings/Settings';
+import { AccountPanel, NotifyToggles, ServicesPicker } from '../Settings/Settings';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account';
+type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
   ratings: 'Ratings',
@@ -38,6 +38,7 @@ const TITLES: Record<Section, string> = {
   focus: 'Shows or Movies',
   services: 'Streaming Services',
   account: 'Account',
+  alerts: 'Alerts',
 };
 
 /** Your profile, as a showcase: who you are, your Top 10, badges, taste and latest ratings. Settings live behind the gear. */
@@ -240,6 +241,12 @@ function SettingsPage() {
           </span>
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </button>
+        {account.session && (
+          <button type="button" className="me-row" onClick={() => go('alerts')}>
+            <span className="me-row__label">Alerts</span>
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+          </button>
+        )}
       </nav>
 
       <p className="me-group">Account</p>
@@ -379,6 +386,7 @@ export function MePage({ id }: { id: string }) {
       )}
       {section === 'services' && <ServicesPicker />}
       {section === 'account' && <AccountPanel />}
+      {section === 'alerts' && <NotifyToggles />}
       {section === 'settings' && <SettingsPage />}
     </main>
   );

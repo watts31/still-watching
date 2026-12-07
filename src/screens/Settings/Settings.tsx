@@ -197,3 +197,25 @@ function BlockedList() {
     </>
   );
 }
+
+/** Alerts about suggestions: hear when friends watch yours, and let them hear when you watch theirs. */
+export function NotifyToggles() {
+  const lib = useLibrary();
+  return (
+    <section className="settings__section">
+      <p className="settings__subhead">Suggestions</p>
+      <Toggle
+        label="When friends watch my suggestions"
+        detail="Get an alert when a friend starts, finishes or rates something you suggested."
+        on={lib.data.recAlerts !== false}
+        onChange={(v) => lib.setPrefs({ recAlerts: v })}
+      />
+      <Toggle
+        label="Tell friends when I watch theirs"
+        detail="Let friends get that alert when you watch something they suggested."
+        on={lib.data.shareRecProgress !== false}
+        onChange={(v) => lib.setPrefs({ shareRecProgress: v })}
+      />
+    </section>
+  );
+}
