@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import { navigate, type Route } from '../lib/router';
 import { useLibrary } from '../state/library';
-import { FlickPickSheet } from '../screens/Pick/PickOnHome';
 import { AlertsBell } from './AlertsBell';
 import { Avatar, initialsOf } from './Avatar';
-import { Icon } from './Icon';
 import { Logo } from './Logo';
 
 /** Tabs that get the shared top bar. Full-screen pages (shows, chats, Flick Pick, setup) keep their own. */
 export const HEADER_ROUTES: Route['name'][] = ['home', 'discover', 'lists', 'friends'];
 
 /**
- * The bar across the top of every tab: logo (back to Home), Flick Pick on Home, the alerts bell and
- * your profile. Slides away as you scroll down and comes back as soon as you scroll up. On Home it's
+ * The bar across the top of every tab: logo (back to Home), the alerts bell and
+ * your profile (the same on every tab). Slides away as you scroll down and comes back as soon as you scroll up. On Home it's
  * see-through over the artwork until you scroll.
  */
 export function AppHeader({ route }: { route: Route }) {
@@ -20,7 +18,6 @@ export function AppHeader({ route }: { route: Route }) {
   const home = route.name === 'home';
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(!home);
-  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     setHidden(false);
@@ -52,19 +49,12 @@ export function AppHeader({ route }: { route: Route }) {
           <Logo />
         </button>
         <div className="hero__actions">
-          {home && (
-            <button type="button" className="pick-pill" onClick={() => setPicking(true)}>
-              <Icon name="spark" size={15} strokeWidth={2.2} />
-              Flick Pick
-            </button>
-          )}
           <AlertsBell />
           <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
             <Avatar person={{ id: 'me', name: lib.name || 'You', initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={30} />
           </button>
         </div>
       </header>
-      {picking && <FlickPickSheet onClose={() => setPicking(false)} />}
     </>
   );
 }

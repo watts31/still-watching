@@ -12,7 +12,7 @@ import { upcomingFor } from '../../lib/upcoming';
 import { UpcomingRow } from '../Upcoming/Upcoming';
 import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
-import { FlickPickSheet, PickOnHome } from '../Pick/PickOnHome';
+import { PickOnHome } from '../Pick/PickOnHome';
 import { RecsOnHome } from '../Swaps/RecsOnHome';
 import { SetupCard } from '../Setup/SetupCard';
 import { MoviesToWatch } from './MoviesToWatch';
@@ -41,7 +41,6 @@ export function Home() {
     return [...ids.filter(hasNext), ...ids.filter((id) => !hasNext(id))];
   });
   const [announcement, setAnnouncement] = useState('');
-  const [picking, setPicking] = useState(false);
 
   const shows = order
     .filter((id) => lib.shows.includes(id) && !lib.isDropped(id)) // skip removed or dropped shows
@@ -68,7 +67,6 @@ export function Home() {
           onMark={(ep) => lib.markWatched(lead.id, episodeKey(ep))}
           onAnnounce={setAnnouncement}
           onOpen={() => open(lead.id)}
-          onPick={() => setPicking(true)}
         />
       ) : (
         <section className="home-empty">
@@ -163,7 +161,6 @@ export function Home() {
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
-      {picking && <FlickPickSheet onClose={() => setPicking(false)} />}
     </main>
   );
 }

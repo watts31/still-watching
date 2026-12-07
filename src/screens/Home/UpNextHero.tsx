@@ -15,8 +15,6 @@ interface UpNextHeroProps {
   onMark: (ep: Episode) => void;
   onAnnounce: (text: string) => void;
   onOpen: () => void;
-  /** Opens Flick Pick. */
-  onPick?: () => void;
 }
 
 

@@ -801,3 +801,50 @@
   display: flex;
   gap: 2px;
 }
+
+/* Home: "Can't decide what to watch?" when no picks are going */
+.pick-invite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: calc(100% - 2 * var(--space-5));
+  margin: 0 var(--space-5);
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-invite:active {
+  transform: scale(0.99);
+}
+.pick-invite__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(62, 207, 142, 0.16);
+  color: #3ecf8e;
+}
+.pick-invite__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.pick-invite__text b {
+  font-size: 15px;
+}
+.pick-invite__text span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pick-invite > svg {
+  color: var(--text-muted);
+}

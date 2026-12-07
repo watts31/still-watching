@@ -72,11 +72,12 @@ function PickCard({ p, onHide }: { p: Pick; onHide: () => void }) {
   );
 }
 
-/** Home: Flick Picks in progress, one small card each. Nothing shows when there's nothing going on. */
+/** Home: the Flick Pick section — your picks in progress, or one slim line to start one. */
 export function PickOnHome() {
   const me = useAccount().userId;
   const picks = usePicks();
   const { hidden, hide } = useHiddenPicks();
+  const [sheet, setSheet] = useState(false);
   const DAY = 864e5;
   const shown = picks.picks
     .filter((p) => !hidden.includes(p.id))
@@ -85,25 +86,41 @@ export function PickOnHome() {
       return !st.done || st.hot || Date.now() - Date.parse(p.createdAt) < DAY;
     })
     .sort((a, b) => Number(pickStatus(b, me).hot) - Number(pickStatus(a, me).hot));
-  if (!shown.length) return null;
 
   return (
     <section className="section" aria-labelledby="flick-picks">
       <div className="section__head">
         <h2 id="flick-picks" className="t-section-title">
-          Your Flick Picks
+          Flick Pick
         </h2>
+        <button type="button" className="section__link" onClick={() => setSheet(true)}>
+          {shown.length ? 'Start' : picks.picks.length ? 'Recent' : 'Start'}
+        </button>
       </div>
-      <div className="hpicks">
-        {shown.map((p) => (
-          <PickCard key={p.id} p={p} onHide={() => hide(p.id)} />
-        ))}
-      </div>
+      {shown.length ? (
+        <div className="hpicks">
+          {shown.map((p) => (
+            <PickCard key={p.id} p={p} onHide={() => hide(p.id)} />
+          ))}
+        </div>
+      ) : (
+        <button type="button" className="pick-invite" onClick={() => setSheet(true)}>
+          <span className="pick-invite__icon" aria-hidden="true">
+            <Icon name="spark" size={18} strokeWidth={2.2} />
+          </span>
+          <span className="pick-invite__text">
+            <b>Can’t decide what to watch?</b>
+            <span>Swipe through picks with friends</span>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      )}
+      {sheet && <FlickPickSheet onClose={() => setSheet(false)} />}
     </section>
   );
 }
 
-/** The ✦ button on Home: start a new pick, or open one from the last two weeks. */
+/** Start a new pick, or open one from the last two weeks. */
 export function FlickPickSheet({ onClose }: { onClose: () => void }) {
   const me = useAccount().userId;
   const picks = usePicks();
