@@ -426,7 +426,7 @@
 }
 .tour-arcdemo__fill {
   stroke-dasharray: 100;
-  animation: tour-arc-fill 3.6s ease-in-out infinite;
+  stroke-dashoffset: 100;
 }
 @keyframes tour-arc-fill {
   0% { stroke-dashoffset: 100; }
@@ -696,7 +696,7 @@
 .tour-rewatch__poster {
   grid-row: 1 / 5;
   width: 84px;
-  aspect-ratio: 2 / 3;
+  height: 126px;
   border-radius: 10px;
 }
 .tour-rewatch__title {

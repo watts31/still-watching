@@ -49,7 +49,10 @@ function ArcDemo() {
   return (
     <svg className="arc__svg tour-arcdemo" viewBox="0 -50 300 265" aria-hidden="true">
       <path className="arc__track" d={ARC} />
-      <path className="arc__fill tour-arcdemo__fill" d={ARC} pathLength={100} />
+      {/* Same timing as the thumb below, so the fill stays glued to it. */}
+      <path className="arc__fill tour-arcdemo__fill" d={ARC} pathLength={100}>
+        <animate attributeName="stroke-dashoffset" dur="3.6s" repeatCount="indefinite" values="100;16;16" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
+      </path>
       {[0, 1, 2, 3, 4].map((i) => {
         const [sx, sy] = pointAt((i + 0.5) / 5, R - 36);
         return (
@@ -154,7 +157,7 @@ const slides: Slide[] = [
   {
     eyebrow: 'Rewatch',
     title: 'See how you’ve changed.',
-    body: 'Rewatch anything you’ve finished. Your old ratings hide while you watch, so you rate it fresh. Then see Then vs Now.',
+    body: 'Rewatch anything you’ve finished. Your old ratings stay hidden so you rate it fresh, then see how your take has changed.',
     art: (
       <div className="tour-art">
         <div className="tour-card tour-rewatch">
