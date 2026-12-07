@@ -261,3 +261,15 @@ img {
 .back-to-top__arrow {
   transform: rotate(-90deg);
 }
+
+.legal-note {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+}
+.legal-note a {
+  color: inherit;
+  text-decoration: underline;
+}

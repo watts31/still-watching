@@ -111,6 +111,10 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             {busy ? 'Sending…' : 'Send Link'}
           </Button>
           <p className="signin__note">No password needed. We’ll email you a sign-in link.</p>
+          <p className="legal-note">
+            By continuing, you agree to the <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms of Use</a> and{' '}
+            <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy Policy</a>.
+          </p>
         </form>
       ) : (
         <form

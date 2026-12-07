@@ -189,6 +189,9 @@ export function Home() {
           <a className="credits__link" href={`${import.meta.env.BASE_URL}privacy.html`}>
             Privacy Policy
           </a>
+          <a className="credits__link" href={`${import.meta.env.BASE_URL}terms.html`}>
+            Terms of Use
+          </a>
         </footer>
       </div>
 

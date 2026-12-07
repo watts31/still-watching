@@ -207,6 +207,10 @@ function AccountStep({ onNext }: { onNext: () => void }) {
         <button type="button" className="setup__later" onClick={onNext}>
           Not now
         </button>
+        <p className="legal-note">
+          By continuing, you agree to the <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms of Use</a> and{' '}
+          <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy Policy</a>.
+        </p>
       </div>
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
     </>

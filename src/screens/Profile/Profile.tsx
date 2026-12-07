@@ -289,7 +289,11 @@ function SettingsPage() {
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </button>
         <a className="me-row" href={`${import.meta.env.BASE_URL}privacy.html`}>
-          <span className="me-row__label">Privacy & Legal</span>
+          <span className="me-row__label">Privacy Policy</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </a>
+        <a className="me-row" href={`${import.meta.env.BASE_URL}terms.html`}>
+          <span className="me-row__label">Terms of Use</span>
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </a>
       </nav>
