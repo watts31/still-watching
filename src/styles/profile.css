@@ -1413,8 +1413,12 @@ button.strip-stat {
 .me-top {
   display: flex;
   gap: 4px;
-  padding: 0 var(--space-5);
+  /* Room for the tall rank numbers, and no up-and-down wiggle: this row only scrolls sideways. */
+  padding: 8px var(--space-5) 2px;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   scrollbar-width: none;
 }
 .me-top::-webkit-scrollbar {
