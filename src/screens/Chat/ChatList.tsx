@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -9,7 +9,6 @@ import { useChat, type Conversation } from '../../state/chat';
 import { useLibrary } from '../../state/library';
 import { hasSeen, since } from './chatUtils';
 import { useChatGroups, type ChatGroup } from './groups';
-import { NewChatSheet } from './NewChatSheet';
 
 export function Preview({ c }: { c: Conversation }) {
   const lib = useLibrary();
@@ -58,7 +57,6 @@ export function ChatList() {
   const chat = useChat();
   const groups = useChatGroups();
   const { ensure } = useCatalog();
-  const [starting, setStarting] = useState(false);
 
   const titleIds = chat.conversations.map((c) => c.titleId).filter(Boolean).join(',');
   useEffect(() => {
@@ -75,12 +73,9 @@ export function ChatList() {
         <h2 id="chats" className="t-section-title">
           Chats {chat.unreadTotal > 0 && <span className="count-badge">{chat.unreadTotal}</span>}
         </h2>
-        <button type="button" className="section__link" onClick={() => setStarting(true)}>
-          New Chat
-        </button>
       </div>
       {groups.length === 0 ? (
-        <p className="friends__empty">{chat.ready ? 'No chats yet. Start one with a friend, or tap Talk about this on any show or movie.' : 'Loading…'}</p>
+        <p className="friends__empty">{chat.ready ? 'No chats yet. Tap the pencil up top to start one, or use Share → Talk about it on any show or movie.' : 'Loading…'}</p>
       ) : (
         <ul className="hub">
           {groups.map((g) => {
@@ -127,7 +122,6 @@ export function ChatList() {
           })}
         </ul>
       )}
-      {starting && <NewChatSheet onClose={() => setStarting(false)} />}
     </section>
   );
 }

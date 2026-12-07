@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { navigate, type Route } from '../lib/router';
 import { useLibrary } from '../state/library';
 import { AlertsBell } from './AlertsBell';
+import { Icon } from './Icon';
+import { useChat } from '../state/chat';
 import { Avatar, initialsOf } from './Avatar';
 import { Logo } from './Logo';
 
@@ -49,6 +51,7 @@ export function AppHeader({ route }: { route: Route }) {
           <Logo />
         </button>
         <div className="hero__actions">
+          <ChatsButton />
           <AlertsBell />
           <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
             <Avatar person={{ id: 'me', name: lib.name || 'You', initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={30} />
@@ -56,5 +59,26 @@ export function AppHeader({ route }: { route: Route }) {
         </div>
       </header>
     </>
+  );
+}
+
+/** Chats, one tap from anywhere, with a count of unread messages. */
+function ChatsButton() {
+  const chat = useChat();
+  const n = chat.unreadTotal;
+  return (
+    <button
+      type="button"
+      className="icon-btn bell"
+      aria-label={n ? `Chats, ${n} unread` : 'Chats'}
+      onClick={() => {
+        navigate({ name: 'friends' });
+        // Land on the chats, just under your friends.
+        setTimeout(() => document.getElementById('chats')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      }}
+    >
+      <Icon name="chat" size={22} strokeWidth={1.9} />
+      {n > 0 && <span className="bell__badge">{n > 9 ? '9+' : n}</span>}
+    </button>
   );
 }

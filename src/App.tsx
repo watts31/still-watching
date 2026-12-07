@@ -15,7 +15,7 @@ import { CatalogProvider } from './state/catalog';
 import { AccountProvider } from './state/account';
 import { FriendsProvider, useFriends } from './state/friends';
 import { SharedListsProvider } from './state/sharedLists';
-import { ChatProvider, useChat } from './state/chat';
+import { ChatProvider } from './state/chat';
 import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
@@ -133,7 +133,6 @@ export function App() {
 /** Tab bar with a dot on Friends for friend requests and unread chats. */
 function FriendsTabBar({ active }: { active: TabId }) {
   const fr = useFriends();
-  const chat = useChat();
   const route = useRoute();
   return (
     <TabBar
@@ -146,7 +145,7 @@ function FriendsTabBar({ active }: { active: TabId }) {
         }
         navigate({ name: id });
       }}
-      unreadChats={fr.incoming.length > 0 || chat.unreadTotal > 0}
+      unreadChats={fr.incoming.length > 0}
     />
   );
 }
