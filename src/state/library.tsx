@@ -36,6 +36,8 @@ export interface LibraryState {
   /** Streaming services you have (shown first everywhere, "On your Netflix"). */
   services: Provider[];
   avatar?: AvatarChoice;
+  /** The show you pinned to the top of Home (it keeps the big banner). */
+  pinned?: string;
 }
 
 export const TOP_MAX = 10;
@@ -64,6 +66,7 @@ type Action =
   | { type: 'setBio'; bio: string }
   | { type: 'setServices'; services: Provider[] }
   | { type: 'setAvatar'; avatar?: AvatarChoice }
+  | { type: 'setPinned'; showId?: string }
   | { type: 'replace'; state: LibraryState };
 
 // v3: starts fresh (earlier versions saved sample progress).
@@ -78,7 +81,14 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       if (state.shows.includes(action.showId)) return state;
       return { ...state, shows: [...state.shows, action.showId], recent: toFront(state.recent, action.showId) };
     case 'remove':
-      return { ...state, shows: without(state.shows, action.showId), recent: without(state.recent, action.showId) };
+      return {
+        ...state,
+        shows: without(state.shows, action.showId),
+        recent: without(state.recent, action.showId),
+        pinned: state.pinned === action.showId ? undefined : state.pinned,
+      };
+    case 'setPinned':
+      return { ...state, pinned: action.showId };
     case 'mark': {
       const current = state.watched[action.showId] ?? [];
       const added = action.keys.filter((k) => !current.includes(k));
@@ -164,6 +174,7 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     bio: saved.bio ?? '',
     services: saved.services ?? [],
     avatar: saved.avatar,
+    pinned: saved.pinned,
   };
 }
 
@@ -192,6 +203,7 @@ export interface LibraryApi {
   bio: string;
   services: Provider[];
   avatar?: AvatarChoice;
+  pinned?: string;
   /** showId → watched episode keys (movies use "movie") */
   watched: Record<string, string[]>;
   episodeRatings: Record<string, Record<string, number>>;
@@ -206,6 +218,8 @@ export interface LibraryApi {
   rate: (showId: string, rating: number | null) => void;
   rateEpisode: (showId: string, key: string, rating: number | null) => void;
   setDropped: (showId: string, dropped: boolean) => void;
+  /** Pin a show to the top of Home (or pass nothing to unpin). */
+  setPinned: (showId?: string) => void;
   createList: (name: string, firstShowId?: string) => string;
   renameList: (listId: string, name: string) => void;
   deleteList: (listId: string) => void;
@@ -270,6 +284,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       },
       rateEpisode: (showId: string, key: string, rating: number | null) => dispatch({ type: 'rateEpisode', showId, key, rating }),
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
+      setPinned: (showId?: string) => dispatch({ type: 'setPinned', showId }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         dispatch({ type: 'createList', list: { id, name: name.trim() || 'Untitled list', showIds: firstShowId ? [firstShowId] : [], createdAt: Date.now() } });
@@ -316,6 +331,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       bio: state.bio,
       services: state.services,
       avatar: state.avatar,
+      pinned: state.pinned,
       data: state,
       watched: state.watched,
       episodeRatings: state.episodeRatings,

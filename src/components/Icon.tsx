@@ -24,6 +24,12 @@ const paths = {
     </>
   ),
   chevronRight: <path d="m9 18 6-6-6-6" />,
+  pin: (
+    <>
+      <path d="M9 4h6l-1 6 3 3H7l3-3z" />
+      <path d="M12 16v5" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

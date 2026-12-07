@@ -13,6 +13,7 @@ import { episodeKey, type Episode, type Show } from '../../data/types';
 import { airDayLabel, epLabel, hasAired, isBefore, nextEpisode, nextUpcoming, seasonsOf, shortDate } from '../../lib/progress';
 import { fmtPublic, fmtStars, toStars, toStored } from '../../lib/rating';
 import { showToast } from '../../lib/toast';
+import { statusOf } from '../../lib/status';
 import { parseTitleId, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { AddToListSheet } from './AddToListSheet';
@@ -65,6 +66,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const watched = lib.watchedSet(show.id);
   const inLibrary = lib.has(show.id);
   const dropped = lib.isDropped(show.id);
+  const finished = show.loaded && statusOf(show, watched, false) === 'finished';
   const myRating = lib.ratings[show.id];
   const friendRatings = useFriends().ratingsFor(show.id);
   const inCustomLists = lib.top.includes(show.id) || lib.lists.some((l) => l.showIds.includes(show.id));
@@ -150,6 +152,17 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             }}
           />
         </div>
+
+        {inLibrary && !dropped && !finished && (
+          <button type="button" className={`show__pin${lib.pinned === show.id ? ' is-on' : ''}`} onClick={() => {
+            const on = lib.pinned === show.id;
+            lib.setPinned(on ? undefined : show.id);
+            showToast(on ? 'Unpinned from Home' : `${show.title} pinned to the top of Home`);
+          }}>
+            <Icon name="pin" size={15} strokeWidth={2.2} />
+            {lib.pinned === show.id ? 'Pinned to Home · Unpin' : 'Pin to Home'}
+          </button>
+        )}
 
         {dropped && (
           <p className="show__dropped">

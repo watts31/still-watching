@@ -15,11 +15,14 @@ interface UpNextHeroProps {
   onMark: (ep: Episode) => void;
   onAnnounce: (text: string) => void;
   onOpen: () => void;
+  /** You pinned this show; tapping the pin offers to unpin. */
+  pinned?: boolean;
+  onPinMenu?: () => void;
 }
 
 
 /** The big featured block at the top of Home: your next episode and one tap to log it. */
-export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }: UpNextHeroProps) {
+export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, pinned, onPinMenu }: UpNextHeroProps) {
   const [flash, trigger] = useFlash(700);
   const [justMarked, setJustMarked] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -45,7 +48,15 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }:
       <div className="hero__bar" aria-hidden="true" />
 
       <div className="hero__body">
-        <p className="t-eyebrow hero__eyebrow">{eyebrow}</p>
+        <p className="t-eyebrow hero__eyebrow">
+          {pinned && (
+            <button type="button" className="hero__pin" aria-label="Pinned. Tap for options" onClick={onPinMenu}>
+              <Icon name="pin" size={13} strokeWidth={2.4} /> Pinned
+            </button>
+          )}
+          {pinned && <span aria-hidden="true"> · </span>}
+          {eyebrow}
+        </p>
         <h1 className="t-hero-title">
           <button type="button" className="hero__title-btn" onClick={onOpen}>
             {show.title}

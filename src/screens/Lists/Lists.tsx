@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
 import { epLabel, nextEpisode } from '../../lib/progress';
 import { navigate } from '../../lib/router';
+import { useLongPress } from '../../lib/useLongPress';
 import { showToast } from '../../lib/toast';
 import { useAccount } from '../../state/account';
 import { countTitles, useCatalog } from '../../state/catalog';
@@ -22,32 +23,6 @@ import { SMART, useAllLists, type ListContents } from './useListContents';
 const open = (id: string) => navigate({ name: 'list', id });
 
 /** Hold a finger on something for half a second (without scrolling) to get its menu. */
-function useLongPress(onLong: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const fired = useRef(false);
-  const start = useRef({ x: 0, y: 0 });
-  const cancel = () => clearTimeout(timer.current);
-  return {
-    fired,
-    handlers: {
-      onPointerDown: (e: PointerEvent) => {
-        fired.current = false;
-        start.current = { x: e.clientX, y: e.clientY };
-        timer.current = setTimeout(() => {
-          fired.current = true;
-          navigator.vibrate?.(12);
-          onLong();
-        }, 480);
-      },
-      onPointerMove: (e: PointerEvent) => {
-        if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) cancel();
-      },
-      onPointerUp: cancel,
-      onPointerCancel: cancel,
-      onContextMenu: (e: MouseEvent) => e.preventDefault(),
-    },
-  };
-}
 
 /** The Lists tab: what you're watching up top, your lists as covers, shared lists, and lists made for you. */
 export function Lists() {

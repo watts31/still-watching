@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ShowCard } from '../../components/ShowCard';
@@ -13,6 +13,8 @@ import { UpcomingRow } from '../Upcoming/Upcoming';
 import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
 import { PickOnHome } from '../Pick/PickOnHome';
+import { PinSheet } from './PinSheet';
+import { useLongPress } from '../../lib/useLongPress';
 import { RecsOnHome } from '../Swaps/RecsOnHome';
 import { SetupCard } from '../Setup/SetupCard';
 import { MoviesToWatch } from './MoviesToWatch';
@@ -47,7 +49,20 @@ export function Home() {
     .map((id) => catalog.get(id))
     // Also skip finished shows whose details arrived after Home opened.
     .filter((s): s is Show => Boolean(s) && !(s!.loaded && statusOf(s, lib.watchedSet(s!.id), false) === 'finished'));
+  // A pinned show keeps the banner; otherwise it's whatever you watched most recently.
+  const pinAt = shows.findIndex((s) => s.id === lib.pinned);
+  if (pinAt > 0) shows.unshift(...shows.splice(pinAt, 1));
   const [lead, ...rest] = shows;
+  const [pinFor, setPinFor] = useState<string | null>(null);
+
+  // A pin ends on its own once the show is finished, dropped, or removed.
+  const pinnedShow = lib.pinned ? catalog.get(lib.pinned) : undefined;
+  const pinOver =
+    Boolean(lib.pinned) &&
+    (!lib.shows.includes(lib.pinned!) || lib.isDropped(lib.pinned!) || Boolean(pinnedShow?.loaded && statusOf(pinnedShow, lib.watchedSet(lib.pinned!), false) === 'finished'));
+  useEffect(() => {
+    if (pinOver) lib.setPinned(undefined);
+  }, [pinOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mark = (show: Show, ep: Episode) => {
     lib.markWatched(show.id, episodeKey(ep));
@@ -67,6 +82,8 @@ export function Home() {
           onMark={(ep) => lib.markWatched(lead.id, episodeKey(ep))}
           onAnnounce={setAnnouncement}
           onOpen={() => open(lead.id)}
+          pinned={lead.id === lib.pinned}
+          onPinMenu={() => setPinFor(lead.id)}
         />
       ) : (
         <section className="home-empty">
@@ -104,15 +121,16 @@ export function Home() {
               {rest.map((show) => {
                 const watched = lib.watchedSet(show.id);
                 return (
-                  <ShowCard
-                    key={show.id}
-                    show={show}
-                    next={show.loaded ? nextEpisode(show, watched) : null}
-                    upcoming={nextUpcoming(show)}
-                    progress={showProgress(show, watched)}
-                    onMark={(ep) => mark(show, ep)}
-                    onOpen={() => open(show.id)}
-                  />
+                  <HoldToPin key={show.id} onHold={() => setPinFor(show.id)}>
+                    <ShowCard
+                      show={show}
+                      next={show.loaded ? nextEpisode(show, watched) : null}
+                      upcoming={nextUpcoming(show)}
+                      progress={showProgress(show, watched)}
+                      onMark={(ep) => mark(show, ep)}
+                      onOpen={() => open(show.id)}
+                    />
+                  </HoldToPin>
                 );
               })}
             </div>
@@ -161,6 +179,27 @@ export function Home() {
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
+      {pinFor && <PinSheet showId={pinFor} onClose={() => setPinFor(null)} />}
     </main>
+  );
+}
+
+/** Press and hold a Continue Watching card for Pin to Top. A normal tap still opens the show. */
+function HoldToPin({ onHold, children }: { onHold: () => void; children: ReactNode }) {
+  const { fired, handlers } = useLongPress(onHold);
+  return (
+    <div
+      className="hold-wrap"
+      {...handlers}
+      onClickCapture={(e) => {
+        if (fired.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          fired.current = false;
+        }
+      }}
+    >
+      {children}
+    </div>
   );
 }
