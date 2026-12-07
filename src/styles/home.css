@@ -159,7 +159,7 @@
 
 /* ---------- Empty library ---------- */
 .home-empty {
-  padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-5) var(--space-6);
+  padding: 0 var(--space-5) var(--space-6);
 }
 .home-empty__bar {
   display: flex;

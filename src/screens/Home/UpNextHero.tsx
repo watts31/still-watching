@@ -1,17 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
-import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
-import { AlertsBell } from '../../components/AlertsBell';
-import { Logo } from '../../components/Logo';
 import { ProgressBar } from '../../components/ProgressBar';
 import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
 import type { Episode, Show } from '../../data/types';
 import { airDayLabel, seasonPosition } from '../../lib/progress';
-import { navigate } from '../../lib/router';
 import { useFlash } from '../../lib/useFlash';
-import { useLibrary } from '../../state/library';
 
 interface UpNextHeroProps {
   show: Show;
@@ -24,11 +19,9 @@ interface UpNextHeroProps {
   onPick?: () => void;
 }
 
-const me = { name: 'Your profile', avatarColor: 'var(--avatar-3)' };
 
 /** The big featured block at the top of Home: your next episode and one tap to log it. */
-export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, onPick }: UpNextHeroProps) {
-  const lib = useLibrary();
+export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen }: UpNextHeroProps) {
   const [flash, trigger] = useFlash(700);
   const [justMarked, setJustMarked] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -50,21 +43,8 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, o
       <div className="hero__scrim-top" aria-hidden="true" />
       <div className="hero__scrim" aria-hidden="true" />
 
-      <header className="hero__bar">
-        <Logo />
-        <div className="hero__actions">
-          {onPick && (
-            <button type="button" className="pick-pill" onClick={onPick}>
-              <Icon name="spark" size={15} strokeWidth={2.2} />
-              Flick Pick
-            </button>
-          )}
-          <AlertsBell />
-          <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
-            <Avatar person={{ ...me, id: 'me', initials: initialsOf(lib.name) }} size={30} />
-          </button>
-        </div>
-      </header>
+      {/* Room for the shared top bar (AppHeader), which floats over the artwork here. */}
+      <div className="hero__bar" aria-hidden="true" />
 
       <div className="hero__body">
         <p className="t-eyebrow hero__eyebrow">{eyebrow}</p>

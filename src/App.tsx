@@ -20,6 +20,7 @@ import { ChatGroupPage } from './screens/Chat/ChatGroupPage';
 import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
 import { Tour } from './components/Tour';
+import { AppHeader, HEADER_ROUTES } from './components/AppHeader';
 import { Setup } from './screens/Setup/Setup';
 import { SwapsProvider } from './state/swaps';
 import { SwapPage } from './screens/Swaps/SwapPage';
@@ -81,6 +82,7 @@ export function App() {
           {route.name === 'invite' && <InvitePage code={route.id} />}
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
+          {HEADER_ROUTES.includes(route.name) && <AppHeader route={route} />}
           {route.name === 'setup' && <Setup key={route.id} id={route.id} />}
           {route.name === 'swap' && <SwapPage key={route.id} friendId={route.id} />}
           {route.name === 'chats' && <ChatGroupPage key={route.id} groupKey={route.id} />}

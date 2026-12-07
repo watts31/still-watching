@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
-import { AlertsBell } from '../../components/AlertsBell';
-import { Logo } from '../../components/Logo';
 import { ShowCard } from '../../components/ShowCard';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { nextEpisode, nextUpcoming, showProgress } from '../../lib/progress';
@@ -74,16 +72,7 @@ export function Home() {
         />
       ) : (
         <section className="home-empty">
-          <div className="home-empty__bar">
-            <Logo />
-            <div className="hero__actions">
-              <button type="button" className="pick-pill" onClick={() => setPicking(true)}>
-                <Icon name="spark" size={15} strokeWidth={2.2} />
-                Flick Pick
-              </button>
-              <AlertsBell />
-            </div>
-          </div>
+          <div className="home-empty__bar" aria-hidden="true" />
           <div className="home-empty__body">
             <span className="home-empty__icon" aria-hidden="true">
               <Icon name="play" size={28} />

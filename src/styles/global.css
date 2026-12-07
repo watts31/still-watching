@@ -147,3 +147,62 @@ img {
     animation-duration: 0ms !important;
   }
 }
+
+/* Shared top bar on the four tabs (AppHeader). */
+:root {
+  --app-header-h: calc(56px + env(safe-area-inset-top));
+}
+.app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--app-header-h);
+  padding: env(safe-area-inset-top) var(--space-3) 0 var(--space-4);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.app-header.is-solid {
+  background: rgba(7, 8, 11, 0.86);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  backdrop-filter: saturate(160%) blur(18px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.app-header.is-hidden {
+  transform: translateY(-100%);
+}
+.app-header__logo {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 4px 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.app-header__logo:active {
+  opacity: 0.7;
+}
+/* Room for it on each tab. */
+.screen.discover,
+.screen.lists,
+.screen.friends {
+  padding-top: var(--app-header-h);
+}
+.screen.discover .page-head,
+.screen.lists .page-head,
+.screen.friends .page-head,
+.screen.friends .friends__top {
+  padding-top: var(--space-3);
+}
+.hero__bar,
+.home-empty__bar {
+  height: var(--app-header-h);
+  padding: 0;
+  min-height: 0;
+}
