@@ -47,10 +47,11 @@ const genreKey = (kind: Kind) => `still-watching.discover.genre.${kind}`;
 const shortName = (g: Genre) => g.name.replace('Science Fiction', 'Sci-Fi').replace('Sci-Fi & Fantasy', 'Sci-Fi').replace('TV Movie', 'TV Movies').replace('Action & Adventure', 'Action').replace('War & Politics', 'War');
 
 export function Discover() {
-  const services = useLibrary().services;
+  const { services, focus } = useLibrary();
   const serviceKey = services.map((x) => x.id).join('.');
   // Shows or Movies, and the genre picked for each, are remembered for this visit.
-  const [kind, setKindState] = useState<Kind>(() => remembered<Kind>(KIND_KEY, 'tv'));
+  // Opens on Movies for people who mostly watch movies; after that, whichever you last picked.
+  const [kind, setKindState] = useState<Kind>(() => remembered<Kind>(KIND_KEY, focus === 'movie' ? 'movie' : 'tv'));
   const [genre, setGenreState] = useState<Genre | null>(() => remembered<Genre | null>(genreKey(kind), null));
   const [genres, setGenres] = useState<Genre[]>([]);
 

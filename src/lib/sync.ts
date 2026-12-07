@@ -44,6 +44,7 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     services: preferred.services.length ? preferred.services : other.services,
     avatar: preferred.avatar ?? other.avatar,
     pinned: preferred.pinned ?? other.pinned,
+    focus: preferred.focus ?? other.focus,
   };
 }
 

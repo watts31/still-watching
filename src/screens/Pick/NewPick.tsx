@@ -22,7 +22,7 @@ export function NewPick() {
   const picks = usePicks();
   const { get, ensure } = useCatalog();
   const [who, setWho] = useState<string[]>([]);
-  const [kind, setKind] = useState<PickKind>('movie');
+  const [kind, setKind] = useState<PickKind>(lib.focus === 'tv' ? 'tv' : 'movie');
   const [mood, setMood] = useState<Mood[]>([]);
   const [rewatch, setRewatch] = useState(false);
   const [short, setShort] = useState(false);

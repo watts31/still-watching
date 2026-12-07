@@ -24,6 +24,12 @@ const paths = {
     </>
   ),
   chevronRight: <path d="m9 18 6-6-6-6" />,
+  film: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+    </>
+  ),
   pin: (
     <>
       <path d="M9 4h6l-1 6 3 3H7l3-3z" />

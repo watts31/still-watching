@@ -14,6 +14,7 @@ import { InstallCard } from '../../components/InstallCard';
 import { FriendsOnHome } from './FriendsOnHome';
 import { PickOnHome } from '../Pick/PickOnHome';
 import { PinSheet } from './PinSheet';
+import { heroMovieId, MovieHero } from './MovieHero';
 import { useLongPress } from '../../lib/useLongPress';
 import { RecsOnHome } from '../Swaps/RecsOnHome';
 import { SetupCard } from '../Setup/SetupCard';
@@ -72,9 +73,44 @@ export function Home() {
   const notice = statusNotice[catalog.status];
   const upcoming = upcomingFor(lib, catalog.get, 30);
 
+  // "Mostly movies": a movie leads Home and Movies to Watch comes first. Otherwise shows lead.
+  const movieFirst = lib.focus === 'movie' && lib.shows.length > 0;
+  const railShows = movieFirst ? shows : rest;
+  const continueWatching = (railShows.length > 0 && (
+    <section className="section" aria-labelledby="your-shows">
+      <div className="section__head">
+        <h2 id="your-shows" className="t-section-title">
+          Continue Watching
+        </h2>
+        <button type="button" className="section__link" onClick={() => navigate({ name: 'search' })}>
+          Add
+        </button>
+      </div>
+      <div className="rail">
+        {railShows.map((show) => {
+          const watched = lib.watchedSet(show.id);
+          return (
+            <HoldToPin key={show.id} onHold={() => setPinFor(show.id)}>
+              <ShowCard
+                show={show}
+                next={show.loaded ? nextEpisode(show, watched) : null}
+                upcoming={nextUpcoming(show)}
+                progress={showProgress(show, watched)}
+                onMark={(ep) => mark(show, ep)}
+                onOpen={() => open(show.id)}
+              />
+            </HoldToPin>
+          );
+        })}
+      </div>
+    </section>
+  ));
+
   return (
     <main className="screen home">
-      {lead ? (
+      {movieFirst ? (
+        <MovieHero />
+      ) : lead ? (
         <UpNextHero
           show={lead}
           next={lead.loaded ? nextEpisode(lead, lib.watchedSet(lead.id)) : null}
@@ -107,37 +143,17 @@ export function Home() {
       <div className="home__sections">
         {notice && <p className="home__notice">{notice}</p>}
         <SetupCard />
-        {rest.length > 0 && (
-          <section className="section" aria-labelledby="your-shows">
-            <div className="section__head">
-              <h2 id="your-shows" className="t-section-title">
-                Continue Watching
-              </h2>
-              <button type="button" className="section__link" onClick={() => navigate({ name: 'search' })}>
-                Add
-              </button>
-            </div>
-            <div className="rail">
-              {rest.map((show) => {
-                const watched = lib.watchedSet(show.id);
-                return (
-                  <HoldToPin key={show.id} onHold={() => setPinFor(show.id)}>
-                    <ShowCard
-                      show={show}
-                      next={show.loaded ? nextEpisode(show, watched) : null}
-                      upcoming={nextUpcoming(show)}
-                      progress={showProgress(show, watched)}
-                      onMark={(ep) => mark(show, ep)}
-                      onOpen={() => open(show.id)}
-                    />
-                  </HoldToPin>
-                );
-              })}
-            </div>
-          </section>
+        {movieFirst ? (
+          <>
+            <MoviesToWatch exclude={heroMovieId(lib)} />
+            {continueWatching}
+          </>
+        ) : (
+          <>
+            {continueWatching}
+            <MoviesToWatch />
+          </>
         )}
-
-        <MoviesToWatch />
 
         <PickOnHome />
 

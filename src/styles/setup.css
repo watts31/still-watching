@@ -336,3 +336,77 @@
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.3);
 }
+
+/* "What do you watch more?" */
+.focus-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.focus-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+.focus-option.is-on {
+  background: rgba(47, 123, 240, 0.12);
+  box-shadow: 0 0 0 2px #2f7bf0;
+}
+.focus-option__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-secondary);
+}
+.focus-option.is-on .focus-option__icon {
+  background: rgba(47, 123, 240, 0.2);
+  color: #8fb6ff;
+}
+.focus-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.focus-option__text b {
+  font-size: 16px;
+}
+.focus-option__text span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.focus-option__radio {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.focus-option.is-on .focus-option__radio {
+  background: #2f7bf0;
+  box-shadow: none;
+}
+.me-row__value {
+  margin-left: auto;
+  margin-right: 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}

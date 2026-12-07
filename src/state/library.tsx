@@ -39,7 +39,11 @@ export interface LibraryState {
   avatar?: AvatarChoice;
   /** The show you pinned to the top of Home (it keeps the big banner). */
   pinned?: string;
+  /** What you watch more: decides what leads Home, and Discover's and Flick Pick's first tab. */
+  focus?: Focus;
 }
+
+export type Focus = 'tv' | 'movie' | 'both';
 
 export const TOP_MAX = 10;
 
@@ -68,6 +72,7 @@ type Action =
   | { type: 'setServices'; services: Provider[] }
   | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'setPinned'; showId?: string }
+  | { type: 'setFocus'; focus: Focus }
   | { type: 'replace'; state: LibraryState };
 
 // v3: starts fresh (earlier versions saved sample progress).
@@ -90,6 +95,8 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       };
     case 'setPinned':
       return { ...state, pinned: action.showId };
+    case 'setFocus':
+      return { ...state, focus: action.focus };
     case 'mark': {
       const current = state.watched[action.showId] ?? [];
       const added = action.keys.filter((k) => !current.includes(k));
@@ -176,6 +183,7 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     services: cleanServices(saved.services ?? []),
     avatar: saved.avatar,
     pinned: saved.pinned,
+    focus: saved.focus,
   };
 }
 
@@ -205,6 +213,7 @@ export interface LibraryApi {
   services: Provider[];
   avatar?: AvatarChoice;
   pinned?: string;
+  focus?: Focus;
   /** showId → watched episode keys (movies use "movie") */
   watched: Record<string, string[]>;
   episodeRatings: Record<string, Record<string, number>>;
@@ -221,6 +230,8 @@ export interface LibraryApi {
   setDropped: (showId: string, dropped: boolean) => void;
   /** Pin a show to the top of Home (or pass nothing to unpin). */
   setPinned: (showId?: string) => void;
+  /** Mostly shows, mostly movies, or both. */
+  setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
   renameList: (listId: string, name: string) => void;
   deleteList: (listId: string) => void;
@@ -286,6 +297,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       rateEpisode: (showId: string, key: string, rating: number | null) => dispatch({ type: 'rateEpisode', showId, key, rating }),
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       setPinned: (showId?: string) => dispatch({ type: 'setPinned', showId }),
+      setFocus: (focus: Focus) => dispatch({ type: 'setFocus', focus }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         dispatch({ type: 'createList', list: { id, name: name.trim() || 'Untitled list', showIds: firstShowId ? [firstShowId] : [], createdAt: Date.now() } });
@@ -333,6 +345,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       services: state.services,
       avatar: state.avatar,
       pinned: state.pinned,
+      focus: state.focus,
       data: state,
       watched: state.watched,
       episodeRatings: state.episodeRatings,

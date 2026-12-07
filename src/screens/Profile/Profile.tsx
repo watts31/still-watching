@@ -4,6 +4,7 @@ import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { openTour } from '../../components/Tour';
+import { FocusPicker } from '../../components/FocusPicker';
 import { Sheet } from '../../components/Sheet';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import { badgeStates } from '../../lib/badges';
@@ -24,13 +25,14 @@ import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'services' | 'account';
+type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'focus' | 'services' | 'account';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
   ratings: 'Ratings',
   badges: 'Badges',
   stats: 'Stats & Taste',
   activity: 'Activity',
+  focus: 'Shows or Movies',
   services: 'Streaming Services',
   account: 'Account',
 };
@@ -95,6 +97,11 @@ export function Profile() {
       </nav>
 
       <nav className="me-menu" aria-label="Settings">
+        <button type="button" className="me-row" onClick={() => go('focus')}>
+          <span className="me-row__label">Shows or Movies</span>
+          <span className="me-row__value">{lib.focus === 'movie' ? 'Mostly movies' : lib.focus === 'tv' ? 'Mostly shows' : 'Both'}</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
         <button type="button" className="me-row" onClick={() => go('services')}>
           <span className="me-row__label">Streaming Services</span>
           <span className="me-row__detail">
@@ -190,6 +197,12 @@ export function MePage({ id }: { id: string }) {
       {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
       {section === 'stats' && <StatsPage stats={stats} />}
       {section === 'activity' && <ActivityTab />}
+      {section === 'focus' && (
+        <section className="settings__section">
+          <p className="settings__note">What do you watch more? We’ll put it front and center on Home, in Discover, and in Flick Pick.</p>
+          <FocusPicker />
+        </section>
+      )}
       {section === 'services' && <ServicesPicker />}
       {section === 'account' && <AccountPanel />}
     </main>

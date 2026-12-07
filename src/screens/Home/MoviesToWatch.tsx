@@ -13,14 +13,14 @@ import { useLibrary } from '../../state/library';
  * Your movie watchlist on Home. Tap ✓ when you've seen one: it's marked watched and the rating
  * screen opens. The row keeps its order while you're here (no jumping); watched movies leave next visit.
  */
-export function MoviesToWatch() {
+export function MoviesToWatch({ exclude }: { exclude?: string } = {}) {
   const lib = useLibrary();
   const catalog = useCatalog();
   const [ids] = useState(() => lib.shows.filter((id) => kindOf(id) === 'movie' && !lib.watchedSet(id).has(MOVIE_KEY)));
   const [rating, setRating] = useState<Show | null>(null);
 
   const movies = ids
-    .filter((id) => lib.shows.includes(id))
+    .filter((id) => lib.shows.includes(id) && id !== exclude)
     .map((id) => catalog.get(id))
     .filter((m): m is Show => Boolean(m));
   if (movies.length === 0) return null;

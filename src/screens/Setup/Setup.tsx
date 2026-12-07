@@ -14,6 +14,7 @@ import { AvatarPicker } from '../Profile/AvatarPicker';
 import { SignInSheet } from '../Profile/SignInSheet';
 import { ServicesPicker } from '../Settings/Settings';
 import { TitleGrid } from './TitleGrid';
+import { FocusPicker } from '../../components/FocusPicker';
 
 /**
  * First-time setup, one screen per step: account → you → services → shows → movies → friends → done.
@@ -27,8 +28,10 @@ export function Setup({ id }: { id: string }) {
   const [step, setStep] = useState<SetupStep>(start);
   const signedIn = Boolean(account.session);
 
-  // Steps that need an account are skipped without one.
-  const steps = SETUP_STEPS.filter((s) => signedIn || s !== 'friends');
+  // Steps that need an account are skipped without one; movie people pick movies before shows.
+  const steps = SETUP_STEPS.filter((s) => signedIn || s !== 'friends').map((s) =>
+    lib.focus === 'movie' && s === 'shows' ? 'movies' : lib.focus === 'movie' && s === 'movies' ? 'shows' : s,
+  ) as SetupStep[];
   const index = steps.indexOf(step);
 
   useEffect(() => {
@@ -83,6 +86,11 @@ export function Setup({ id }: { id: string }) {
       <div className="setup__body" key={step}>
         {step === 'account' && <AccountStep onNext={next} />}
         {step === 'you' && <YouStep onNext={next} />}
+        {step === 'focus' && (
+          <Step title="What do you watch more?" body="We’ll put that front and center. You can change it anytime in your profile." cta="Continue" onNext={next}>
+            <FocusPicker />
+          </Step>
+        )}
         {step === 'services' && (
           <Step title="What do you stream on?" body="We’ll show what’s on your services first." cta="Continue" onNext={next}>
             <ServicesPicker />
