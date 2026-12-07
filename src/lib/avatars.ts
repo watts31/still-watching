@@ -15,7 +15,28 @@ export interface Pic {
   url?: string;
 }
 
-const pics = new Map<string, Pic>();
+// Remembered between visits, so pictures show instantly on open instead of initials first.
+const CACHE_KEY = 'still-watching.avatar-cache';
+const pics = new Map<string, Pic>(
+  (() => {
+    try {
+      return Object.entries(JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, Pic>);
+    } catch {
+      return [];
+    }
+  })(),
+);
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+const persist = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(pics)));
+    } catch {
+      /* full or private mode: fine, just not remembered */
+    }
+  }, 300);
+};
 let version = 0;
 const listeners = new Set<() => void>();
 const bump = () => {
@@ -28,7 +49,10 @@ export function setPic(userId: string, pic: Pic | undefined) {
   const before = JSON.stringify(pics.get(userId) ?? null);
   if (pic) pics.set(userId, pic);
   else pics.delete(userId);
-  if (JSON.stringify(pic ?? null) !== before) bump();
+  if (JSON.stringify(pic ?? null) !== before) {
+    bump();
+    persist();
+  }
 }
 
 export const presetPic = (c: AvatarChoice | undefined): Pic | undefined => (c?.kind === 'preset' ? { emoji: c.emoji, color: c.color } : undefined);
