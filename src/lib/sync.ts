@@ -47,6 +47,8 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     focus: preferred.focus ?? other.focus,
     recAlerts: preferred.recAlerts ?? other.recAlerts,
     shareRecProgress: preferred.shareRecProgress ?? other.shareRecProgress,
+    quietUntil: preferred.quietUntil ?? other.quietUntil,
+    quietTitles: union(preferred.quietTitles ?? [], other.quietTitles ?? []),
     hiddenRecs: union(preferred.hiddenRecs ?? [], other.hiddenRecs ?? []),
   };
 }

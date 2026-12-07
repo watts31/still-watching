@@ -107,7 +107,7 @@ export function useAlerts() {
         if (!theirs || theirs.shareRecProgress === false) continue;
         for (const r of swaps.fromMe(f.id)) {
           const t = name(r.titleId);
-          if (!t) continue;
+          if (!t || theirs.quietTitles?.includes(r.titleId)) continue;
           const rating = theirs.ratings[r.titleId];
           const w = theirs.watched[r.titleId] ?? [];
           const isMovie = r.titleId.startsWith('movie-');

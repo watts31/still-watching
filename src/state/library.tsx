@@ -47,9 +47,20 @@ export interface LibraryState {
   recAlerts?: boolean;
   /** Let friends get that alert when I watch their suggestions (default on). */
   shareRecProgress?: boolean;
+  /** Quiet mode: until this time (ISO), or "on" until turned off. Pauses feed posts and suggestion alerts. */
+  quietUntil?: string;
+  /** Suggestions you watched while quiet: friends never get alerts about these. */
+  quietTitles?: string[];
 }
 
+/** Is quiet mode on right now? */
+export const isQuiet = (s: Pick<LibraryState, 'quietUntil'> | undefined, now = Date.now()) =>
+  Boolean(s?.quietUntil && (s.quietUntil === 'on' || Date.parse(s.quietUntil) > now));
+const noteQuiet = (s: LibraryState, id: string): LibraryState =>
+  isQuiet(s) && !(s.quietTitles ?? []).includes(id) ? { ...s, quietTitles: [...(s.quietTitles ?? []), id].slice(-300) } : s;
+
 export type Focus = 'tv' | 'movie' | 'both';
+export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil'>>;
 
 export const TOP_MAX = 10;
 
@@ -79,7 +90,7 @@ type Action =
   | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'setPinned'; showId?: string }
   | { type: 'hideRec'; showId: string; hidden: boolean }
-  | { type: 'setPrefs'; prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'> }
+  | { type: 'setPrefs'; prefs: Prefs }
   | { type: 'setFocus'; focus: Focus }
   | { type: 'replace'; state: LibraryState };
 
@@ -116,7 +127,7 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       const added = action.keys.filter((k) => !current.includes(k));
       if (added.length === 0) return state;
       return {
-        ...state,
+        ...noteQuiet(state, action.showId),
         // Logging an episode adds the show to Your Shows and un-drops it.
         shows: state.shows.includes(action.showId) ? state.shows : [...state.shows, action.showId],
         watched: { ...state.watched, [action.showId]: [...current, ...added] },
@@ -132,7 +143,7 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       const ratings = { ...state.ratings };
       if (action.rating === null) delete ratings[action.showId];
       else ratings[action.showId] = Math.min(10, Math.max(1, Math.round(action.rating)));
-      return { ...state, ratings };
+      return { ...(action.rating === null ? state : noteQuiet(state, action.showId)), ratings };
     }
     case 'rateEpisode': {
       const forShow = { ...(state.episodeRatings[action.showId] ?? {}) };
@@ -201,6 +212,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     hiddenRecs: saved.hiddenRecs ?? [],
     recAlerts: saved.recAlerts,
     shareRecProgress: saved.shareRecProgress,
+    quietUntil: saved.quietUntil,
+    quietTitles: saved.quietTitles ?? [],
   };
 }
 
@@ -250,7 +263,7 @@ export interface LibraryApi {
   /** Hide (or un-hide) a friend's suggestion from Home. */
   hideRec: (showId: string, hidden?: boolean) => void;
   hiddenRecs: string[];
-  setPrefs: (prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'>) => void;
+  setPrefs: (prefs: Prefs) => void;
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -319,7 +332,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       setPinned: (showId?: string) => dispatch({ type: 'setPinned', showId }),
       hideRec: (showId: string, hidden = true) => dispatch({ type: 'hideRec', showId, hidden }),
-      setPrefs: (prefs: Pick<LibraryState, 'recAlerts' | 'shareRecProgress'>) => dispatch({ type: 'setPrefs', prefs }),
+      setPrefs: (prefs: Prefs) => dispatch({ type: 'setPrefs', prefs }),
       setFocus: (focus: Focus) => dispatch({ type: 'setFocus', focus }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

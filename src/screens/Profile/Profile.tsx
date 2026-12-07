@@ -17,11 +17,12 @@ import { showToast } from '../../lib/toast';
 import { useAccount } from '../../state/account';
 import { kindOf, useCatalog } from '../../state/catalog';
 import { toPerson, useFriends, type ActivityItem, type ActivityKind } from '../../state/friends';
-import { TOP_MAX, useLibrary } from '../../state/library';
+import { TOP_MAX, isQuiet, useLibrary } from '../../state/library';
 import { FeedList } from '../Friends/FeedList';
 import { Badges } from './Badges';
 import { SignInSheet } from './SignInSheet';
 import { AccountPanel, NotifyToggles, ServicesPicker } from '../Settings/Settings';
+import { QuietButton, QuietSheet } from '../../components/QuietSheet';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
@@ -38,7 +39,7 @@ const TITLES: Record<Section, string> = {
   focus: 'Shows or Movies',
   services: 'Streaming Services',
   account: 'Account',
-  alerts: 'Alerts',
+  alerts: 'Sharing & Alerts',
 };
 
 /** Your profile, as a showcase: who you are, your Top 10, badges, taste and latest ratings. Settings live behind the gear. */
@@ -50,6 +51,7 @@ export function Profile() {
   const [pickingHandle, setPickingHandle] = useState(false);
   const stats = useMemo(() => profileStats(lib, get), [lib, get]);
   const [editing, setEditing] = useState(false);
+  const [quiet, setQuiet] = useState(false);
   const [picking, setPicking] = useState(false);
   const name = lib.name || 'You';
   const badges = badgeStates(stats, lib);
@@ -78,10 +80,14 @@ export function Profile() {
         <h1 className="me-hero__name">{name}</h1>
         {fr.myUsername && <p className="me-hero__handle">@{fr.myUsername}</p>}
         {lib.bio && <p className="me-hero__bio">{lib.bio}</p>}
-        <button type="button" className="me-hero__edit" onClick={() => setEditing(true)}>
-          Edit Profile
-        </button>
+        <div className="me-hero__actions">
+          <button type="button" className="me-hero__edit" onClick={() => setEditing(true)}>
+            Edit Profile
+          </button>
+          {account.session && <QuietButton className="me-hero__quiet" onClick={() => setQuiet(true)} />}
+        </div>
       </section>
+      {quiet && <QuietSheet onClose={() => setQuiet(false)} />}
 
       <div className="me-tiles">
         <button type="button" className="me-tile" onClick={() => go('stats')}>
@@ -243,7 +249,8 @@ function SettingsPage() {
         </button>
         {account.session && (
           <button type="button" className="me-row" onClick={() => go('alerts')}>
-            <span className="me-row__label">Alerts</span>
+            <span className="me-row__label">Sharing & Alerts</span>
+            {isQuiet(lib.data) && <span className="me-row__value">Quiet</span>}
             <Icon name="chevronRight" size={24} strokeWidth={1.6} />
           </button>
         )}

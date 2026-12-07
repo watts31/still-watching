@@ -1665,3 +1665,70 @@ button.strip-stat {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* Go Quiet */
+.me-hero__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--space-4);
+}
+.me-hero__actions .me-hero__edit {
+  margin-top: 0;
+}
+.quiet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  color: var(--text-secondary);
+  font: 700 14px/1 var(--font-display);
+  cursor: pointer;
+}
+.quiet-btn.is-on {
+  background: rgba(139, 124, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(139, 124, 255, 0.5);
+  color: #c4bbff;
+}
+.quiet-btn--wide {
+  width: 100%;
+  height: 48px;
+  margin-bottom: var(--space-4);
+  font-size: 15px;
+}
+.quiet-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-3);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(139, 124, 255, 0.16);
+  color: #c4bbff;
+  font-weight: 700;
+}
+.quiet-what {
+  margin: 0 0 var(--space-4);
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.quiet-off {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-3);
+  padding: 14px;
+  border: 0;
+  background: none;
+  color: #ff6b63;
+  font: 700 16px/1 var(--font-display);
+  cursor: pointer;
+}

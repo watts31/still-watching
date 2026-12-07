@@ -10,7 +10,7 @@ import { showToast } from '../lib/toast';
 import { statusOf } from '../lib/status';
 import { useAccount } from './account';
 import { kindOf, useCatalog } from './catalog';
-import { normalize, useLibrary, type LibraryEvent, type LibraryState } from './library';
+import { isQuiet, normalize, useLibrary, type LibraryEvent, type LibraryState } from './library';
 
 export interface Person {
   id: string;
@@ -249,11 +249,14 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   // Post your activity for friends. Ratings wait a few seconds so adjusting one posts it once.
   const getRef = useRef(get);
   getRef.current = get;
+  const libRef = useRef(lib.data);
+  libRef.current = lib.data;
   const pendingRatings = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const subscribe = lib.subscribe; // stable
   useEffect(() => {
     if (!me) return;
     const post = (kind: ActivityKind, titleId: string, rating?: number, listName?: string) => {
+      if (isQuiet(libRef.current)) return; // Quiet mode: nothing goes to friends' feeds
       const title = getRef.current(titleId)?.title ?? '';
       supabase.from('activity').insert({ kind, title_id: titleId, title, rating: rating ?? null, ...(listName ? { list_name: listName } : {}) }).then(() => {});
     };

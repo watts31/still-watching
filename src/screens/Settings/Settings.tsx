@@ -8,6 +8,7 @@ import { showToast } from '../../lib/toast';
 import { useAccount, type SyncStatus } from '../../state/account';
 import { useFriends } from '../../state/friends';
 import { useLibrary } from '../../state/library';
+import { QuietButton, QuietSheet } from '../../components/QuietSheet';
 import { SignInSheet } from '../Profile/SignInSheet';
 
 const syncText: Record<SyncStatus, string> = {
@@ -201,8 +202,13 @@ function BlockedList() {
 /** Alerts about suggestions: hear when friends watch yours, and let them hear when you watch theirs. */
 export function NotifyToggles() {
   const lib = useLibrary();
+  const [quiet, setQuiet] = useState(false);
   return (
     <section className="settings__section">
+      <p className="settings__subhead">Go Quiet</p>
+      <p className="settings__note">Watch for a while without friends getting updates. It turns itself back off.</p>
+      <QuietButton className="quiet-btn--wide" onClick={() => setQuiet(true)} />
+      {quiet && <QuietSheet onClose={() => setQuiet(false)} />}
       <p className="settings__subhead">Suggestions</p>
       <Toggle
         label="When friends watch my suggestions"
