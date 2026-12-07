@@ -4,9 +4,9 @@
  * already wanted to see), then popular titles that fit the mood fill the rest.
  */
 import { MOVIE_KEY, type Kind, type Show } from '../data/types';
-import { showIdFor } from '../state/catalog';
+import { parseTitleId, showIdFor } from '../state/catalog';
 import type { LibraryState } from '../state/library';
-import { discoverFor, genresFor, type SearchResult } from './tmdb';
+import { discoverFor, genresFor, watchableAtHome, type SearchResult } from './tmdb';
 
 export type PickKind = Kind | 'both';
 export type Mood = 'funny' | 'feelgood' | 'thrilling' | 'mindbending' | 'scary' | 'romantic' | 'epic' | 'cozy' | 'true';
@@ -80,6 +80,18 @@ export interface DeckInput {
   seed?: (r: SearchResult) => void;
 }
 
+/** Watchable at home now? Uses what's already loaded when it can, otherwise asks TMDB. */
+async function atHome(id: string, show: Show | undefined): Promise<boolean> {
+  const today = new Date().toISOString().slice(0, 10);
+  if (show?.loaded) {
+    if (show.kind === 'tv') return show.episodes.some((e) => e.airDate && e.airDate <= today);
+    const w = show.watch;
+    if (w) return Boolean(w.stream.length || w.free.length || w.rent.length || w.buy.length);
+  }
+  const p = parseTitleId(id);
+  return p ? watchableAtHome(p.kind, p.tmdbId) : true;
+}
+
 export async function buildDeck({ settings: s, libraries, sharedTitles, get, seed }: DeckInput, size = 20): Promise<string[]> {
   const kinds: Kind[] = s.kind === 'both' ? ['movie', 'tv'] : [s.kind];
   const okKind = (id: string) => kinds.includes(id.startsWith('movie-') ? 'movie' : 'tv');
@@ -93,9 +105,12 @@ export async function buildDeck({ settings: s, libraries, sharedTitles, get, see
   for (const l of libraries) for (const id of l.shows) if (!(l.watched[id]?.length) && !l.dropped.includes(id)) bump(id);
   for (const id of sharedTitles) bump(id, 2);
   if (s.rewatch) for (const l of libraries) for (const [id, r] of Object.entries(l.ratings)) if (r >= 8) bump(id);
-  const fromLists = shuffle([...saves.keys()].filter((id) => allowed(id) && fits(get(id), s)))
+  const ranked = shuffle([...saves.keys()].filter((id) => allowed(id) && fits(get(id), s)))
     .sort((a, b) => (saves.get(b) ?? 0) - (saves.get(a) ?? 0))
-    .slice(0, Math.ceil(size * 0.6));
+    .slice(0, size * 2);
+  // Skip anything you can't watch at home yet (still in theaters, or not out).
+  const home = await Promise.all(ranked.map((id) => atHome(id, get(id))));
+  const fromLists = ranked.filter((_, i) => home[i]).slice(0, Math.ceil(size * 0.6));
 
   // 2. Fill with popular titles that fit the mood (and time), skipping what doesn't fit the rewatch answer.
   const deck = [...fromLists];

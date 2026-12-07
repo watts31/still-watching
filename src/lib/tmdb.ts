@@ -393,13 +393,46 @@ export const onServices = (kind: Kind, providerIds: number[]) =>
     include_adult: 'false',
   });
 
-/** Popular titles for Flick Pick: any of these genres (by id), optionally short ones only. */
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Popular titles for Flick Pick: any of these genres (by id), optionally short ones only. Only things you can watch at home now. */
 export const discoverFor = (kind: Kind, opts: { genreIds?: number[]; maxRuntime?: number; page?: number } = {}) =>
   list(`/discover/${kind}`, kind, {
     sort_by: 'popularity.desc',
+    // Movies: out on digital, disc or TV in the US (not just in theaters). Shows: already started airing.
+    ...(kind === 'movie'
+      ? { region: REGION, with_release_type: '4|5|6', 'release_date.lte': today() }
+      : { 'first_air_date.lte': today() }),
     'vote_count.gte': kind === 'movie' ? '300' : '150',
     include_adult: 'false',
     page: String(opts.page ?? 1),
     ...(opts.genreIds?.length ? { with_genres: opts.genreIds.join('|') } : {}),
     ...(opts.maxRuntime ? { 'with_runtime.lte': String(opts.maxRuntime) } : {}),
   });
+
+const homeCache = new Map<string, Promise<boolean>>();
+
+/**
+ * Can you watch this at home right now? Movies: a US streaming, rental or purchase option exists
+ * (so nothing that's only in theaters or not out yet). Shows: the first episode has aired.
+ * If TMDB can't be reached, give it the benefit of the doubt.
+ */
+export function watchableAtHome(kind: Kind, tmdbId: number): Promise<boolean> {
+  const key = `${kind}-${tmdbId}`;
+  let job = homeCache.get(key);
+  if (!job) {
+    job =
+      kind === 'movie'
+        ? get<RawProviders>(`/movie/${tmdbId}/watch/providers`)
+            .then((r) => {
+              const w = r.results?.[REGION];
+              return Boolean(w && (w.flatrate?.length || w.free?.length || w.ads?.length || w.rent?.length || w.buy?.length));
+            })
+            .catch(() => true)
+        : get<{ first_air_date?: string }>(`/tv/${tmdbId}`)
+            .then((r) => Boolean(r.first_air_date) && r.first_air_date! <= today())
+            .catch(() => true);
+    homeCache.set(key, job);
+  }
+  return job;
+}
