@@ -32,9 +32,9 @@ function Name({ id }: { id: string }) {
   const { get } = useCatalog();
   return <>{get(id)?.title ?? '\u00a0'}</>;
 }
-import { ratingWord } from '../lib/rating';
+import { wordFor } from '../lib/rating';
 
-// The same arc you rate with (see ArcRating), playing a 4.5-star rating on a loop.
+// The same arc you rate with (see ArcRating), playing a 4.2-star rating on a loop.
 const CX = 150;
 const CY = 185;
 const R = 125;
@@ -55,7 +55,7 @@ function ArcDemo() {
         return (
           <g key={i} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(1.15)`}>
             <clipPath id={`tour-star-${i}`}>
-              <rect x="-10" y="-11" width={i < 4 ? 20 : 10} height="22" />
+              <rect x="-10" y="-11" width={i < 4 ? 20 : 4} height="22" />
             </clipPath>
             <path d={STAR} className="arc__star-outline" />
             <path d={STAR} className="arc__star-fill tour-arcdemo__star" clipPath={`url(#tour-star-${i})`} style={{ animationDelay: `${0.25 + i * 0.32}s` }} />
@@ -63,14 +63,14 @@ function ArcDemo() {
         );
       })}
       <circle className="arc__thumb" r="15">
-        <animateMotion dur="3.6s" repeatCount="indefinite" path={ARC} keyPoints="0;0.9;0.9" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
+        <animateMotion dur="3.6s" repeatCount="indefinite" path={ARC} keyPoints="0;0.84;0.84" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" />
       </circle>
       <g className="tour-arcdemo__center">
         <text className="arc__num" x="150" y="160" textAnchor="middle">
-          4.5
+          4.2
         </text>
         <text className="arc__word" x="150" y="188" textAnchor="middle">
-          {ratingWord[4.5]}
+          {wordFor(4.2)}
         </text>
       </g>
       <g transform="translate(212 146)" className="tour-arcdemo__lock">
@@ -84,6 +84,9 @@ function ArcDemo() {
 }
 
 const SEEN_KEY = 'still-watching.tourSeen';
+/** Bump when there's something new worth showing people who already took the tour. */
+const NEW_KEY = 'still-watching.whatsNew.2';
+const NEW_SLIDES = ['Rate', 'Rewatch'];
 const OPEN_EVENT = 'still-watching:tour';
 
 /** Replay the tour from anywhere (Profile has a row for it). */
@@ -113,7 +116,7 @@ const slides: Slide[] = [
   {
     eyebrow: 'Track',
     title: 'Always know what’s next.',
-    body: 'Tap once to mark an episode watched. New episodes show up on Home the week they air.',
+    body: 'Tap once to mark an episode watched. New episodes show up on Home the week they air. Already seen a show? Mark it all in one tap.',
     art: (
       <div className="tour-art">
         <div className="tour-card tour-upnext">
@@ -137,13 +140,38 @@ const slides: Slide[] = [
   {
     eyebrow: 'Rate',
     title: 'Rate with one swipe.',
-    body: 'Slide along the arc to rate, half-stars and all. Tap the number to lock it in. Rate whole shows or single episodes.',
+    body: 'Slide along the arc to rate, right down to the tenth: 4.2, 3.7, whatever feels right. Tap the number to lock it in. Rate episodes, seasons and whole shows.',
     art: (
       <div className="tour-art tour-arc">
         <ArcDemo />
         <div className="tour-chip tour-rating-of">
           <Poster id={T.maniac} className="tour-chip__poster" />
           Rating <Name id={T.maniac} />
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Rewatch',
+    title: 'See how you’ve changed.',
+    body: 'Rewatch anything you’ve finished. Your old ratings hide while you watch, so you rate it fresh. Then see Then vs Now.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card tour-rewatch">
+          <Poster id={T.leftovers} className="tour-rewatch__poster" />
+          <span className="tour-kicker">Then vs Now</span>
+          <span className="tour-rewatch__title">
+            <Name id={T.leftovers} />
+          </span>
+          <span className="tour-rewatch__scores">
+            <span className="tour-rewatch__then">★4.2</span>
+            <span className="tour-rewatch__arrow">→</span>
+            <span className="tour-rewatch__now">★4.8</span>
+          </span>
+          <span className="tour-rewatch__delta">▲ 0.6 · You liked it more this time</span>
+        </div>
+        <div className="tour-chip tour-float tour-float--a">
+          <Icon name="rewatch" size={12} /> Old ratings hidden
         </div>
       </div>
     ),
@@ -202,7 +230,7 @@ const slides: Slide[] = [
   {
     eyebrow: 'Swap Lists',
     title: 'Swap recommendations.',
-    body: 'Send friends what they should watch. Each friend gets a Swap List: what they picked for you, and what you picked for them.',
+    body: 'Send friends what they should watch. Each friend gets a Swap List: what they picked for you, and what you picked for them. Get an alert when they watch it.',
     art: (
       <div className="tour-art">
         <div className="tour-card tour-swap">
@@ -300,15 +328,26 @@ const slides: Slide[] = [
 export function Tour() {
   const lib = useLibrary();
   const { ensure } = useCatalog();
+  const onHome = location.hash === '' || location.hash === '#/';
+  // "What's new": people who already use the app see just the new slides, once.
+  const [whatsNew, setWhatsNew] = useState(() => {
+    try {
+      return onHome && !localStorage.getItem(NEW_KEY) && !isPristine(lib as never);
+    } catch {
+      return false;
+    }
+  });
   const [open, setOpen] = useState(() => {
+    if (whatsNew) return true;
     try {
       if (localStorage.getItem(SEEN_KEY)) return false;
     } catch {
       return false;
     }
     // New people only, and only when they land on Home (not an invite link).
-    return (location.hash === '' || location.hash === '#/') && lib.shows.length === 0 && isPristine(lib as never);
+    return onHome && lib.shows.length === 0 && isPristine(lib as never);
   });
+  const deck = whatsNew ? slides.filter((s) => NEW_SLIDES.includes(s.eyebrow)) : slides;
   const [i, setI] = useState(0);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
@@ -316,6 +355,7 @@ export function Tour() {
   useEffect(() => {
     const show = () => {
       setI(0);
+      setWhatsNew(false);
       setOpen(true);
     };
     window.addEventListener(OPEN_EVENT, show);
@@ -343,14 +383,16 @@ export function Tour() {
   const close = (thenAdd = false) => {
     try {
       localStorage.setItem(SEEN_KEY, '1');
+      localStorage.setItem(NEW_KEY, '1');
     } catch {
       /* fine */
     }
     setOpen(false);
+    setWhatsNew(false);
     if (thenAdd && lib.shows.length === 0) navigate({ name: 'setup', id: 'account' });
   };
-  const last = i === slides.length - 1;
-  const go = (n: number) => setI(Math.max(0, Math.min(slides.length - 1, n)));
+  const last = i === deck.length - 1;
+  const go = (n: number) => setI(Math.max(0, Math.min(deck.length - 1, n)));
 
   const onDown = (e: PointerEvent) => {
     start.current = e.clientX;
@@ -366,10 +408,11 @@ export function Tour() {
   };
 
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="Welcome tour">
+    <div className="tour" role="dialog" aria-modal="true" aria-label={whatsNew ? 'What’s new' : 'Welcome tour'}>
       <div className="tour__top">
         <span className="tour__count">
-          {i + 1} / {slides.length}
+          {whatsNew ? 'What’s new · ' : ''}
+          {i + 1} / {deck.length}
         </span>
         {!last && (
           <button type="button" className="tour__skip" onClick={() => close()}>
@@ -379,7 +422,7 @@ export function Tour() {
       </div>
       <div className="tour__viewport" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className={`tour__track${start.current !== null ? ' is-dragging' : ''}`} style={{ transform: `translateX(calc(${-i * 100}% + ${drag}px))` }}>
-          {slides.map((s, n) => (
+          {deck.map((s, n) => (
             <section key={s.eyebrow} className={`tour__slide${n === i ? ' is-active' : ''}`} aria-hidden={n !== i}>
               <div className="tour__art-wrap">{s.art}</div>
               <div className="tour__text">
@@ -393,12 +436,12 @@ export function Tour() {
       </div>
       <div className="tour__bottom">
         <div className="tour__dots" role="tablist" aria-label="Slides">
-          {slides.map((s, n) => (
+          {deck.map((s, n) => (
             <button key={s.eyebrow} type="button" role="tab" aria-selected={n === i} aria-label={s.eyebrow} className={`tour__dot${n === i ? ' is-on' : ''}`} onClick={() => go(n)} />
           ))}
         </div>
         <button type="button" className="tour__next" onClick={() => (last ? close(true) : go(i + 1))}>
-          {last ? (lib.shows.length ? 'Let’s Go' : 'Get Started') : 'Next'}
+          {last ? (whatsNew ? 'Got It' : lib.shows.length ? 'Let’s Go' : 'Get Started') : 'Next'}
           {!last && <Icon name="chevronRight" size={18} strokeWidth={2.4} />}
         </button>
       </div>

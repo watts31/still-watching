@@ -430,7 +430,7 @@
 }
 @keyframes tour-arc-fill {
   0% { stroke-dashoffset: 100; }
-  50%, 100% { stroke-dashoffset: 10; }
+  50%, 100% { stroke-dashoffset: 16; }
 }
 .tour-arcdemo__star {
   animation: tour-arc-star 3.6s ease-out infinite;
@@ -681,4 +681,49 @@
   line-height: 1;
   font-weight: 800;
   color: var(--text);
+}
+
+/* Rewatch slide */
+.tour-rewatch {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  grid-template-rows: auto auto auto auto;
+  column-gap: 14px;
+  align-items: center;
+  width: 280px;
+  padding: 14px;
+}
+.tour-rewatch__poster {
+  grid-row: 1 / 5;
+  width: 84px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+}
+.tour-rewatch__title {
+  font-weight: 800;
+  font-size: 16px;
+}
+.tour-rewatch__scores {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.tour-rewatch__then {
+  color: var(--text-secondary);
+  font-size: 18px;
+}
+.tour-rewatch__arrow {
+  color: var(--text-muted);
+}
+.tour-rewatch__now {
+  color: #fff;
+  font-size: 28px;
+}
+.tour-rewatch__delta {
+  color: #3ed08a;
+  font-size: 12px;
+  font-weight: 700;
 }
