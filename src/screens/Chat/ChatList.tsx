@@ -1,4 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Sheet } from '../../components/Sheet';
+import { useLongPress } from '../../lib/useLongPress';
+import { showToast } from '../../lib/toast';
+import { PersonMenu } from '../Friends/SafetySheets';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -54,6 +58,7 @@ function PosterChat({ c }: { c: Conversation }) {
 
 /** Chats on the Friends tab: one card per friend (or group), with a poster for each show you're talking about. */
 export function ChatList() {
+  const [held, setHeld] = useState<ChatGroup | null>(null);
   const chat = useChat();
   const groups = useChatGroups();
   const { ensure } = useCatalog();
@@ -83,9 +88,9 @@ export function ChatList() {
             const n = g.titles.length + g.finished.length + (g.general ? 1 : 0);
             return (
               <li key={g.key} className={`hub-card${g.unread ? ' is-unread' : ''}`}>
-                <button
-                  type="button"
+                <HoldButton
                   className="hub-card__head"
+                  onHold={() => setHeld(g)}
                   onClick={() => navigate(simple ? { name: 'chat', id: g.general!.id } : { name: 'chats', id: g.key })}
                 >
                   <GroupAvatar g={g} size={40} />
@@ -103,7 +108,7 @@ export function ChatList() {
                   ) : (
                     <Icon name="chevronRight" size={18} />
                   )}
-                </button>
+                </HoldButton>
                 {g.titles.length > 0 && (
                   <div className="hub-rail">
                     {g.titles.slice(0, MAX).map((c) => (
@@ -122,6 +127,59 @@ export function ChatList() {
           })}
         </ul>
       )}
+      {held && <ChatHoldMenu g={held} onClose={() => setHeld(null)} />}
     </section>
+  );
+}
+
+function HoldButton({ className, onHold, onClick, children }: { className: string; onHold: () => void; onClick: () => void; children: ReactNode }) {
+  const { handlers, fired } = useLongPress(onHold);
+  return (
+    <button type="button" className={className} {...handlers} onClick={() => !fired.current && onClick()}>
+      {children}
+    </button>
+  );
+}
+
+/** Press and hold a chat: one-on-one gets the person's quick actions; groups get mark read and leave. */
+function ChatHoldMenu({ g, onClose }: { g: ChatGroup; onClose: () => void }) {
+  const chat = useChat();
+  const [confirm, setConfirm] = useState(false);
+  const all = [...(g.general ? [g.general] : []), ...g.titles, ...g.finished];
+  const markRead = g.unread > 0 && (
+    <button
+      type="button"
+      className="me-row"
+      onClick={() => {
+        for (const c of all) if (c.unread) chat.markRead(c.id);
+        onClose();
+      }}
+    >
+      <span className="me-row__label">Mark as Read</span>
+    </button>
+  );
+  if (g.people.length === 1) return <PersonMenu person={g.people[0]} inChat extra={markRead} onClose={onClose} />;
+  return (
+    <Sheet title={g.name} subtitle={`${g.people.length + 1} people`} onClose={onClose}>
+      <div className="me-menu">
+        {markRead}
+        {g.general && (
+          <button
+            type="button"
+            className="me-row"
+            onClick={async () => {
+              if (!confirm) return setConfirm(true);
+              const err = await chat.leave(g.general!.id);
+              if (err) return showToast(err);
+              showToast('Left the chat');
+              onClose();
+            }}
+          >
+            <span className="me-row__label is-danger">{confirm ? 'Tap again to leave' : 'Leave Group Chat'}</span>
+          </button>
+        )}
+      </div>
+      <p className="t-caption" style={{ marginTop: 12 }}>To report or block someone in a group, press and hold one of their messages.</p>
+    </Sheet>
   );
 }

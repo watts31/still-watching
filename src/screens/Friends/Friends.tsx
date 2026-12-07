@@ -11,6 +11,8 @@ import { ChatList } from '../Chat/ChatList';
 import { NewChatSheet } from '../Chat/NewChatSheet';
 import { Avatar } from '../../components/Avatar';
 import { Sheet } from '../../components/Sheet';
+import { useLongPress } from '../../lib/useLongPress';
+import { PersonMenu } from './SafetySheets';
 
 /** Share your invite link: the phone's share menu, or copy it. */
 export async function shareInvite(getLink: () => Promise<string | null>) {
@@ -38,6 +40,7 @@ export function Friends() {
   const [signingIn, setSigningIn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [held, setHeld] = useState<Person | null>(null);
   const [composing, setComposing] = useState(false);
 
   if (account.session === null) {
@@ -121,10 +124,7 @@ export function Friends() {
           {fr.friends.length > 0 && (
             <div className="friend-strip" role="list" aria-label="Your friends">
               {fr.friends.map((p) => (
-                <button key={p.id} type="button" role="listitem" className="friend-strip__item" onClick={() => navigate({ name: 'friend', id: p.id })}>
-                  <Avatar person={p} size={58} />
-                  <span>{p.name.split(' ')[0]}</span>
-                </button>
+                <StripFriend key={p.id} person={p} onHold={() => setHeld(p)} />
               ))}
               <button type="button" className="friend-strip__item friend-strip__add" onClick={() => setAdding(true)}>
                 <span className="friend-strip__plus" aria-hidden="true">
@@ -139,6 +139,7 @@ export function Friends() {
       )}
 
       {adding && <AddFriendsSheet onClose={() => setAdding(false)} />}
+      {held && <PersonMenu person={held} onClose={() => setHeld(null)} />}
       {composing && <NewChatSheet onClose={() => setComposing(false)} />}
     </main>
   );
@@ -232,5 +233,16 @@ function AddFriendsSheet({ onClose }: { onClose: () => void }) {
         </>
       )}
     </Sheet>
+  );
+}
+
+/** A friend in the strip: tap for their profile, press and hold for quick actions. */
+function StripFriend({ person, onHold }: { person: Person; onHold: () => void }) {
+  const { handlers, fired } = useLongPress(onHold);
+  return (
+    <button type="button" role="listitem" className="friend-strip__item" {...handlers} onClick={() => !fired.current && navigate({ name: 'friend', id: person.id })}>
+      <Avatar person={person} size={58} />
+      <span>{person.name.split(' ')[0]}</span>
+    </button>
   );
 }

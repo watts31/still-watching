@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Icon } from '../../components/Icon';
+import { useChat } from '../../state/chat';
 import { Button } from '../../components/Button';
 import { Sheet } from '../../components/Sheet';
 import { navigate } from '../../lib/router';
@@ -96,6 +98,54 @@ export function BlockSheet({ person, onClose }: { person: Person; onClose: () =>
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Press and hold a friend (or a one-on-one chat): quick actions, including Report and Block. */
+export function PersonMenu({ person, onClose, inChat, extra }: { person: Person; onClose: () => void; inChat?: boolean; extra?: ReactNode }) {
+  const fr = useFriends();
+  const chat = useChat();
+  const [safety, setSafety] = useState<'report' | 'block' | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const first = person.name.split(' ')[0];
+  const isFriend = fr.friends.some((f) => f.id === person.id);
+  if (safety === 'report') return <ReportSheet person={person} onClose={onClose} />;
+  if (safety === 'block') return <BlockSheet person={person} onClose={onClose} />;
+  const row = (label: string, onClick: () => void, opts: { danger?: boolean; chevron?: boolean } = {}) => (
+    <button type="button" className="me-row" onClick={onClick}>
+      <span className={`me-row__label${opts.danger ? ' is-danger' : ''}`}>{label}</span>
+      {opts.chevron && <Icon name="chevronRight" size={18} />}
+    </button>
+  );
+  return (
+    <Sheet title={person.name} onClose={onClose}>
+      <div className="me-menu">
+        {extra}
+        {!inChat &&
+          row('Message', async () => {
+            const res = await chat.openDirect(person.id);
+            onClose();
+            if (res.id) navigate({ name: 'chat', id: res.id });
+            else showToast(res.error ?? 'Couldn’t open the chat');
+          }, { chevron: true })}
+        {row('View Profile', () => {
+          onClose();
+          navigate({ name: 'friend', id: person.id });
+        }, { chevron: true })}
+      </div>
+      <div className="me-menu" style={{ marginTop: 8 }}>
+        {isFriend &&
+          row(confirm ? `Tap again to remove ${first}` : 'Remove Friend', async () => {
+            if (!confirm) return setConfirm(true);
+            const err = await fr.remove(person.id);
+            if (err) return showToast(err);
+            showToast(`Removed ${first}`);
+            onClose();
+          }, { danger: confirm })}
+        {row(`Report ${first}`, () => setSafety('report'))}
+        {row(`Block ${first}`, () => setSafety('block'), { danger: true })}
       </div>
     </Sheet>
   );

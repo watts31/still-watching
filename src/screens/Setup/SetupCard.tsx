@@ -14,7 +14,8 @@ export function SetupCard() {
   const [hidden, setHidden] = useState(setupCardHidden);
   const signedIn = Boolean(account.session);
   const guest = account.isGuest;
-  if (hidden || account.session === undefined) return null;
+  // Wait until friends have loaded, or "Add a friend" flashes on every refresh.
+  if (hidden || account.session === undefined || (signedIn && !fr.ready)) return null;
 
   const items = [
     { key: 'account', label: guest ? 'Save your guest account' : 'Create your account', done: signedIn && !guest, step: 'account' },
