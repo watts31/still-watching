@@ -75,7 +75,7 @@ function groupFeed(items: ActivityItem[]): ActivityItem[][] {
   return out;
 }
 
-const groupVerb: Record<string, string> = { rated: 'rated', finished: 'finished', started: 'started', added: 'added', top10: 'added to their Top 10' };
+const groupVerb: Record<string, string> = { rated: 'rated', finished: 'finished', started: 'started', added: 'added', top10: 'added to their Top 10', rewatched: 'rewatched' };
 
 /** "Kyle Cole rated 6 titles", with a row of posters and their stars. */
 function FeedGroup({ items }: { items: ActivityItem[] }) {
@@ -107,7 +107,12 @@ function FeedGroup({ items }: { items: ActivityItem[] }) {
           return (
             <button key={a.id} type="button" className="feed-group__item" onClick={() => navigate({ name: 'show', id: a.titleId })} aria-label={t?.title ?? a.title}>
               <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w154" alt="" className="feed-group__poster" />
-              {a.kind === 'rated' && a.rating ? <span className="feed-group__stars">★ {fmtStars(toStars(a.rating))}</span> : null}
+              {(a.kind === 'rated' || a.kind === 'rewatched') && a.rating ? (
+                <span className="feed-group__stars">
+                  {a.kind === 'rewatched' && a.prevRating ? `${fmtStars(toStars(a.prevRating))}→` : '★ '}
+                  {fmtStars(toStars(a.rating))}
+                </span>
+              ) : null}
             </button>
           );
         })}

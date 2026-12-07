@@ -33,7 +33,7 @@ export interface Suggestion {
 export const USERNAME_RE = /^[a-z0-9._]{3,20}$/;
 export const cleanUsername = (u: string) => u.trim().toLowerCase().replace(/^@/, '');
 
-export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added';
+export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added' | 'rewatched';
 
 export interface ActivityItem {
   id: number;
@@ -45,6 +45,8 @@ export interface ActivityItem {
   rating?: number;
   /** For 'added': which list ("Weekend"); none = their watchlist. */
   listName?: string;
+  /** For 'rewatched': their rating before the rewatch (1–10). */
+  prevRating?: number;
   at: string;
 }
 
@@ -113,6 +115,8 @@ export function toPerson(id: string, name?: string | null, username?: string | n
 /** Friends' recent activity. Works before and after the list_name column exists (05_activity_added.sql). */
 async function loadActivity(ids: string[]) {
   const q = (cols: string) => supabase.from('activity').select(cols).in('user_id', ids).order('created_at', { ascending: false }).limit(80);
+  const full = await q('id, user_id, kind, title_id, title, rating, list_name, prev_rating, created_at');
+  if (!full.error) return full;
   const res = await q('id, user_id, kind, title_id, title, rating, list_name, created_at');
   return res.error ? q('id, user_id, kind, title_id, title, rating, created_at') : res;
 }
@@ -190,8 +194,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     for (const p of (profiles.data ?? []) as unknown as { id: string; name: string; username?: string | null }[]) ppl[p.id] = toPerson(p.id, p.name, p.username);
     const lb: Record<string, LibraryState> = {};
     for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
-    const items = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; created_at: string }[]).map(
-      (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, at: a.created_at }),
+    const items = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; prev_rating?: number | null; created_at: string }[]).map(
+      (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, prevRating: a.prev_rating ?? undefined, at: a.created_at }),
     );
     setRows(list);
     setBlockedIds(blockedIds);
@@ -269,6 +273,14 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     };
     const timers = pendingRatings.current;
     const off = subscribe((e: LibraryEvent) => {
+      // Rewatches stay off the feed until you finish; then one post with before → after.
+      if (e.type === 'rewatched') {
+        if (isQuiet(libRef.current) || e.after === undefined) return;
+        const title = getRef.current(e.showId)?.title ?? '';
+        supabase.from('activity').insert({ kind: 'rewatched', title_id: e.showId, title, rating: e.after, prev_rating: e.before ?? null }).then(() => {});
+        return;
+      }
+      if ((e.type === 'mark' || e.type === 'rate') && e.rewatch) return;
       if (e.type === 'listed') {
         const key = `${e.showId}|${e.top ? 'top' : e.listName ?? 'watchlist'}`;
         clearTimeout(timers.get(key));

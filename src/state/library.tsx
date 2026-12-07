@@ -52,6 +52,28 @@ export interface LibraryState {
   quietUntil?: string;
   /** Suggestions you watched while quiet: friends never get alerts about these. */
   quietTitles?: string[];
+  /** Rewatches in progress, by title: their own progress and (blind) fresh ratings. */
+  rewatch?: Record<string, Rewatch>;
+  /** Your ratings from earlier watches, oldest first (the current ones live in ratings/episodeRatings). */
+  history?: Record<string, PastWatch[]>;
+}
+
+export interface Rewatch {
+  /** 2 for the second time through, 3 for the third… */
+  round: number;
+  startedAt: string;
+  watched: string[];
+  rating?: number;
+  episodeRatings: Record<string, number>;
+  /** Hide your old ratings until you finish (on by default). */
+  blind: boolean;
+}
+export interface PastWatch {
+  round: number;
+  /** When a later watch replaced these ratings. */
+  until: string;
+  rating?: number;
+  episodeRatings?: Record<string, number>;
 }
 
 /** Is quiet mode on right now? */
@@ -60,6 +82,13 @@ export const isQuiet = (s: Pick<LibraryState, 'quietUntil'> | undefined, now = D
 const noteQuiet = (s: LibraryState, id: string): LibraryState =>
   isQuiet(s) && !(s.quietTitles ?? []).includes(id) ? { ...s, quietTitles: [...(s.quietTitles ?? []), id].slice(-300) } : s;
 
+const withRewatch = (s: LibraryState, id: string, rw: Rewatch | undefined): LibraryState => {
+  const next = { ...(s.rewatch ?? {}) };
+  if (rw) next[id] = rw;
+  else delete next[id];
+  return { ...s, rewatch: next };
+};
+
 export type Focus = 'tv' | 'movie' | 'both';
 export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil'>>;
 
@@ -67,8 +96,10 @@ export const TOP_MAX = 10;
 
 /** Something you did (not a sync from your account): used to post activity for friends. */
 export type LibraryEvent =
-  | { type: 'rate'; showId: string; rating: number | null }
-  | { type: 'mark'; showId: string; keys: string[]; before: string[] }
+  | { type: 'rate'; showId: string; rating: number | null; rewatch?: boolean }
+  | { type: 'mark'; showId: string; keys: string[]; before: string[]; rewatch?: boolean }
+  /** You finished a rewatch: before and after ratings (stored scale). */
+  | { type: 'rewatched'; showId: string; before?: number; after?: number }
   /** Put on a list: your watchlist (listName undefined), a custom list, or your Top 10. `added` false = taken off. */
   | { type: 'listed'; showId: string; listName?: string; top?: boolean; added: boolean };
 
@@ -91,6 +122,10 @@ type Action =
   | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'setPinned'; showId?: string }
   | { type: 'hideRec'; showId: string; hidden: boolean }
+  | { type: 'startRewatch'; showId: string }
+  | { type: 'stopRewatch'; showId: string }
+  | { type: 'finishRewatch'; showId: string }
+  | { type: 'rewatchBlind'; showId: string; blind: boolean }
   | { type: 'setPrefs'; prefs: Prefs }
   | { type: 'setFocus'; focus: Focus }
   | { type: 'replace'; state: LibraryState };
@@ -115,6 +150,37 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       };
     case 'setPinned':
       return { ...state, pinned: action.showId };
+    case 'startRewatch': {
+      if (state.rewatch?.[action.showId]) return state;
+      const round = (state.history?.[action.showId]?.length ?? 0) + 2;
+      return {
+        ...withRewatch(state, action.showId, { round, startedAt: new Date().toISOString(), watched: [], episodeRatings: {}, blind: true }),
+        shows: state.shows.includes(action.showId) ? state.shows : [...state.shows, action.showId],
+        dropped: without(state.dropped, action.showId),
+      };
+    }
+    case 'stopRewatch':
+      return withRewatch(state, action.showId, undefined);
+    case 'rewatchBlind': {
+      const rw = state.rewatch?.[action.showId];
+      return rw ? withRewatch(state, action.showId, { ...rw, blind: action.blind }) : state;
+    }
+    case 'finishRewatch': {
+      const rw = state.rewatch?.[action.showId];
+      if (!rw) return state;
+      const id = action.showId;
+      const past: PastWatch = { round: rw.round - 1, until: new Date().toISOString(), rating: state.ratings[id], episodeRatings: state.episodeRatings[id] };
+      const ratings = { ...state.ratings };
+      if (rw.rating !== undefined) ratings[id] = rw.rating;
+      const prevWatched = state.watched[id] ?? [];
+      return {
+        ...withRewatch(state, id, undefined),
+        ratings,
+        episodeRatings: { ...state.episodeRatings, [id]: { ...(state.episodeRatings[id] ?? {}), ...rw.episodeRatings } },
+        watched: { ...state.watched, [id]: [...prevWatched, ...rw.watched.filter((k) => !prevWatched.includes(k))] },
+        history: { ...(state.history ?? {}), [id]: [...(state.history?.[id] ?? []), past] },
+      };
+    }
     case 'setPrefs':
       return { ...state, ...action.prefs };
     case 'hideRec': {
@@ -126,6 +192,16 @@ function reducer(state: LibraryState, action: Action): LibraryState {
     case 'mark': {
       const current = state.watched[action.showId] ?? [];
       const added = action.keys.filter((k) => !current.includes(k));
+      const rw = state.rewatch?.[action.showId];
+      if (rw) {
+        const fresh = action.keys.filter((k) => !rw.watched.includes(k));
+        if (!fresh.length) return state;
+        return {
+          ...withRewatch(noteQuiet(state, action.showId), action.showId, { ...rw, watched: [...rw.watched, ...fresh] }),
+          recent: toFront(state.recent, action.showId),
+          dropped: without(state.dropped, action.showId),
+        };
+      }
       if (added.length === 0) return state;
       return {
         ...noteQuiet(state, action.showId),
@@ -137,16 +213,27 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       };
     }
     case 'unmark': {
+      const rw = state.rewatch?.[action.showId];
+      if (rw) return withRewatch(state, action.showId, { ...rw, watched: rw.watched.filter((k) => !action.keys.includes(k)) });
       const current = state.watched[action.showId] ?? [];
       return { ...state, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
     }
     case 'rate': {
+      const rw = state.rewatch?.[action.showId];
+      if (rw) return withRewatch(state, action.showId, { ...rw, rating: action.rating === null ? undefined : cleanStored(action.rating) });
       const ratings = { ...state.ratings };
       if (action.rating === null) delete ratings[action.showId];
       else ratings[action.showId] = cleanStored(action.rating);
       return { ...(action.rating === null ? state : noteQuiet(state, action.showId)), ratings };
     }
     case 'rateEpisode': {
+      const rw = state.rewatch?.[action.showId];
+      if (rw) {
+        const eps = { ...rw.episodeRatings };
+        if (action.rating === null) delete eps[action.key];
+        else eps[action.key] = cleanStored(action.rating);
+        return withRewatch(state, action.showId, { ...rw, episodeRatings: eps });
+      }
       const forShow = { ...(state.episodeRatings[action.showId] ?? {}) };
       if (action.rating === null) delete forShow[action.key];
       else forShow[action.key] = cleanStored(action.rating);
@@ -215,6 +302,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     shareRecProgress: saved.shareRecProgress,
     quietUntil: saved.quietUntil,
     quietTitles: saved.quietTitles ?? [],
+    rewatch: saved.rewatch ?? {},
+    history: saved.history ?? {},
   };
 }
 
@@ -265,6 +354,14 @@ export interface LibraryApi {
   hideRec: (showId: string, hidden?: boolean) => void;
   hiddenRecs: string[];
   setPrefs: (prefs: Prefs) => void;
+  /** The rewatch in progress for a title, if any. */
+  rewatchOf: (id: string) => Rewatch | undefined;
+  startRewatch: (id: string) => void;
+  stopRewatch: (id: string) => void;
+  finishRewatch: (id: string) => void;
+  setRewatchBlind: (id: string, blind: boolean) => void;
+  /** Earlier watches' ratings, oldest first. */
+  historyOf: (id: string) => PastWatch[];
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -305,8 +402,25 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const sets = useMemo(() => {
     const out: Record<string, ReadonlySet<string>> = {};
     for (const [id, keys] of Object.entries(state.watched)) out[id] = new Set(keys);
+    // During a rewatch, progress is the rewatch's own (fresh) progress.
+    for (const [id, rw] of Object.entries(state.rewatch ?? {})) out[id] = new Set(rw.watched);
     return out;
-  }, [state.watched]);
+  }, [state.watched, state.rewatch]);
+
+  // During a rewatch, your rating is the fresh one; the old one is hidden in blind mode.
+  const shown = useMemo(() => {
+    const rws = Object.entries(state.rewatch ?? {});
+    if (!rws.length) return { ratings: state.ratings, episodeRatings: state.episodeRatings };
+    const ratings = { ...state.ratings };
+    const episodeRatings = { ...state.episodeRatings };
+    for (const [id, rw] of rws) {
+      const r = rw.rating ?? (rw.blind ? undefined : state.ratings[id]);
+      if (r === undefined) delete ratings[id];
+      else ratings[id] = r;
+      episodeRatings[id] = { ...(rw.blind ? {} : state.episodeRatings[id] ?? {}), ...rw.episodeRatings };
+    }
+    return { ratings, episodeRatings };
+  }, [state.ratings, state.episodeRatings, state.rewatch]);
 
   const actions = useMemo(
     () => ({
@@ -320,20 +434,31 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         emit({ type: 'listed', showId, added: false });
       },
       markWatched: (showId: string, key: string | string[]) => {
-        const before = current.current.watched[showId] ?? [];
+        const before = current.current.rewatch?.[showId]?.watched ?? current.current.watched[showId] ?? [];
         dispatch({ type: 'mark', showId, keys: asList(key) });
-        emit({ type: 'mark', showId, keys: asList(key), before });
+        emit({ type: 'mark', showId, keys: asList(key), before, rewatch: Boolean(current.current.rewatch?.[showId]) });
       },
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
       rate: (showId: string, rating: number | null) => {
+        const rewatch = Boolean(current.current.rewatch?.[showId]);
         dispatch({ type: 'rate', showId, rating });
-        emit({ type: 'rate', showId, rating });
+        emit({ type: 'rate', showId, rating, rewatch });
       },
       rateEpisode: (showId: string, key: string, rating: number | null) => dispatch({ type: 'rateEpisode', showId, key, rating }),
       setDropped: (showId: string, dropped: boolean) => dispatch({ type: 'drop', showId, dropped }),
       setPinned: (showId?: string) => dispatch({ type: 'setPinned', showId }),
       hideRec: (showId: string, hidden = true) => dispatch({ type: 'hideRec', showId, hidden }),
       setPrefs: (prefs: Prefs) => dispatch({ type: 'setPrefs', prefs }),
+      startRewatch: (id: string) => dispatch({ type: 'startRewatch', showId: id }),
+      stopRewatch: (id: string) => dispatch({ type: 'stopRewatch', showId: id }),
+      setRewatchBlind: (id: string, blind: boolean) => dispatch({ type: 'rewatchBlind', showId: id, blind }),
+      finishRewatch: (id: string) => {
+        const s = current.current;
+        const rw = s.rewatch?.[id];
+        if (!rw) return;
+        dispatch({ type: 'finishRewatch', showId: id });
+        emit({ type: 'rewatched', showId: id, before: s.ratings[id], after: rw.rating });
+      },
       setFocus: (focus: Focus) => dispatch({ type: 'setFocus', focus }),
       createList: (name: string, firstShowId?: string) => {
         const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -373,7 +498,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     () => ({
       shows: state.shows,
       recent: state.recent,
-      ratings: state.ratings,
+      ratings: shown.ratings,
       dropped: state.dropped,
       lists: state.lists,
       top: state.top,
@@ -386,14 +511,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       hiddenRecs: state.hiddenRecs ?? [],
       data: state,
       watched: state.watched,
-      episodeRatings: state.episodeRatings,
-      episodeRating: (showId, key) => state.episodeRatings[showId]?.[key],
+      episodeRatings: shown.episodeRatings,
+      episodeRating: (showId, key) => shown.episodeRatings[showId]?.[key],
+      rewatchOf: (id) => state.rewatch?.[id],
+      historyOf: (id) => state.history?.[id] ?? [],
       has,
       isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),
       ...actions,
     }),
-    [state, sets, has, actions],
+    [state, sets, shown, has, actions],
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

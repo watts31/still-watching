@@ -23,6 +23,7 @@ import { MovieDetail } from './MoviePage';
 import { Overview, TitleHero, WhereToWatchSection } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
+import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 
 type OpenSheet =
   | null
@@ -33,6 +34,7 @@ type OpenSheet =
   | { kind: 'talk' }
   | { kind: 'rec' }
   | { kind: 'share' }
+  | { kind: 'more' }
   | { kind: 'episode'; ep: Episode }
   | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
@@ -69,7 +71,6 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const finished = show.loaded && statusOf(show, watched, false) === 'finished';
   const myRating = lib.ratings[show.id];
   const friendRatings = useFriends().ratingsFor(show.id);
-  const inCustomLists = lib.top.includes(show.id) || lib.lists.some((l) => l.showIds.includes(show.id));
   const next = show.loaded ? nextEpisode(show, watched) : null;
   const upcoming = nextUpcoming(show);
   const seasons = seasonsOf(show);
@@ -114,26 +115,23 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             <Button variant="primary" grow icon={<Icon name="check" size={18} strokeWidth={2.4} />} onClick={() => mark([next])}>
               Mark {epLabel(next)} Watched
             </Button>
+          ) : finished && !lib.rewatchOf(show.id) ? (
+            <Button
+              variant="primary"
+              grow
+              icon={<Icon name="rewatch" size={18} strokeWidth={2.2} />}
+              onClick={() => {
+                lib.startRewatch(show.id);
+                showToast('Rewatch started. Your old ratings are hidden until you finish');
+              }}
+            >
+              Rewatch
+            </Button>
           ) : (
             <p className="show__status">
               {!show.loaded ? ' ' : upcoming ? `You’re caught up · Next episode ${airDayLabel(upcoming.airDate)}` : aired.length ? 'You’ve seen every episode' : 'Not out yet'}
             </p>
           )}
-          <Button
-            variant="secondary"
-            iconOnly
-            className={inCustomLists ? 'is-on' : undefined}
-            aria-label="Add to list"
-            icon={<Icon name="lists" size={20} strokeWidth={2} />}
-            onClick={() => setSheet({ kind: 'lists' })}
-          />
-          <Button
-            variant="secondary"
-            iconOnly
-            aria-label="Share with friends"
-            icon={<Icon name="send" size={19} strokeWidth={2} />}
-            onClick={() => setSheet({ kind: 'share' })}
-          />
           <Button
             variant="secondary"
             iconOnly
@@ -151,7 +149,9 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
               }
             }}
           />
+          <Button variant="secondary" iconOnly aria-label="More options" icon={<Icon name="more" size={22} strokeWidth={2.4} />} onClick={() => setSheet({ kind: 'more' })} />
         </div>
+        <RewatchBanner id={show.id} onOptions={() => setSheet({ kind: 'more' })} />
 
         {inLibrary && !dropped && !finished && (
           <button type="button" className={`show__pin${lib.pinned === show.id ? ' is-on' : ''}`} onClick={() => {
@@ -174,6 +174,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
         )}
 
         <RatingTrio mine={myRating} everyone={show.rating} friends={friendRatings} title={show.title} onRate={() => setSheet({ kind: 'rate' })} />
+        <WatchHistory id={show.id} fmt={(r) => fmtStars(toStars(r))} />
 
         {aired.length > 0 && (
           <div className="show__progress">
@@ -253,6 +254,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}
       {sheet?.kind === 'lists' && <AddToListSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'more' && <MoreSheet show={show} onClose={closeSheet} onLists={() => setSheet({ kind: 'lists' })} onShare={() => setSheet({ kind: 'share' })} />}
       {sheet?.kind === 'episode' && <EpisodeSheet show={show} ep={sheet.ep} onToggle={toggle} onClose={closeSheet} />}
       {sheet?.kind === 'rate' && (
         <RatingScreen

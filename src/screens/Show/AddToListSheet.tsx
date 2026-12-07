@@ -18,7 +18,6 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
   const lib = useLibrary();
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
-  const dropped = lib.isDropped(show.id);
   const shared = useSharedLists();
   const rank = lib.top.indexOf(show.id) + 1;
   const topFull = !rank && lib.top.length >= TOP_MAX;
@@ -129,22 +128,6 @@ export function AddToListSheet({ show, onClose }: AddToListSheetProps) {
         </button>
       )}
 
-      {show.kind !== 'movie' && (
-        <>
-        <div className="sheet__divider" />
-        <button
-          type="button"
-          className={`sheet__text-btn${dropped ? '' : ' is-danger'}`}
-          onClick={() => {
-            lib.setDropped(show.id, !dropped);
-            showToast(dropped ? `${show.title} is back in Your Shows` : `Dropped ${show.title}`);
-            onClose();
-          }}
-        >
-          {dropped ? 'Resume this show' : 'Drop this show'}
-        </button>
-        </>
-      )}
     </Sheet>
   );
 }

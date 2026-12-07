@@ -98,6 +98,7 @@ export function Home() {
                 progress={showProgress(show, watched)}
                 onMark={(ep) => mark(show, ep)}
                 onOpen={() => open(show.id)}
+                rewatch={Boolean(lib.rewatchOf(show.id))}
               />
             </HoldToPin>
           );

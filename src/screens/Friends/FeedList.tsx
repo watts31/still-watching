@@ -18,6 +18,7 @@ const verb: Record<ActivityItem['kind'], string> = {
   started: 'started',
   top10: 'put in their Top 10',
   added: 'added',
+  rewatched: 'rewatched',
 };
 
 /** Adds only matter to you if you've rated or watched the title. */
@@ -67,6 +68,7 @@ export function FeedList({ items, hideName = false }: { items: ActivityItem[]; h
                 </span>
                 <span className="t-caption">
                   {a.kind === 'rated' && a.rating ? `★ ${fmtStars(toStars(a.rating))} · ` : ''}
+                  {a.kind === 'rewatched' && a.rating ? `${a.prevRating ? `★ ${fmtStars(toStars(a.prevRating))} → ` : ''}★ ${fmtStars(toStars(a.rating))} · ` : ''}
                   {(a.kind === 'added' || a.kind === 'top10') && !hideName && mine(a.titleId)}
                   {ago(hours)} ago
                 </span>

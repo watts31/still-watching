@@ -16,8 +16,9 @@ import { AddToListSheet } from './AddToListSheet';
 import { Overview, TitleHero, WhereToWatchSection, fmtRuntime } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
+import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 
-type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share';
+type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share' | 'more';
 
 /** A movie: same look as a show page, but one Mark Watched instead of seasons and episodes. */
 export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<typeof useLibrary> }) {
@@ -27,7 +28,6 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
   const onWatchlist = lib.has(movie.id);
   const myRating = lib.ratings[movie.id];
   const friendRatings = useFriends().ratingsFor(movie.id);
-  const inCustomLists = lib.top.includes(movie.id) || lib.lists.some((l) => l.showIds.includes(movie.id));
   const upcoming = movie.releaseDate && movie.releaseDate > new Date().toISOString().slice(0, 10);
 
   const meta = [
@@ -49,17 +49,15 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
             <p className="show__status">Out {shortDate(movie.releaseDate!)}</p>
           ) : watched ? (
             <Button
-              variant="secondary"
+              variant="primary"
               grow
-              className="is-on"
-              aria-pressed="true"
-              icon={<Icon name="check" size={18} strokeWidth={2.4} />}
+              icon={<Icon name="rewatch" size={18} strokeWidth={2.2} />}
               onClick={() => {
-                lib.unmarkWatched(movie.id, MOVIE_KEY);
-                showToast('Marked as not watched');
+                lib.startRewatch(movie.id);
+                showToast('Rewatch started. Your old rating is hidden until you finish');
               }}
             >
-              Watched
+              Rewatch
             </Button>
           ) : (
             <Button
@@ -69,27 +67,12 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
               onClick={() => {
                 lib.markWatched(movie.id, MOVIE_KEY);
                 showToast(`Watched ${movie.title}`);
-                if (!myRating) setSheet('rate'); // offer a rating right away
+                if (!myRating && !lib.rewatchOf(movie.id)) setSheet('rate'); // offer a rating right away (a rewatch asks at the reveal)
               }}
             >
               Mark Watched
             </Button>
           )}
-          <Button
-            variant="secondary"
-            iconOnly
-            className={inCustomLists ? 'is-on' : undefined}
-            aria-label="Add to list"
-            icon={<Icon name="lists" size={20} strokeWidth={2} />}
-            onClick={() => setSheet('lists')}
-          />
-          <Button
-            variant="secondary"
-            iconOnly
-            aria-label="Share with friends"
-            icon={<Icon name="send" size={19} strokeWidth={2} />}
-            onClick={() => setSheet('share')}
-          />
           <Button
             variant="secondary"
             iconOnly
@@ -107,9 +90,12 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
               }
             }}
           />
+          <Button variant="secondary" iconOnly aria-label="More options" icon={<Icon name="more" size={22} strokeWidth={2.4} />} onClick={() => setSheet('more')} />
         </div>
+        <RewatchBanner id={movie.id} onOptions={() => setSheet('more')} />
 
         <RatingTrio mine={myRating} everyone={movie.rating} friends={friendRatings} title={movie.title} onRate={() => setSheet('rate')} />
+        <WatchHistory id={movie.id} fmt={(r) => fmtStars(toStars(r))} />
 
         <WhereToWatchSection show={movie} onOpen={() => setSheet('watch')} />
 
@@ -135,6 +121,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
 
       {sheet === 'watch' && <WhereToWatchSheet show={movie} onClose={close} />}
       {sheet === 'lists' && <AddToListSheet show={movie} onClose={close} />}
+      {sheet === 'more' && <MoreSheet show={movie} onClose={close} onLists={() => setSheet('lists')} onShare={() => setSheet('share')} />}
       {sheet === 'trailer' && movie.trailer && <TrailerPlayer youtubeKey={movie.trailer.youtubeKey} title={movie.title} onClose={close} />}
       {sheet === 'rate' && (
         <RatingScreen
