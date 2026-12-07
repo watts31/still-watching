@@ -50,6 +50,11 @@ function AlertsSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet title="Alerts" onClose={onClose}>
+      {a.alerts.length > 0 && (
+        <button type="button" className="alerts__clear" onClick={a.clearAll}>
+          Clear all
+        </button>
+      )}
       {a.alerts.length === 0 ? (
         <div className="alerts__empty">
           <span className="alerts__empty-icon" aria-hidden="true">
@@ -64,6 +69,7 @@ function AlertsSheet({ onClose }: { onClose: () => void }) {
               key={al.id}
               al={al}
               fresh={al.at > seenBefore}
+              onDismiss={() => a.dismiss(al.id)}
               onOpen={() => {
                 onClose();
                 a.open(al);
@@ -76,11 +82,11 @@ function AlertsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-function AlertRow({ al, fresh, onOpen }: { al: Alert; fresh: boolean; onOpen: () => void }) {
+function AlertRow({ al, fresh, onOpen, onDismiss }: { al: Alert; fresh: boolean; onOpen: () => void; onDismiss: () => void }) {
   const { get } = useCatalog();
   const t = al.titleId ? get(al.titleId) : undefined;
   return (
-    <li>
+    <li className="alert-item">
       <button type="button" className={`alert${fresh ? ' is-new' : ''}`} onClick={onOpen}>
         <span className="alert__lead">
           {al.person ? (
@@ -103,6 +109,9 @@ function AlertRow({ al, fresh, onOpen }: { al: Alert; fresh: boolean; onOpen: ()
           <span className="t-caption">{since(al.at)}</span>
         </span>
         {fresh && <span className="alert__dot" aria-label="New" />}
+      </button>
+      <button type="button" className="alert__x" aria-label="Clear this alert" onClick={onDismiss}>
+        <Icon name="close" size={14} strokeWidth={2.4} />
       </button>
     </li>
   );

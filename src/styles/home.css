@@ -419,3 +419,42 @@
 .alerts__empty p {
   margin: 0;
 }
+.alerts__clear {
+  display: block;
+  margin: -6px 0 var(--space-2) auto;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #8fb6ff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alert-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.alert-item .alert {
+  padding-right: 40px;
+}
+.alert-item .alert__dot {
+  margin-right: 4px;
+}
+.alert__x {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.alert-item .alert.is-new ~ .alert__x {
+  right: 18px;
+}

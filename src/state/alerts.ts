@@ -25,6 +25,8 @@ export interface Alert {
 
 const SEEN_KEY = 'still-watching.alertsSeenAt';
 const FIRST_KEY = 'still-watching.alertsFirstSeen';
+const CLEARED_KEY = 'still-watching.alertsClearedAt';
+const HIDDEN_KEY = 'still-watching.alertsHidden';
 const read = <T,>(k: string, fallback: T): T => {
   try {
     const v = localStorage.getItem(k);
@@ -53,6 +55,8 @@ export function useAlerts() {
   const { get } = useCatalog();
   const [seenAt, setSeenAt] = useState<string>(() => read(SEEN_KEY, ''));
   // Things with no timestamp of their own (requests, new friends) get the time we first noticed them.
+  const [clearedAt, setClearedAt] = useState<string>(() => read(CLEARED_KEY, ''));
+  const [hidden, setHidden] = useState<string[]>(() => read(HIDDEN_KEY, []));
   const [firstSeen, setFirstSeen] = useState<Record<string, string>>(() => read(FIRST_KEY, {}));
 
   const raw = useMemo(() => {
@@ -123,6 +127,7 @@ export function useAlerts() {
   const alerts: Alert[] = raw
     .map((a) => ({ ...a, at: a.at ?? firstSeen[a.id] ?? new Date().toISOString() }))
     .filter((a) => Date.now() - Date.parse(a.at) < 30 * 864e5 || a.id.startsWith('req:'))
+    .filter((a) => a.at > clearedAt && !hidden.includes(a.id))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 40);
   const unread = alerts.filter((a) => a.at > seenAt).length;
@@ -137,5 +142,18 @@ export function useAlerts() {
       write(SEEN_KEY, now);
     },
     open: (a: Alert) => navigate(a.go),
+    /** Clear everything showing now; anything newer still comes in. */
+    clearAll: () => {
+      const now = new Date().toISOString();
+      setClearedAt(now);
+      write(CLEARED_KEY, now);
+      setSeenAt(now);
+      write(SEEN_KEY, now);
+    },
+    dismiss: (id: string) => {
+      const next = [...new Set([...hidden, id])].slice(-300);
+      setHidden(next);
+      write(HIDDEN_KEY, next);
+    },
   };
 }
