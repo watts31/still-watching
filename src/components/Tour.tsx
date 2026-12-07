@@ -308,8 +308,8 @@ const slides: Slide[] = [
   },
   {
     eyebrow: 'Flick Pick',
-    title: 'Can’t decide? Swipe together.',
-    body: 'Everyone swipes the same picks. When you all like the same one, it’s a match.',
+    title: 'Can’t decide what to watch?',
+    body: 'Start a Flick Pick and everyone swipes through the same options. The first one you all like is a match, and that’s what you’re watching tonight.',
     art: (
       <div className="tour-art">
         <div className="tour-swipe">

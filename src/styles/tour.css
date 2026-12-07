@@ -408,6 +408,10 @@
   animation: none;
   opacity: 0;
 }
+/* Tall phones: a little more presence for the artwork (there's room to spare). */
+@media (min-height: 760px) {
+  .tour-art { transform: scale(1.15); }
+}
 @media (max-height: 700px) {
   .tour-art { transform: scale(0.82); }
   .tour__title { font-size: 28px; line-height: 32px; }
