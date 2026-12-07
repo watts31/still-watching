@@ -24,6 +24,7 @@ import { SignInSheet } from './SignInSheet';
 import { AccountPanel, ServicesPicker } from '../Settings/Settings';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
+import { SaveAccountSheet } from './SaveAccountSheet';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
 type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account';
@@ -213,6 +214,7 @@ function SettingsPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const go = (id: Section) => navigate({ name: 'me', id });
   return (
     <>
@@ -242,11 +244,18 @@ function SettingsPage() {
 
       <p className="me-group">Account</p>
       <nav className="me-menu" aria-label="Account">
+        {account.isGuest && (
+          <button type="button" className="me-row me-row--save" onClick={() => setSaving(true)}>
+            <span className="me-row__label">Save Your Account</span>
+            <span className="me-row__value">Guest</span>
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+          </button>
+        )}
         {account.session ? (
           <>
             <button type="button" className="me-row" onClick={() => go('account')}>
               <span className="me-row__label">Account & Privacy</span>
-              <span className="me-row__value me-row__value--clip">{account.email}</span>
+              <span className="me-row__value me-row__value--clip">{account.email ?? 'Guest'}</span>
               <Icon name="chevronRight" size={24} strokeWidth={1.6} />
             </button>
             <button
@@ -259,7 +268,9 @@ function SettingsPage() {
                 showToast('Signed out. Your library is safe in your account');
               }}
             >
-              <span className="me-row__label">{confirmOut ? 'Tap again to sign out' : 'Sign Out'}</span>
+              <span className={`me-row__label${confirmOut && account.isGuest ? ' is-danger' : ''}`}>
+                {confirmOut ? (account.isGuest ? 'Tap again: a guest’s stuff is lost when signing out' : 'Tap again to sign out') : 'Sign Out'}
+              </span>
             </button>
           </>
         ) : (
@@ -292,6 +303,7 @@ function SettingsPage() {
 
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
       {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
+      {saving && <SaveAccountSheet onClose={() => setSaving(false)} />}
     </>
   );
 }

@@ -14,6 +14,7 @@ import { AvatarPicker } from '../Profile/AvatarPicker';
 import { SignInSheet } from '../Profile/SignInSheet';
 import { ServicesPicker } from '../Settings/Settings';
 import { TitleGrid } from './TitleGrid';
+import { SaveAccountSheet } from '../Profile/SaveAccountSheet';
 import { FocusPicker } from '../../components/FocusPicker';
 
 /**
@@ -55,8 +56,8 @@ export function Setup({ id }: { id: string }) {
 
   // Already signed in? The account step has nothing to do.
   useEffect(() => {
-    if (step === 'account' && signedIn) next();
-  }, [step, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (step === 'account' && signedIn && !account.isGuest) next();
+  }, [step, signedIn, account.isGuest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const progress = Math.max(0, Math.min(1, index / (steps.length - 1)));
 
@@ -133,7 +134,32 @@ function Step({ title, body, cta, onNext, children, wide }: { title: string; bod
 }
 
 function AccountStep({ onNext }: { onNext: () => void }) {
+  const account = useAccount();
   const [signingIn, setSigningIn] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (account.isGuest) {
+    return (
+      <>
+        <div className="setup__head setup__head--center">
+          <span className="setup__icon" aria-hidden="true">
+            <img src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" />
+          </span>
+          <h1 className="setup__title">Save your account</h1>
+          <p className="setup__lede">You’re using a guest account. Save it with Google or email so you never lose your shows, ratings or friends.</p>
+        </div>
+        <div className="setup__foot">
+          <Button variant="primary" onClick={() => setSaving(true)}>
+            Save My Account
+          </Button>
+          <button type="button" className="setup__later" onClick={onNext}>
+            Not now
+          </button>
+        </div>
+        {saving && <SaveAccountSheet onClose={() => setSaving(false)} />}
+      </>
+    );
+  }
   return (
     <>
       <div className="setup__head setup__head--center">
@@ -164,6 +190,20 @@ function AccountStep({ onNext }: { onNext: () => void }) {
         >
           Create Account or Sign In
         </Button>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            saveSetupStep('you');
+            setBusy(true);
+            const err = await account.signInAsGuest();
+            setBusy(false);
+            if (err) return showToast(err);
+            onNext();
+          }}
+        >
+          {busy ? 'One sec…' : 'Continue as Guest'}
+        </Button>
         <button type="button" className="setup__later" onClick={onNext}>
           Not now
         </button>
@@ -183,7 +223,7 @@ function YouStep({ onNext }: { onNext: () => void }) {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const check = useHandleCheck(handle);
-  const wantsHandle = Boolean(account.session) && fr.usernamesReady;
+  const wantsHandle = Boolean(account.session) && !account.isGuest && fr.usernamesReady;
 
   // Suggest a username from the name until they type their own.
   useEffect(() => {

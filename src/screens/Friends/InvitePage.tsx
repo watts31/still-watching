@@ -73,15 +73,34 @@ export function InvitePage({ code }: { code: string }) {
                 {busy ? 'Adding…' : `Add ${name}`}
               </Button>
             ) : (
-              <Button
-                variant="primary"
-                onClick={() => {
-                  rememberInvite(code); // accepted automatically once you're signed in
-                  setSigningIn(true);
-                }}
-              >
-                Sign In to Accept
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={async () => {
+                    rememberInvite(code); // accepted automatically once you're signed in
+                    setBusy(true);
+                    const err = await account.signInAsGuest();
+                    setBusy(false);
+                    if (err) {
+                      showToast(err);
+                      setSigningIn(true);
+                    }
+                  }}
+                >
+                  {busy ? 'Joining…' : 'Join as Guest'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    rememberInvite(code);
+                    setSigningIn(true);
+                  }}
+                >
+                  Sign In with Google or Email
+                </Button>
+                <p className="invite__fine">Guest is one tap. You can save your account anytime.</p>
+              </>
             )}
           </>
         )}

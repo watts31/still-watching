@@ -102,7 +102,7 @@ export function AccountPanel() {
           <div className="settings__rows">
             <div className="settings__row">
               <span>Signed in as</span>
-              <span className="settings__value">{account.email}</span>
+              <span className="settings__value">{account.email ?? 'Guest account'}</span>
             </div>
             <div className="settings__row">
               <span>Library</span>

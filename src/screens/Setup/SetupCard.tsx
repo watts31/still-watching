@@ -13,12 +13,13 @@ export function SetupCard() {
   const fr = useFriends();
   const [hidden, setHidden] = useState(setupCardHidden);
   const signedIn = Boolean(account.session);
+  const guest = account.isGuest;
   if (hidden || account.session === undefined) return null;
 
   const items = [
-    { key: 'account', label: 'Create your account', done: signedIn, step: 'account' },
+    { key: 'account', label: guest ? 'Save your guest account' : 'Create your account', done: signedIn && !guest, step: 'account' },
     { key: 'name', label: 'Add your name', done: Boolean(lib.name), step: 'you' },
-    ...(signedIn && fr.usernamesReady ? [{ key: 'username', label: 'Pick a username', done: Boolean(fr.myUsername), step: 'you' }] : []),
+    ...(signedIn && !guest && fr.usernamesReady ? [{ key: 'username', label: 'Pick a username', done: Boolean(fr.myUsername), step: 'you' }] : []),
     { key: 'services', label: 'Choose your streaming services', done: lib.services.length > 0, step: 'services' },
     { key: 'titles', label: 'Add 3 shows or movies', done: lib.shows.length >= 3, step: 'shows' },
     ...(signedIn ? [{ key: 'friend', label: 'Add a friend', done: fr.friends.length > 0, step: 'friends' }] : []),

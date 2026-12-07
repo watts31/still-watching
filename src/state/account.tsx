@@ -31,6 +31,14 @@ interface AccountApi {
   signOut: () => Promise<void>;
   /** Permanently delete your account and everything in it. Returns an error message, or null. */
   deleteAccount: () => Promise<string | null>;
+  /** Signed in as a guest (no email yet): works like an account, but lost if this phone's data is cleared. */
+  isGuest: boolean;
+  /** Start a guest account: one tap, no email. */
+  signInAsGuest: () => Promise<string | null>;
+  /** Keep a guest's account for good by adding Google (leaves the app and comes back). */
+  saveWithGoogle: () => Promise<string | null>;
+  /** Keep a guest's account for good by adding an email (they confirm with a link). */
+  saveWithEmail: (email: string) => Promise<string | null>;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -93,7 +101,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         else if (signInLinkError) showToast(/expired|invalid/i.test(signInLinkError) ? 'That sign-in link expired. Send a new one' : 'That sign-in link didn’t work. Send a new one');
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'USER_UPDATED' && s?.user.is_anonymous === false && s.user.identities?.length) supabase.auth.refreshSession().catch(() => {});
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -219,6 +230,27 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return error ? friendlyError(error.message) : null;
   }, []);
 
+  const signInAsGuest = useCallback(async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (!error) return null;
+    return /anonymous.*disabled|not enabled/i.test(error.message) ? 'Guest accounts aren’t turned on yet.' : friendlyError(error.message);
+  }, []);
+
+  const saveWithGoogle = useCallback(async () => {
+    const { error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: appUrl() } });
+    if (!error) return null;
+    if (/manual linking/i.test(error.message)) return 'Saving guest accounts isn’t turned on yet.';
+    if (/already|exists|linked/i.test(error.message)) return 'That Google account already has its own account here. Use a different one, or save with email.';
+    return friendlyError(error.message);
+  }, []);
+
+  const saveWithEmail = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: appUrl() });
+    if (!error) return null;
+    if (/already|exists|registered/i.test(error.message)) return 'That email already has an account. Use a different email, or save with Google.';
+    return friendlyError(error.message);
+  }, []);
+
   const verifyCode = useCallback(async (email: string, code: string) => {
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
     return error ? friendlyError(error.message) : null;
@@ -249,8 +281,23 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [userId, replaceAll]);
 
   const api = useMemo<AccountApi>(
-    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount }),
-    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount],
+    () => ({
+      session,
+      email: session?.user.email || undefined,
+      userId,
+      sync,
+      syncError,
+      sendCode,
+      signInWithGoogle,
+      verifyCode,
+      signOut,
+      deleteAccount,
+      isGuest: Boolean(session?.user.is_anonymous),
+      signInAsGuest,
+      saveWithGoogle,
+      saveWithEmail,
+    }),
+    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount, signInAsGuest, saveWithGoogle, saveWithEmail],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }

@@ -354,6 +354,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       },
       setUsername: async (u) => {
         const name = cleanUsername(u);
+        const { data: who } = await supabase.auth.getUser();
+        if (who.user?.is_anonymous) return 'Save your account first, then you can pick a username.';
         if (!USERNAME_RE.test(name)) return 'Use 3–20 letters, numbers, dots or underscores.';
         const { error } = await supabase.from('profiles').update({ username: name }).eq('id', me!);
         if (error) return (error as { code?: string }).code === '23505' ? 'That username is taken.' : 'Couldn’t save. Try again.';
