@@ -13,7 +13,19 @@ const ALIASES: Record<string, string> = {
   'prime video': 'prime video',
   'amazon video': 'amazon video',
   'disney plus': 'disney+',
-  'apple tv plus': 'apple tv+',
+  // Apple renamed Apple TV+ to just "Apple TV" (Oct 2025). Its rent/buy store is "Apple TV Store".
+  'apple tv plus': 'apple tv',
+  'apple tv+': 'apple tv',
+  'amazon freevee': 'freevee',
+  'tubi tv': 'tubi',
+  'plex player': 'plex',
+  'roku channel': 'the roku channel',
+  'hulu with live tv': 'hulu + live tv',
+  'directv stream': 'directv',
+  'sling tv orange and blue': 'sling tv',
+  'fubo': 'fubotv',
+  'paramount plus with showtime': 'paramount+',
+  'paramount+ with showtime': 'paramount+',
   'paramount plus': 'paramount+',
   'peacock premium': 'peacock',
   'peacock premium plus': 'peacock',
@@ -37,7 +49,7 @@ export const MAJOR: Provider[] = [
   { id: 337, name: 'Disney+' },
   { id: 1899, name: 'HBO Max' },
   { id: 15, name: 'Hulu' },
-  { id: 350, name: 'Apple TV+' },
+  { id: 350, name: 'Apple TV' },
   { id: 386, name: 'Peacock' },
   { id: 531, name: 'Paramount+' },
   { id: 43, name: 'Starz' },
@@ -46,6 +58,35 @@ export const MAJOR: Provider[] = [
   { id: 73, name: 'Tubi' },
   { id: 300, name: 'Pluto TV' },
 ];
+
+/** Rent/buy stores and JustWatch's own extras: not services you "have", so they stay out of the picker. */
+const STORE = /^(amazon video|apple tv store|google play movies|fandango at home|microsoft store|vudu|redbox|spectrum on demand|amc on demand|justwatch\b.*)$/;
+export const isStore = (p: Provider) => STORE.test(baseName(p.name));
+
+/** How the picker groups services. */
+const POPULAR = ['netflix', 'prime video', 'disney+', 'hbo max', 'hulu', 'apple tv', 'peacock', 'paramount+'];
+const LIVE = ['youtube tv', 'hulu + live tv', 'sling tv', 'fubotv', 'philo', 'directv'];
+const FREE = ['tubi', 'pluto tv', 'the roku channel', 'plex', 'youtube', 'kanopy', 'hoopla', 'freevee', 'crackle', 'fandango at home free'];
+export function serviceGroup(p: Provider): 'Popular' | 'Live TV' | 'Free' | 'More' {
+  const b = baseName(p.name);
+  if (POPULAR.includes(b)) return 'Popular';
+  if (LIVE.includes(b)) return 'Live TV';
+  if (FREE.includes(b)) return 'Free';
+  return 'More';
+}
+
+/** Your saved picks, tidied: no stores, no doubles (e.g. "Apple TV+" and "Apple TV"). */
+export function cleanServices(ps: Provider[]): Provider[] {
+  const seen = new Set<string>();
+  return ps
+    .filter((p) => {
+      const b = baseName(p.name);
+      if (isStore(p) || seen.has(b)) return false;
+      seen.add(b);
+      return true;
+    })
+    .map((p) => ({ ...p, name: serviceName(p) }));
+}
 
 /** A service's current name ("Max" → "HBO Max"). */
 export const serviceName = (p: Provider) => MAJOR.find((m) => baseName(m.name) === baseName(p.name))?.name ?? p.name;
@@ -80,6 +121,7 @@ export function serviceChoices(): Promise<Provider[]> {
       const seen = new Map<string, { p: Provider; rank: number }>();
       for (const r of [...a.results, ...b.results]) {
         if (/channel|with ads|free with|kids/i.test(r.provider_name)) continue;
+        if (isStore({ id: r.provider_id, name: r.provider_name })) continue;
         const key = baseName(r.provider_name);
         const rank = r.display_priorities?.US ?? r.display_priority ?? 999;
         const cur = seen.get(key);

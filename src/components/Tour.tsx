@@ -242,7 +242,7 @@ const slides: Slide[] = [
     body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
     art: (
       <div className="tour-art tour-services">
-        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV+'].map((n, i) => (
+        {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV'].map((n, i) => (
           <span key={n} className={`tour-chip tour-service${i < 3 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 70}ms` }}>
             {i < 3 && <Icon name="check" size={12} strokeWidth={3} />}
             {n}

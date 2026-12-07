@@ -3,7 +3,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Provider } from '../../data/types';
-import { baseName, isMine, MAJOR, serviceChoices } from '../../lib/services';
+import { isMine, serviceChoices, serviceGroup } from '../../lib/services';
 import { showToast } from '../../lib/toast';
 import { useAccount, type SyncStatus } from '../../state/account';
 import { useFriends } from '../../state/friends';
@@ -55,13 +55,9 @@ export function ServicesPicker() {
             {(() => {
               const term = q.trim().toLowerCase();
               const shown = term ? choices.filter((p) => p.name.toLowerCase().includes(term)) : choices;
-              const majorKeys = new Set(MAJOR.map((m) => baseName(m.name)));
               const groups = term
                 ? [{ label: '', items: shown }]
-                : [
-                    { label: 'Popular', items: shown.filter((p) => majorKeys.has(baseName(p.name))) },
-                    { label: 'More services', items: shown.filter((p) => !majorKeys.has(baseName(p.name))) },
-                  ];
+                : (['Popular', 'Live TV', 'Free', 'More'] as const).map((label) => ({ label, items: shown.filter((p) => serviceGroup(p) === label) }));
               if (!shown.length) return <p className="settings__note">No service matches “{q.trim()}”.</p>;
               return groups.filter((g) => g.items.length).map((g) => (
                 <div key={g.label || 'results'}>

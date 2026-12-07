@@ -1,3 +1,4 @@
+import { cleanServices } from '../lib/services';
 /**
  * Your library: shows you follow, episodes you've watched, ratings, dropped shows and custom lists.
  * Updates instantly (optimistic) and saves on this device.
@@ -172,7 +173,7 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     top: saved.top ?? [],
     name: saved.name ?? '',
     bio: saved.bio ?? '',
-    services: saved.services ?? [],
+    services: cleanServices(saved.services ?? []),
     avatar: saved.avatar,
     pinned: saved.pinned,
   };
