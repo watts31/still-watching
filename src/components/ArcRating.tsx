@@ -56,6 +56,8 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
   const [popKey, setPopKey] = useState(0);
   const [justSaved, setJustSaved] = useState(0);
   const dragging = useRef(false);
+  // Recent values while dragging, so lifting your finger (which rolls the contact point) can't nudge the score.
+  const trail = useRef<{ t: number; v: number }[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
   // The saved rating changed from outside (e.g. removed): start over from it.
@@ -121,14 +123,29 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
     dragging.current = true;
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
-    preview(valueAt(p.x, p.y));
+    const v0 = valueAt(p.x, p.y);
+    trail.current = [{ t: performance.now(), v: v0 }];
+    preview(v0);
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     if (!dragging.current) return;
     const p = toSvg(e);
-    if (p) preview(valueAt(p.x, p.y));
+    if (!p) return;
+    const v1 = valueAt(p.x, p.y);
+    const now = performance.now();
+    trail.current = [...trail.current.filter((x) => now - x.t < 400), { t: now, v: v1 }];
+    preview(v1);
   };
   const onUp = () => {
+    if (dragging.current) {
+      // Settle on where your finger rested just before lifting (~120ms ago), not the lift itself.
+      const now = performance.now();
+      const steady = [...trail.current].reverse().find((x) => now - x.t >= 120);
+      const last = trail.current[trail.current.length - 1];
+      // Only undo a small wobble; a real flick-and-release keeps where you ended.
+      if (steady && last && Math.abs(steady.v - last.v) <= 0.3) preview(steady.v);
+    }
+    trail.current = [];
     dragging.current = false;
     setIsDragging(false);
   };
