@@ -209,6 +209,13 @@ export function NotifyToggles() {
       <p className="settings__note">Watch for a while without friends getting updates. It turns itself back off.</p>
       <QuietButton className="quiet-btn--wide" onClick={() => setQuiet(true)} />
       {quiet && <QuietSheet onClose={() => setQuiet(false)} />}
+      <p className="settings__subhead">Ratings</p>
+      <Toggle
+        label="Ask me to rate as I watch"
+        detail="After you mark an episode, a small bar offers to rate it, or the season or show when you finish one."
+        on={lib.data.askToRate !== false}
+        onChange={(v) => lib.setPrefs({ askToRate: v })}
+      />
       <p className="settings__subhead">Suggestions</p>
       <Toggle
         label="When friends watch my suggestions"

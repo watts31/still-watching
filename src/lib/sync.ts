@@ -49,6 +49,10 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     shareRecProgress: preferred.shareRecProgress ?? other.shareRecProgress,
     quietUntil: preferred.quietUntil ?? other.quietUntil,
     rewatch: preferred.rewatch ?? other.rewatch,
+    seasonRatings: Object.fromEntries(
+      [...new Set([...Object.keys(other.seasonRatings ?? {}), ...Object.keys(preferred.seasonRatings ?? {})])].map((id) => [id, { ...(other.seasonRatings?.[id] ?? {}), ...(preferred.seasonRatings?.[id] ?? {}) }]),
+    ),
+    askToRate: preferred.askToRate ?? other.askToRate,
     history: preferred.history ?? other.history,
     quietTitles: union(preferred.quietTitles ?? [], other.quietTitles ?? []),
     hiddenRecs: union(preferred.hiddenRecs ?? [], other.hiddenRecs ?? []),

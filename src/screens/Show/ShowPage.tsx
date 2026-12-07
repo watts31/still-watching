@@ -24,6 +24,7 @@ import { Overview, TitleHero, WhereToWatchSection } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
+import { SeasonRateScreen } from './RateTargets';
 
 type OpenSheet =
   | null
@@ -35,6 +36,7 @@ type OpenSheet =
   | { kind: 'rec' }
   | { kind: 'share' }
   | { kind: 'more' }
+  | { kind: 'rateSeason'; season: number }
   | { kind: 'episode'; ep: Episode }
   | { kind: 'catch-up'; ep: Episode; earlier: Episode[] };
 
@@ -84,6 +86,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
   const seasonEps = show.episodes.filter((e) => e.season === season);
   const seasonAired = seasonEps.filter((e) => hasAired(e));
   const seasonDone = seasonAired.length > 0 && seasonAired.every((e) => watched.has(episodeKey(e)));
+  const seasonRating = lib.seasonRating(show.id, season);
 
   const meta = [
     show.year,
@@ -194,21 +197,6 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             <h2 id="episodes" className="t-section-title">
               Episodes
             </h2>
-            {seasonAired.length > 0 && (
-              <button
-                type="button"
-                className="section__link"
-                onClick={() => {
-                  if (seasonDone) lib.unmarkWatched(show.id, seasonAired.map(episodeKey));
-                  else {
-                    mark(seasonAired);
-                    showToast(`Season ${season} marked watched`);
-                  }
-                }}
-              >
-                {seasonDone ? 'Unmark season' : 'Mark season watched'}
-              </button>
-            )}
           </div>
 
           {seasons.length > 1 && (
@@ -233,6 +221,35 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
             </div>
           )}
 
+          {seasonAired.length > 0 && (
+            <div className="season-bar">
+              {seasonAired.some((e) => watched.has(episodeKey(e))) ? (
+                <button type="button" className={`season-bar__rate${seasonRating ? ' is-rated' : ''}`} onClick={() => setSheet({ kind: 'rateSeason', season })}>
+                  <Icon name="star" size={16} strokeWidth={2} />
+                  {seasonRating ? `Season ${season} · ${fmtStars(toStars(seasonRating))}` : `Rate Season ${season}`}
+                </button>
+              ) : (
+                <span className="season-bar__count">{seasonAired.length} episodes</span>
+              )}
+              <button
+                type="button"
+                className={`season-bar__mark${seasonDone ? ' is-done' : ''}`}
+                onClick={() => {
+                  if (seasonDone) {
+                    lib.unmarkWatched(show.id, seasonAired.map(episodeKey));
+                    showToast(`Season ${season} unmarked`);
+                  } else {
+                    mark(seasonAired);
+                    showToast(`Season ${season} marked watched`);
+                  }
+                }}
+              >
+                <Icon name="check" size={16} strokeWidth={2.4} />
+                {seasonDone ? 'Watched' : 'Mark Season Watched'}
+              </button>
+            </div>
+          )}
+
           <ol className="episodes" role="tabpanel" aria-label={`Season ${season}`}>
             {!show.loaded
               ? [0, 1, 2, 3].map((i) => <li key={i} className="episode is-skeleton" aria-hidden="true" />)
@@ -254,6 +271,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}
       {sheet?.kind === 'lists' && <AddToListSheet show={show} onClose={closeSheet} />}
+      {sheet?.kind === 'rateSeason' && <SeasonRateScreen show={show} season={sheet.season} onClose={closeSheet} />}
       {sheet?.kind === 'more' && <MoreSheet show={show} onClose={closeSheet} onLists={() => setSheet({ kind: 'lists' })} onShare={() => setSheet({ kind: 'share' })} />}
       {sheet?.kind === 'episode' && <EpisodeSheet show={show} ep={sheet.ep} onToggle={toggle} onClose={closeSheet} />}
       {sheet?.kind === 'rate' && (

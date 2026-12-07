@@ -52,6 +52,10 @@ export interface LibraryState {
   quietUntil?: string;
   /** Suggestions you watched while quiet: friends never get alerts about these. */
   quietTitles?: string[];
+  /** Season ratings: showId → season number → 1–10. */
+  seasonRatings?: Record<string, Record<string, number>>;
+  /** Pop up a small "Rate it?" bar after marking an episode (default on). */
+  askToRate?: boolean;
   /** Rewatches in progress, by title: their own progress and (blind) fresh ratings. */
   rewatch?: Record<string, Rewatch>;
   /** Your ratings from earlier watches, oldest first (the current ones live in ratings/episodeRatings). */
@@ -90,14 +94,14 @@ const withRewatch = (s: LibraryState, id: string, rw: Rewatch | undefined): Libr
 };
 
 export type Focus = 'tv' | 'movie' | 'both';
-export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil'>>;
+export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil' | 'askToRate'>>;
 
 export const TOP_MAX = 10;
 
 /** Something you did (not a sync from your account): used to post activity for friends. */
 export type LibraryEvent =
   | { type: 'rate'; showId: string; rating: number | null; rewatch?: boolean }
-  | { type: 'mark'; showId: string; keys: string[]; before: string[]; rewatch?: boolean }
+  | { type: 'mark'; showId: string; keys: string[]; before: string[]; rewatch?: boolean; quiet?: boolean }
   /** You finished a rewatch: before and after ratings (stored scale). */
   | { type: 'rewatched'; showId: string; before?: number; after?: number }
   /** Put on a list: your watchlist (listName undefined), a custom list, or your Top 10. `added` false = taken off. */
@@ -122,6 +126,7 @@ type Action =
   | { type: 'setAvatar'; avatar?: AvatarChoice }
   | { type: 'setPinned'; showId?: string }
   | { type: 'hideRec'; showId: string; hidden: boolean }
+  | { type: 'rateSeason'; showId: string; season: number; rating: number | null }
   | { type: 'startRewatch'; showId: string }
   | { type: 'stopRewatch'; showId: string }
   | { type: 'finishRewatch'; showId: string }
@@ -150,6 +155,12 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       };
     case 'setPinned':
       return { ...state, pinned: action.showId };
+    case 'rateSeason': {
+      const forShow = { ...(state.seasonRatings?.[action.showId] ?? {}) };
+      if (action.rating === null) delete forShow[String(action.season)];
+      else forShow[String(action.season)] = cleanStored(action.rating);
+      return { ...state, seasonRatings: { ...(state.seasonRatings ?? {}), [action.showId]: forShow } };
+    }
     case 'startRewatch': {
       if (state.rewatch?.[action.showId]) return state;
       const round = (state.history?.[action.showId]?.length ?? 0) + 2;
@@ -303,6 +314,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     quietUntil: saved.quietUntil,
     quietTitles: saved.quietTitles ?? [],
     rewatch: saved.rewatch ?? {},
+    seasonRatings: saved.seasonRatings ?? {},
+    askToRate: saved.askToRate,
     history: saved.history ?? {},
   };
 }
@@ -343,7 +356,8 @@ export interface LibraryApi {
   watchedSet: (showId: string) => ReadonlySet<string>;
   addShow: (showId: string) => void;
   removeShow: (showId: string) => void;
-  markWatched: (showId: string, key: string | string[]) => void;
+  /** quiet: back-filling what you've already seen (no feed posts, no rating prompt). */
+  markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean }) => void;
   unmarkWatched: (showId: string, key: string | string[]) => void;
   rate: (showId: string, rating: number | null) => void;
   rateEpisode: (showId: string, key: string, rating: number | null) => void;
@@ -354,6 +368,8 @@ export interface LibraryApi {
   hideRec: (showId: string, hidden?: boolean) => void;
   hiddenRecs: string[];
   setPrefs: (prefs: Prefs) => void;
+  rateSeason: (showId: string, season: number, rating: number | null) => void;
+  seasonRating: (showId: string, season: number) => number | undefined;
   /** The rewatch in progress for a title, if any. */
   rewatchOf: (id: string) => Rewatch | undefined;
   startRewatch: (id: string) => void;
@@ -433,10 +449,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'remove', showId });
         emit({ type: 'listed', showId, added: false });
       },
-      markWatched: (showId: string, key: string | string[]) => {
+      markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean }) => {
         const before = current.current.rewatch?.[showId]?.watched ?? current.current.watched[showId] ?? [];
         dispatch({ type: 'mark', showId, keys: asList(key) });
-        emit({ type: 'mark', showId, keys: asList(key), before, rewatch: Boolean(current.current.rewatch?.[showId]) });
+        emit({ type: 'mark', showId, keys: asList(key), before, rewatch: Boolean(current.current.rewatch?.[showId]), quiet: opts?.quiet });
       },
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
       rate: (showId: string, rating: number | null) => {
@@ -450,6 +466,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       hideRec: (showId: string, hidden = true) => dispatch({ type: 'hideRec', showId, hidden }),
       setPrefs: (prefs: Prefs) => dispatch({ type: 'setPrefs', prefs }),
       startRewatch: (id: string) => dispatch({ type: 'startRewatch', showId: id }),
+      rateSeason: (showId: string, season: number, rating: number | null) => dispatch({ type: 'rateSeason', showId, season, rating }),
       stopRewatch: (id: string) => dispatch({ type: 'stopRewatch', showId: id }),
       setRewatchBlind: (id: string, blind: boolean) => dispatch({ type: 'rewatchBlind', showId: id, blind }),
       finishRewatch: (id: string) => {
@@ -514,6 +531,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       episodeRatings: shown.episodeRatings,
       episodeRating: (showId, key) => shown.episodeRatings[showId]?.[key],
       rewatchOf: (id) => state.rewatch?.[id],
+      seasonRating: (showId, season) => state.seasonRatings?.[showId]?.[String(season)],
       historyOf: (id) => state.history?.[id] ?? [],
       has,
       isDropped: (id) => state.dropped.includes(id),

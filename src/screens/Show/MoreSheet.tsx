@@ -1,6 +1,7 @@
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
-import { MOVIE_KEY, type Show } from '../../data/types';
+import { episodeKey, MOVIE_KEY, type Show } from '../../data/types';
+import { hasAired } from '../../lib/progress';
 import { showToast } from '../../lib/toast';
 import { useLibrary } from '../../state/library';
 
@@ -23,6 +24,22 @@ export function MoreSheet({ show, onClose, onLists, onShare }: { show: Show; onC
         {row('Add to a List', 'lists', onLists)}
         {row('Share with Friends', 'send', onShare)}
       </div>
+
+      {!rw && !isMovie && show.loaded && (() => {
+        const aired = show.episodes.filter((e) => hasAired(e));
+        const seen = lib.watchedSet(show.id);
+        const left = aired.filter((e) => !seen.has(episodeKey(e)));
+        if (!left.length) return null;
+        return (
+          <div className="me-menu more-gap">
+            {row('I’ve Seen It All', 'check', () => {
+              lib.markWatched(show.id, left.map(episodeKey), { quiet: true });
+              showToast(`Marked all of ${show.title} watched`);
+              onClose();
+            })}
+          </div>
+        );
+      })()}
 
       {rw ? (
         <>

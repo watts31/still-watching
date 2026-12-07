@@ -281,6 +281,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         return;
       }
       if ((e.type === 'mark' || e.type === 'rate') && e.rewatch) return;
+      if (e.type === 'mark' && e.quiet) return; // back-filling old watches: don't flood friends' feeds
       if (e.type === 'listed') {
         const key = `${e.showId}|${e.top ? 'top' : e.listName ?? 'watchlist'}`;
         clearTimeout(timers.get(key));

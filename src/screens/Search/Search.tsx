@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMarkSeen } from '../../lib/useMarkSeen';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import { searchAll, tmdbEnabled, trendingAll, type SearchResult } from '../../lib/tmdb';
@@ -96,6 +97,7 @@ function ResultRow({ result }: { result: SearchResult }) {
   const seed = { kind: result.kind, tmdbId: result.tmdbId, title: result.title, posterPath: result.posterPath, backdropPath: result.backdropPath };
   const meta = [result.year, result.rating ? `★ ${fmtPublic(result.rating)}` : undefined].filter(Boolean).join(' · ');
   const home = result.kind === 'movie' ? 'Movies to Watch' : 'Your Shows';
+  const markSeen = useMarkSeen();
 
   return (
     <li className="result">
@@ -125,7 +127,13 @@ function ResultRow({ result }: { result: SearchResult }) {
           if (added) return;
           catalog.ensure(seed);
           lib.addShow(id);
-          showToast(`Added ${result.title} to ${home}`);
+          showToast(`Added ${result.title} to ${home}`, 5000, {
+            label: 'Already Seen It',
+            run: async () => {
+              const ok = await markSeen(id);
+              showToast(ok ? `Marked ${result.title} as watched` : 'Couldn’t load the episodes. Try from its page');
+            },
+          });
         }}
       >
         <Icon name={added ? 'check' : 'plus'} size={18} strokeWidth={2.4} />
