@@ -231,7 +231,7 @@ img {
 /* "Back to top" pill after returning to a tab partway down. */
 .back-to-top {
   position: fixed;
-  top: calc(var(--app-header-h) + 10px);
+  bottom: calc(var(--tab-bar-height) + 16px + env(safe-area-inset-bottom));
   left: 50%;
   z-index: 39;
   display: inline-flex;
@@ -250,7 +250,7 @@ img {
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, -12px);
+  transform: translate(-50%, 14px);
   transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .back-to-top.is-on {
