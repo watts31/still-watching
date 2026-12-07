@@ -1048,3 +1048,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.rec-tile,
+.swap-row__main {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

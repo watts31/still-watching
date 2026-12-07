@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLongPress } from '../../lib/useLongPress';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -49,7 +50,15 @@ export function SwapPage({ friendId }: { friendId: string }) {
     const inMine = lib.shows.includes(r.titleId) || (lib.watched[r.titleId]?.length ?? 0) > 0;
     return (
       <li className="swap-row">
-        <button type="button" className="swap-row__main" onClick={() => navigate({ name: 'show', id: r.titleId })}>
+        <HoldMain
+          onOpen={() => navigate({ name: 'show', id: r.titleId })}
+          onHold={() => {
+            if (tab !== 'me') return;
+            const hidden = lib.hiddenRecs.includes(r.titleId);
+            lib.hideRec(r.titleId, !hidden);
+            showToast(hidden ? 'Back on Home' : 'Hidden from Home');
+          }}
+        >
           <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w154" alt="" className="swap-row__poster" />
           <span className="swap-row__text">
             <span className="t-row-title">{t?.title ?? ' '}</span>
@@ -58,9 +67,12 @@ export function SwapPage({ friendId }: { friendId: string }) {
               {tab === 'them' ? `${first}: ` : ''}
               {st.text}
             </span>
-            <span className="t-caption">{since(r.at)}</span>
+            <span className="t-caption">
+              {since(r.at)}
+              {tab === 'me' && lib.hiddenRecs.includes(r.titleId) ? ' · Hidden from Home' : ''}
+            </span>
           </span>
-        </button>
+        </HoldMain>
         {tab === 'me' && !inMine ? (
           <button
             type="button"
@@ -149,5 +161,15 @@ export function SwapPage({ friendId }: { friendId: string }) {
         />
       )}
     </main>
+  );
+}
+
+/** A suggestion row: tap to open; press and hold (on For You) to hide it from Home or bring it back. */
+function HoldMain({ onOpen, onHold, children }: { onOpen: () => void; onHold: () => void; children: ReactNode }) {
+  const { handlers, fired } = useLongPress(onHold);
+  return (
+    <button type="button" className="swap-row__main" {...handlers} onClick={() => !fired.current && onOpen()}>
+      {children}
+    </button>
   );
 }

@@ -45,6 +45,7 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     avatar: preferred.avatar ?? other.avatar,
     pinned: preferred.pinned ?? other.pinned,
     focus: preferred.focus ?? other.focus,
+    hiddenRecs: union(preferred.hiddenRecs ?? [], other.hiddenRecs ?? []),
   };
 }
 
