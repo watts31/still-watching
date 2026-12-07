@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -7,7 +7,8 @@ import { openTour } from '../../components/Tour';
 import { FocusPicker } from '../../components/FocusPicker';
 import { Sheet } from '../../components/Sheet';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
-import { badgeStates } from '../../lib/badges';
+import { badgeStates, tierClass } from '../../lib/badges';
+import { BadgeMedal } from '../../components/BadgeMedal';
 import { fmtStars, toStars } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { fmtHours, profileStats, topCandidates, type ProfileStats } from '../../lib/stats';
@@ -25,19 +26,20 @@ import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'focus' | 'services' | 'account';
+type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
   ratings: 'Ratings',
   badges: 'Badges',
   stats: 'Stats & Taste',
   activity: 'Activity',
+  settings: 'Settings',
   focus: 'Shows or Movies',
   services: 'Streaming Services',
   account: 'Account',
 };
 
-/** Your profile: your picture and name up top, then everything else one tap away. */
+/** Your profile, as a showcase: who you are, your Top 10, badges, taste and latest ratings. Settings live behind the gear. */
 export function Profile() {
   const lib = useLibrary();
   const { get } = useCatalog();
@@ -47,26 +49,23 @@ export function Profile() {
   const stats = useMemo(() => profileStats(lib, get), [lib, get]);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
-  const [confirmOut, setConfirmOut] = useState(false);
   const name = lib.name || 'You';
   const badges = badgeStates(stats, lib);
-  const earned = badges.reduce((n, b) => n + b.level, 0);
   const go = (id: Section) => navigate({ name: 'me', id });
 
-  const mine: { id: Section; label: string; detail?: string }[] = [
-    { id: 'top10', label: 'Your Top 10', detail: lib.top.length ? `${lib.top.length} of 10` : undefined },
-    { id: 'ratings', label: 'Ratings', detail: stats.ratingTotal ? String(stats.ratingTotal) : undefined },
-    { id: 'badges', label: 'Badges', detail: `${earned} earned` },
-    { id: 'stats', label: 'Stats & Taste', detail: `${fmtHours(stats.minutes)} hrs` },
-    { id: 'activity', label: 'Activity' },
-  ];
+  // Best badges first: highest tier, then closest to the next one.
+  const shownBadges = [...badges].sort((a, b) => b.level - a.level || b.toNext - a.toNext).slice(0, 4);
+  const maxGenre = Math.max(1, ...stats.genres.map((g) => g.count));
+  const recentRated = Object.keys(lib.ratings).reverse().slice(0, 3);
 
   return (
     <main className="screen profile">
-      <header className="me-bar">
+      <header className="me-bar me-bar--split">
         <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Icon name="chevronLeft" size={26} strokeWidth={2} />
+        </button>
+        <button type="button" className="icon-btn" aria-label="Settings" onClick={() => go('settings')}>
+          <Icon name="gear" size={22} />
         </button>
       </header>
 
@@ -77,26 +76,148 @@ export function Profile() {
         <h1 className="me-hero__name">{name}</h1>
         {fr.myUsername && <p className="me-hero__handle">@{fr.myUsername}</p>}
         {lib.bio && <p className="me-hero__bio">{lib.bio}</p>}
-        <p className="me-hero__stats">
-          {fmtHours(stats.minutes)} hours · {stats.ratingTotal} rated
-          {account.session ? ` · ${fr.friends.length} friend${fr.friends.length === 1 ? '' : 's'}` : ''}
-        </p>
         <button type="button" className="me-hero__edit" onClick={() => setEditing(true)}>
           Edit Profile
         </button>
       </section>
 
-      <nav className="me-menu" aria-label="Your stuff">
-        {mine.map((r) => (
-          <button key={r.id} type="button" className="me-row" onClick={() => go(r.id)}>
-            <span className="me-row__label">{r.label}</span>
-            {r.detail && <span className="me-row__detail">{r.detail}</span>}
-            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+      <div className="me-tiles">
+        <button type="button" className="me-tile" onClick={() => go('stats')}>
+          <b>{fmtHours(stats.minutes)}</b>
+          <span>Hours</span>
+        </button>
+        <button type="button" className="me-tile" onClick={() => go('ratings')}>
+          <b>{stats.ratingTotal}</b>
+          <span>Rated</span>
+        </button>
+        {account.session ? (
+          <button type="button" className="me-tile" onClick={() => navigate({ name: 'friends' })}>
+            <b>{fr.friends.length}</b>
+            <span>{fr.friends.length === 1 ? 'Friend' : 'Friends'}</span>
           </button>
-        ))}
-      </nav>
+        ) : (
+          <button type="button" className="me-tile" onClick={() => go('badges')}>
+            <b>{badges.reduce((n, x) => n + x.level, 0)}</b>
+            <span>Badges</span>
+          </button>
+        )}
+      </div>
 
-      <nav className="me-menu" aria-label="Settings">
+      <MeSection title="Your Top 10" link={lib.top.length ? 'See all' : undefined} onLink={() => go('top10')}>
+        {lib.top.length ? (
+          <div className="me-top">
+            {lib.top.slice(0, 10).map((id, i) => {
+              const t = get(id);
+              return (
+                <button key={id} type="button" className="me-top__item" onClick={() => navigate({ name: 'show', id })} aria-label={`${i + 1}. ${t?.title ?? ''}`}>
+                  <span className="me-top__rank">{i + 1}</span>
+                  <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="me-top__poster" />
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <button type="button" className="me-empty" onClick={() => go('top10')}>
+            <Icon name="plus" size={18} strokeWidth={2.2} /> Pick your all-time favorites
+          </button>
+        )}
+      </MeSection>
+
+      <MeSection title="Badges" link="See all" onLink={() => go('badges')}>
+        <div className="me-badges">
+          {shownBadges.map((b) => (
+            <button key={b.badge.id} type="button" className="me-badge" onClick={() => go('badges')}>
+              <BadgeMedal glyph={b.badge.glyph} tier={tierClass(b)} nextTier={b.maxed ? '' : tierClass(b, b.level + 1)} progress={b.toNext} maxed={b.maxed} size={58} />
+              <span>{b.badge.name}</span>
+            </button>
+          ))}
+        </div>
+      </MeSection>
+
+      {stats.genres.length > 0 && (
+        <MeSection title="Your Taste" link="See all" onLink={() => go('stats')}>
+          <ul className="me-taste">
+            {stats.genres.slice(0, 3).map((g) => (
+              <li key={g.name}>
+                <span className="me-taste__name">{g.name}</span>
+                <span className="me-taste__bar">
+                  <span style={{ width: `${(g.count / maxGenre) * 100}%` }} />
+                </span>
+                <span className="me-taste__n">{g.count}</span>
+              </li>
+            ))}
+          </ul>
+        </MeSection>
+      )}
+
+      {recentRated.length > 0 && (
+        <MeSection title="Recently Rated" link="See all" onLink={() => go('ratings')}>
+          <ul className="me-rated">
+            {recentRated.map((id) => {
+              const t = get(id);
+              return (
+                <li key={id}>
+                  <button type="button" className="me-rated__row" onClick={() => navigate({ name: 'show', id })}>
+                    <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="me-rated__poster" />
+                    <span className="me-rated__title">{t?.title ?? '\u00a0'}</span>
+                    <span className="me-rated__stars">★ {fmtStars(toStars(lib.ratings[id]))}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </MeSection>
+      )}
+
+      <p className="me-version">Still Watching? · test build</p>
+
+      {editing && (
+        <EditProfileSheet
+          onClose={() => setEditing(false)}
+          onPicture={() => {
+            setEditing(false);
+            setPicking(true);
+          }}
+          onUsername={() => {
+            setEditing(false);
+            setPickingHandle(true);
+          }}
+        />
+      )}
+      {pickingHandle && <UsernameSheet onClose={() => setPickingHandle(false)} />}
+      {picking && <AvatarPicker onClose={() => setPicking(false)} />}
+    </main>
+  );
+}
+
+function MeSection({ title, link, onLink, children }: { title: string; link?: string; onLink: () => void; children: ReactNode }) {
+  return (
+    <section className="me-section">
+      <div className="me-section__head">
+        <h2 className="t-section-title">{title}</h2>
+        {link && (
+          <button type="button" className="section__link" onClick={onLink}>
+            {link}
+          </button>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Settings, one home for each: preferences, account, help. */
+function SettingsPage() {
+  const lib = useLibrary();
+  const account = useAccount();
+  const [signingIn, setSigningIn] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const go = (id: Section) => navigate({ name: 'me', id });
+  return (
+    <>
+      <p className="me-group">Preferences</p>
+      <nav className="me-menu" aria-label="Preferences">
         <button type="button" className="me-row" onClick={() => go('focus')}>
           <span className="me-row__label">Shows or Movies</span>
           <span className="me-row__value">{lib.focus === 'movie' ? 'Mostly movies' : lib.focus === 'tv' ? 'Mostly shows' : 'Both'}</span>
@@ -117,33 +238,30 @@ export function Profile() {
           </span>
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </button>
-        <button type="button" className="me-row" onClick={() => go('account')}>
-          <span className="me-row__label">Account</span>
-          {account.session === null && <span className="me-row__detail">Not signed in</span>}
-          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
-        </button>
-        <button type="button" className="me-row" onClick={openTour}>
-          <span className="me-row__label">Take the Tour</span>
-          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
-        </button>
-        <a className="me-row" href={`${import.meta.env.BASE_URL}privacy.html`}>
-          <span className="me-row__label">Privacy & Legal</span>
-          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
-        </a>
+      </nav>
+
+      <p className="me-group">Account</p>
+      <nav className="me-menu" aria-label="Account">
         {account.session ? (
-          <button
-            type="button"
-            className="me-row"
-            onClick={async () => {
-              if (!confirmOut) return setConfirmOut(true);
-              await account.signOut();
-              setConfirmOut(false);
-              showToast('Signed out. Your library is safe in your account');
-            }}
-          >
-            <span className="me-row__label">{confirmOut ? 'Tap again to sign out' : 'Sign Out'}</span>
-            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
-          </button>
+          <>
+            <button type="button" className="me-row" onClick={() => go('account')}>
+              <span className="me-row__label">Account & Privacy</span>
+              <span className="me-row__value me-row__value--clip">{account.email}</span>
+              <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              className="me-row"
+              onClick={async () => {
+                if (!confirmOut) return setConfirmOut(true);
+                await account.signOut();
+                setConfirmOut(false);
+                showToast('Signed out. Your library is safe in your account');
+              }}
+            >
+              <span className="me-row__label">{confirmOut ? 'Tap again to sign out' : 'Sign Out'}</span>
+            </button>
+          </>
         ) : (
           <button type="button" className="me-row" onClick={() => setSigningIn(true)}>
             <span className="me-row__label">Sign In</span>
@@ -153,27 +271,67 @@ export function Profile() {
         )}
       </nav>
 
+      <p className="me-group">Help</p>
+      <nav className="me-menu" aria-label="Help">
+        <button type="button" className="me-row" onClick={openTour}>
+          <span className="me-row__label">Take the Tour</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
+        <a className="me-row" href={`${import.meta.env.BASE_URL}privacy.html`}>
+          <span className="me-row__label">Privacy & Legal</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </a>
+      </nav>
+
+      {account.session && (
+        <button type="button" className="me-delete" onClick={() => setDeleting(true)}>
+          Delete Account
+        </button>
+      )}
       <p className="me-version">Still Watching? · test build</p>
 
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
-      {editing && (
-        <EditProfileSheet
-          onClose={() => setEditing(false)}
-          onPicture={() => {
-            setEditing(false);
-            setPicking(true);
+      {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
+    </>
+  );
+}
+
+function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
+  const account = useAccount();
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Sheet title="Delete your account?" onClose={onClose}>
+      <div className="delete-acct">
+        <p>This permanently removes:</p>
+        <ul>
+          <li>Your profile, username and picture</li>
+          <li>Your shows, movies, ratings and lists</li>
+          <li>Your friends, chats, picks and recommendations</li>
+        </ul>
+        <p className="delete-acct__warn">It can’t be undone.</p>
+        <Button
+          variant="primary"
+          className="btn--danger"
+          disabled={busy}
+          onClick={async () => {
+            if (!sure) return setSure(true);
+            setBusy(true);
+            const err = await account.deleteAccount();
+            setBusy(false);
+            if (err) return showToast(err);
+            onClose();
+            showToast('Your account was deleted');
+            navigate({ name: 'home' }, { replace: true });
           }}
-          onUsername={() => {
-            setEditing(false);
-            setPickingHandle(true);
-          }}
-        />
-      )}
-      {pickingHandle && (
-        <UsernameSheet onClose={() => setPickingHandle(false)} />
-      )}
-      {picking && <AvatarPicker onClose={() => setPicking(false)} />}
-    </main>
+        >
+          {busy ? 'Deleting…' : sure ? 'Tap again to delete for good' : 'Delete My Account'}
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          Keep My Account
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -205,6 +363,7 @@ export function MePage({ id }: { id: string }) {
       )}
       {section === 'services' && <ServicesPicker />}
       {section === 'account' && <AccountPanel />}
+      {section === 'settings' && <SettingsPage />}
     </main>
   );
 }

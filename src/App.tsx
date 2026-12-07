@@ -99,7 +99,7 @@ export function App() {
           {route.name === 'discover' && <Discover />}
           {route.name === 'profile' && <Profile />}
           {route.name === 'upcoming' && <Upcoming />}
-          {route.name === 'settings' && <MePage id="services" />}
+          {route.name === 'settings' && <MePage id="settings" />}
           {route.name === 'me' && <MePage key={route.id} id={route.id} />}
           {route.name === 'friends' && <Friends />}
           {route.name === 'friend' && <FriendPage key={route.id} id={route.id} />}

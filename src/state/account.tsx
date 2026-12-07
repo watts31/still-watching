@@ -29,6 +29,8 @@ interface AccountApi {
   signInWithGoogle: () => Promise<string | null>;
   verifyCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Permanently delete your account and everything in it. Returns an error message, or null. */
+  deleteAccount: () => Promise<string | null>;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -232,9 +234,23 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     replaceAll(starterLibrary());
   }, [userId, push, replaceAll]);
 
+  const deleteAccount = useCallback(async () => {
+    if (!userId) return 'You’re not signed in.';
+    await supabase.storage.from('avatars').remove([`${userId}/avatar.jpg`]).catch(() => {});
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) return /function|does not exist|schema cache/i.test(error.message) ? 'Deleting accounts isn’t set up yet (11_delete_account.sql).' : 'Couldn’t delete your account. Try again.';
+    // Nothing left to save: sign out locally and start this phone fresh.
+    writeMeta(null);
+    synced.current = null;
+    ready.current = false;
+    await supabase.auth.signOut().catch(() => {});
+    replaceAll(starterLibrary());
+    return null;
+  }, [userId, replaceAll]);
+
   const api = useMemo<AccountApi>(
-    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut }),
-    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut],
+    () => ({ session, email: session?.user.email, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount }),
+    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }
