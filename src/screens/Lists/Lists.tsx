@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
-import { epLabel, nextEpisode } from '../../lib/progress';
 import { navigate } from '../../lib/router';
 import { useLongPress } from '../../lib/useLongPress';
 import { showToast } from '../../lib/toast';
@@ -14,7 +12,6 @@ import { useLibrary } from '../../state/library';
 import { useSharedLists } from '../../state/sharedLists';
 import { useFriends } from '../../state/friends';
 import { useSwaps } from '../../state/swaps';
-import { since } from '../Chat/chatUtils';
 import { NewSharedListSheet } from '../Shared/NewSharedListSheet';
 import { ListMosaic } from './ListMosaic';
 import { NewListSheet } from './NewListSheet';
@@ -26,7 +23,6 @@ const open = (id: string) => navigate({ name: 'list', id });
 
 /** The Lists tab: what you're watching up top, your lists as covers, shared lists, and lists made for you. */
 export function Lists() {
-  const lib = useLibrary();
   const account = useAccount();
   const shared = useSharedLists();
   const { get } = useCatalog();
@@ -40,11 +36,10 @@ export function Lists() {
   const watched = by('finished');
   const dropped = by('dropped');
 
-  // Up next: the first show you're watching that has an episode ready.
-  const upNext = watching.showIds
-    .map((id) => get(id))
-    .map((s) => (s?.loaded ? { s, ep: nextEpisode(s, lib.watchedSet(s.id)) } : null))
-    .find((x) => x?.ep);
+  const [filter, setFilter] = useState<'all' | 'mine' | 'shared'>('all');
+  const hasBoth = custom.length > 0 && shared.lists.length > 0;
+  const showMine = filter !== 'shared';
+  const showShared = filter !== 'mine' && Boolean(account.session);
 
   return (
     <main className="screen lists">
@@ -55,43 +50,13 @@ export function Lists() {
         </button>
       </header>
 
-      {/* Watching: the list you open most */}
-      <button type="button" className="watch-hero" onClick={() => (watching.showIds.length ? open('watching') : navigate({ name: 'discover' }))}>
-        {(() => {
-          // Featured show's wide artwork, full-bleed (or a poster strip when there's no artwork).
-          const featured = get(upNext?.s.id ?? watching.showIds[0] ?? want.showIds[0] ?? '');
-          return featured?.artwork.backdropPath ? (
-            <Artwork art={featured.artwork} kind="backdrop" size="w780" alt="" className="watch-hero__art" />
-          ) : (
-            <span className="watch-hero__strip" aria-hidden="true">
-              {(watching.showIds.length ? watching.showIds : want.showIds).slice(0, 4).map((id) => (
-                <Artwork key={id} art={get(id)?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="watch-hero__poster" />
-              ))}
-            </span>
-          );
-        })()}
-        <span className="watch-hero__scrim" aria-hidden="true" />
-        <span className="watch-hero__text">
-          <span className="watch-hero__eyebrow">{watching.showIds.length ? `Watching · ${countTitles(watching.showIds)}` : 'Nothing in progress'}</span>
-          <span className="watch-hero__title">
-            {upNext ? `Up next: ${upNext.s.title} ${epLabel(upNext.ep!).replace(' · ', ' ')}` : watching.showIds.length ? 'You’re all caught up' : 'Find something to start'}
-          </span>
-        </span>
-        <Icon name="chevronRight" size={22} className="watch-hero__chev" />
-      </button>
-
-      <div className="stack-cards">
-        {[want, watched].map((l) => (
-          <button key={l.id} type="button" className="stack-card" onClick={() => open(l.id)}>
-            <span className="stack-card__fan" aria-hidden="true">
-              {l.showIds.length === 0 ? (
-                <span className="stack-card__empty" />
-              ) : (
-                l.showIds.slice(0, 3).map((id) => <Artwork key={id} art={get(id)?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w154" alt="" className="stack-card__poster" />)
-              )}
-            </span>
-            <span className="stack-card__name">{l.name}</span>
-            <span className="stack-card__count">{l.showIds.length ? countTitles(l.showIds) : 'Empty'}</span>
+      {/* Your library: the three lists everyone has */}
+      <div className="lib-tiles">
+        {[watching, want, watched].map((l) => (
+          <button key={l.id} type="button" className="lib-tile" onClick={() => open(l.id)}>
+            <ListMosaic showIds={l.showIds} big />
+            <span className="lib-tile__name">{l.id === 'finished' ? 'Watched' : l.name}</span>
+            <span className="lib-tile__count">{l.showIds.length ? countTitles(l.showIds) : 'Empty'}</span>
           </button>
         ))}
       </div>
@@ -101,93 +66,58 @@ export function Lists() {
         </button>
       )}
 
-      {/* Your lists */}
+      {/* Your lists and shared lists, one grid */}
       <section className="lists__section" aria-labelledby="your-lists">
         <div className="lists__head">
           <h2 id="your-lists" className="t-section-title">
             Your Lists
           </h2>
-          {custom.length > 0 && <span className="t-caption">Hold a list for options</span>}
-        </div>
-        {custom.length === 0 ? (
-          <button type="button" className="list-empty-card" onClick={() => setCreating('list')}>
-            <span className="cover cover--ghost" aria-hidden="true">
-              <Icon name="plus" size={26} strokeWidth={2} />
-            </span>
-            <span>
-              <span className="list-empty-card__title">Make your first list</span>
-              <span className="list-empty-card__body">Like “Comfort Shows” or “Date Night.” Mix shows and movies.</span>
-            </span>
-          </button>
-        ) : (
-          <div className="cover-rail">
-            {custom.map((l) => (
-              <CoverTile key={l.id} list={l} onMenu={() => setActions(l)} />
-            ))}
-            <button type="button" className="cover-tile cover-tile--new" onClick={() => setCreating('list')} aria-label="New list">
-              <span className="cover cover--ghost">
-                <Icon name="plus" size={24} strokeWidth={2} />
-              </span>
-              <span className="cover-tile__name">New list</span>
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Shared with friends */}
-      <section className="lists__section" aria-labelledby="shared-lists">
-        <div className="lists__head">
-          <h2 id="shared-lists" className="t-section-title">
-            Shared with Friends
-          </h2>
-          {account.session && shared.lists.length > 0 && (
-            <button type="button" className="section__link" onClick={() => setCreating('shared')}>
-              New
-            </button>
+          {hasBoth && (
+            <div className="list-filter" role="tablist" aria-label="Show">
+              {(['all', 'mine', 'shared'] as const).map((f) => (
+                <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'is-on' : undefined} onClick={() => setFilter(f)}>
+                  {f === 'all' ? 'All' : f === 'mine' ? 'Mine' : 'Shared'}
+                </button>
+              ))}
+            </div>
           )}
         </div>
-        {account.session === null ? (
-          <p className="lists__note">Sign in (on your Profile) to make lists with friends, like a Movie Night list everyone adds to.</p>
-        ) : shared.lists.length === 0 ? (
-          <button type="button" className="list-empty-card" onClick={() => setCreating('shared')}>
-            <span className="cover cover--ghost" aria-hidden="true">
-              <Icon name="friends" size={24} />
-            </span>
-            <span>
-              <span className="list-empty-card__title">Start a list with friends</span>
-              <span className="list-empty-card__body">Everyone on it can add titles, like a Movie Night list.</span>
-            </span>
-          </button>
-        ) : (
-          <ul className="shared-cards">
-            {shared.lists.map((l) => {
+        <div className="cover-grid">
+          {showMine && custom.map((l) => <CoverTile key={l.id} list={l} onMenu={() => setActions(l)} />)}
+          {showShared &&
+            shared.lists.map((l) => {
               const latest = l.items[0];
               const who = latest ? (latest.addedBy === account.userId ? 'You' : l.members.find((m) => m.id === latest.addedBy)?.name.split(' ')[0] ?? 'Someone') : '';
               const others = l.members.filter((m) => m.id !== account.userId);
               return (
-                <li key={l.id}>
-                  <button type="button" className="shared-card" onClick={() => navigate({ name: 'shared', id: l.id })}>
-                    <ListMosaic showIds={l.items.map((i) => i.titleId)} />
-                    <span className="shared-card__text">
-                      <span className="shared-card__name">{l.name}</span>
-                      <span className="shared-card__latest">
-                        {latest ? `${who} added ${get(latest.titleId)?.title ?? 'a title'} · ${since(latest.addedAt)}` : 'Empty. Add something!'}
-                      </span>
-                    </span>
-                    <span className="shared-card__who" aria-label={`With ${others.map((m) => m.name).join(', ')}`}>
+                <button key={l.id} type="button" className="cover-tile" onClick={() => navigate({ name: 'shared', id: l.id })}>
+                  <span className="cover-tile__art">
+                    <ListMosaic showIds={l.items.map((i) => i.titleId)} big />
+                    <span className="cover-tile__who" aria-label={`With ${others.map((m) => m.name).join(', ')}`}>
                       {others.slice(0, 3).map((m) => (
-                        <Avatar key={m.id} person={m} size={24} />
+                        <Avatar key={m.id} person={m} size={22} />
                       ))}
                     </span>
-                  </button>
-                </li>
+                  </span>
+                  <span className="cover-tile__name">{l.name}</span>
+                  <span className="cover-tile__count">
+                    {latest ? `${who} added ${get(latest.titleId)?.title ?? 'a title'}` : 'Shared · empty'}
+                  </span>
+                </button>
               );
             })}
-          </ul>
-        )}
+          <button type="button" className="cover-tile cover-tile--new" onClick={() => setCreating(account.session ? 'menu' : 'list')} aria-label="New list">
+            <span className="cover cover--ghost">
+              <Icon name="plus" size={24} strokeWidth={2} />
+            </span>
+            <span className="cover-tile__name">New list</span>
+            <span className="cover-tile__count">{custom.length + shared.lists.length ? 'Mine or shared' : 'Like “Comfort Shows”'}</span>
+          </button>
+        </div>
+        {custom.length > 0 && <p className="lists__hint">Hold a list to rename, share or delete it.</p>}
       </section>
 
-      {account.session && <SwapsSection />}
+      {account.session && <SwapStrip />}
 
       {/* Made for you */}
       <section className="lists__section" aria-labelledby="made-for-you">
@@ -242,7 +172,9 @@ function CoverTile({ list, onMenu }: { list: ListContents; onMenu: () => void })
         if (!press.fired.current) open(list.id);
       }}
     >
-      <ListMosaic showIds={list.showIds} big />
+      <span className="cover-tile__art">
+        <ListMosaic showIds={list.showIds} big />
+      </span>
       <span className="cover-tile__name">{list.name}</span>
       <span className="cover-tile__count">{list.showIds.length ? countTitles(list.showIds) : 'Empty'}</span>
     </button>
@@ -316,51 +248,39 @@ function ListActions({ list, onClose }: { list: ListContents; onClose: () => voi
   );
 }
 
-/** Swap Lists: one per friend, with what you've suggested to each other. */
-function SwapsSection() {
+/** Swap Lists: a row of friends; the blue count is picks they sent you that you haven't started. */
+function SwapStrip() {
   const fr = useFriends();
   const swaps = useSwaps();
+  const lib = useLibrary();
   if (!fr.friends.length) return null;
   const rows = fr.friends
     .map((f) => {
       const forMe = swaps.forMe(f.id);
-      const fromMe = swaps.fromMe(f.id);
-      const latest = [...forMe, ...fromMe].sort((a, b) => b.at.localeCompare(a.at))[0];
-      return { f, forMe, fromMe, latest };
+      const fresh = forMe.filter((r) => !(lib.watched[r.titleId]?.length) && !lib.ratings[r.titleId]).length;
+      const latest = [...forMe, ...swaps.fromMe(f.id)].sort((a, b) => b.at.localeCompare(a.at))[0];
+      return { f, fresh, latest };
     })
-    .sort((a, b) => (b.latest?.at ?? '').localeCompare(a.latest?.at ?? ''));
+    .sort((a, b) => b.fresh - a.fresh || (b.latest?.at ?? '').localeCompare(a.latest?.at ?? ''));
   return (
     <section className="lists__section" aria-labelledby="swaps">
       <div className="lists__head">
         <h2 id="swaps" className="t-section-title">
           Swap Lists
         </h2>
+        <span className="t-caption">Picks for each other</span>
       </div>
-      <p className="lists__note lists__note--tight">Recommend shows to each other. Each friend gets their own.</p>
-      <ul className="shared-cards">
-        {rows.map(({ f, forMe, fromMe }) => {
-          const first = f.name.split(' ')[0];
-          return (
-            <li key={f.id}>
-              <button type="button" className="shared-card" onClick={() => navigate({ name: 'swap', id: f.id })}>
-                <span className="swap-avatar">
-                  <Avatar person={f} size={44} />
-                  <span className="swap-avatar__badge" aria-hidden="true">
-                    <Icon name="send" size={11} strokeWidth={2.4} />
-                  </span>
-                </span>
-                <span className="shared-card__text">
-                  <span className="shared-card__name">Swap with {first}</span>
-                  <span className="shared-card__latest">
-                    {forMe.length || fromMe.length ? `${forMe.length} for you · ${fromMe.length} for ${first}` : 'Nothing swapped yet'}
-                  </span>
-                </span>
-                <Icon name="chevronRight" size={18} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="friend-strip swap-strip">
+        {rows.map(({ f, fresh }) => (
+          <button key={f.id} type="button" className="friend-strip__item" onClick={() => navigate({ name: 'swap', id: f.id })}>
+            <span className="swap-strip__pic">
+              <Avatar person={f} size={58} />
+              {fresh > 0 && <span className="swap-strip__n">{fresh > 9 ? '9+' : fresh}</span>}
+            </span>
+            <span>{f.name.split(' ')[0]}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

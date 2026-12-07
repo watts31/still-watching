@@ -190,6 +190,7 @@ span.person-row__main {
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scroll-padding: 0 var(--space-5);
   padding: 0 var(--space-5);

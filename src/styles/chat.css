@@ -430,6 +430,7 @@
   gap: 10px;
   padding: 0 14px 14px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 .hub-rail::-webkit-scrollbar {

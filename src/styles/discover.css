@@ -9,6 +9,7 @@
   gap: 6px;
   padding: 0 var(--space-5);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }

@@ -443,6 +443,7 @@
   display: flex;
   gap: var(--space-3);
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scroll-padding: 0 var(--space-5);
   padding: 0 var(--space-5) var(--space-1);
@@ -894,4 +895,156 @@
   flex-direction: column;
   gap: 2px;
   text-align: left;
+}
+
+/* ---------- Lists tab: one look for every list ---------- */
+.lib-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: var(--space-4) var(--space-5) 0;
+}
+.lib-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lib-tile .mosaic,
+.cover-tile__art .mosaic {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.lib-tile:active,
+.cover-grid .cover-tile:active {
+  transform: scale(0.97);
+}
+.lib-tile__name {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-tile__count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) 12px;
+  padding: 0 var(--space-5);
+}
+.cover-grid .cover-tile {
+  width: auto;
+  flex: initial;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cover-tile__art {
+  position: relative;
+  display: block;
+}
+.cover-tile__who {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+}
+.cover-tile__who > * {
+  box-shadow: 0 0 0 2px var(--bg);
+  border-radius: 50%;
+}
+.cover-tile__who > * + * {
+  margin-left: -7px;
+}
+.cover-grid .cover-tile__count {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cover-grid .cover-tile--new .cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.list-filter {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-1);
+}
+.list-filter button {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.list-filter button.is-on {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+.lists__hint {
+  margin: var(--space-3) var(--space-5) 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.swap-strip {
+  padding-top: 0;
+}
+.swap-strip__pic {
+  position: relative;
+}
+.swap-strip__n {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2f7bf0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+/* The sections themselves have no side padding; each heading, grid and row brings its own. */
+.lists .lists__section {
+  padding-left: 0;
+  padding-right: 0;
+}
+.smart-card {
+  min-height: 96px;
+}
+.smart-card__name {
+  font-size: 13px;
+  line-height: 16px;
+}
+.smart-card__n {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

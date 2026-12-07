@@ -216,6 +216,7 @@
   margin: 0 calc(-1 * var(--space-5));
   padding: 0 var(--space-5);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 .season-tabs::-webkit-scrollbar {
