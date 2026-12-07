@@ -54,7 +54,7 @@ export function profileStats(lib: LibraryApi, get: (id: string) => Show | undefi
 
   const ratingCounts = Array.from({ length: 10 }, () => 0);
   const scores = Object.values(lib.ratings);
-  for (const r of scores) ratingCounts[Math.min(9, Math.max(0, r - 1))]++;
+  for (const r of scores) ratingCounts[Math.min(9, Math.max(0, Math.floor(r + 1e-9) - 1))]++; // 4.2★ counts in the 4★ bar
 
   return {
     minutes,

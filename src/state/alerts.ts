@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { navigate, type Route } from '../lib/router';
+import { fmtStars, toStars } from '../lib/rating';
 import { useAccount } from './account';
 import { useCatalog } from './catalog';
 import { useFriends, type Person } from './friends';
@@ -116,7 +117,7 @@ export function useAlerts() {
           const done = isMovie ? w.includes('movie') : aired.length > 0 && aired.every((e) => w.includes(`s${e.season}e${e.number}`));
           const ongoing = aired.length < eps.length;
           const base = { person: f, titleId: r.titleId, go: { name: 'swap', id: f.id } as Route };
-          if (rating) out.push({ ...base, id: `rated:${f.id}:${r.titleId}:${rating}`, text: `${first(f)} rated ${t} ★${(rating / 2).toString()} (you suggested it)`, icon: 'star' });
+          if (rating) out.push({ ...base, id: `rated:${f.id}:${r.titleId}:${rating}`, text: `${first(f)} rated ${t} ★${fmtStars(toStars(rating))} (you suggested it)`, icon: 'star' });
           else if (done) out.push({ ...base, id: `done:${f.id}:${r.titleId}`, text: isMovie ? `${first(f)} watched ${t}, your suggestion` : ongoing ? `${first(f)} caught up on ${t}, your suggestion` : `${first(f)} finished ${t}, your suggestion`, icon: 'play' });
           else if (w.length) out.push({ ...base, id: `started:${f.id}:${r.titleId}`, text: `${first(f)} started watching ${t}, your suggestion`, icon: 'play' });
         }

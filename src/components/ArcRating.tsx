@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { fmtStars, ratingWord } from '../lib/rating';
+import { fmtStars, wordFor } from '../lib/rating';
 
 interface ArcRatingProps {
   /** Your saved rating in stars (0.5–5), or undefined if not rated yet. */
@@ -73,8 +73,11 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
   const preview = (v: number) => {
     setLive((prev) => {
       if (prev === v) return prev;
-      buzz();
-      setPopKey((k) => k + 1);
+      // A tick on every half star; finer steps just update the number (no buzz storm).
+      if (prev === undefined || Math.floor(prev * 2) !== Math.floor(v * 2)) {
+        buzz();
+        setPopKey((k) => k + 1);
+      }
       return v;
     });
   };
@@ -101,7 +104,7 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
   const valueAt = (x: number, y: number) => {
     let a = Math.atan2(CY - y, x - CX);
     if (a < 0) a = x < CX ? Math.PI : 0; // below the arc: the nearer end
-    return clamp(Math.round((1 - a / Math.PI) * 10) / 2);
+    return clamp(Math.round((1 - a / Math.PI) * 50) / 10); // tenths of a star
   };
 
   useLayoutEffect(() => {
@@ -132,10 +135,10 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
     if (e.key === 'Enter') return locked ? unlock() : lockIn();
     if (locked) return;
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 0.5 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -0.5 : 0;
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 0.1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -0.1 : 0;
     if (!step) return;
     e.preventDefault();
-    preview(clamp((live ?? 0) + step));
+    preview(clamp(Math.round(((live ?? 0) + step) * 10) / 10));
   };
 
   const v = live;
@@ -157,7 +160,7 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
         aria-valuemin={0.5}
         aria-valuemax={5}
         aria-valuenow={v ?? 0}
-        aria-valuetext={rated ? `${fmtStars(v)} stars, ${ratingWord[v]}${locked ? ', locked. Press Enter to change' : ', press Enter to lock in'}` : 'Not rated'}
+        aria-valuetext={rated ? `${fmtStars(v)} stars, ${wordFor(v)}${locked ? ', locked. Press Enter to change' : ', press Enter to lock in'}` : 'Not rated'}
         aria-disabled={locked}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -173,7 +176,7 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
           return (
             <g key={i} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(1.15)`}>
               <clipPath id={`arc-star-${i}`}>
-                <rect x="-10" y="-11" width={fill >= 1 ? 20 : fill > 0 ? 10 : 0} height="22" />
+                <rect x="-10" y="-11" width={(20 * fill).toFixed(1)} height="22" />
               </clipPath>
               <path d={STAR} className="arc__star-outline" />
               <path d={STAR} className="arc__star-fill" clipPath={`url(#arc-star-${i})`} />
@@ -201,7 +204,7 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
           </g>
         )}
         <text className="arc__word" x="150" y="188" textAnchor="middle">
-          {rated ? ratingWord[v] : ''}
+          {rated ? wordFor(v) : ''}
         </text>
         {isDragging && rated && (
           <g className="arc__bubble" transform={`translate(${tx.toFixed(1)} ${(ty - BUBBLE_LIFT).toFixed(1)})`} aria-hidden="true">

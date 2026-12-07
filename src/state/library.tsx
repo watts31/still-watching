@@ -4,6 +4,7 @@ import { cleanServices } from '../lib/services';
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
+import { cleanStored } from '../lib/rating';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import type { AvatarChoice, Provider } from '../data/types';
 
@@ -142,13 +143,13 @@ function reducer(state: LibraryState, action: Action): LibraryState {
     case 'rate': {
       const ratings = { ...state.ratings };
       if (action.rating === null) delete ratings[action.showId];
-      else ratings[action.showId] = Math.min(10, Math.max(1, Math.round(action.rating)));
+      else ratings[action.showId] = cleanStored(action.rating);
       return { ...(action.rating === null ? state : noteQuiet(state, action.showId)), ratings };
     }
     case 'rateEpisode': {
       const forShow = { ...(state.episodeRatings[action.showId] ?? {}) };
       if (action.rating === null) delete forShow[action.key];
-      else forShow[action.key] = Math.min(10, Math.max(1, Math.round(action.rating)));
+      else forShow[action.key] = cleanStored(action.rating);
       return { ...state, episodeRatings: { ...state.episodeRatings, [action.showId]: forShow } };
     }
     case 'drop':

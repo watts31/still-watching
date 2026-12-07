@@ -258,7 +258,14 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const post = (kind: ActivityKind, titleId: string, rating?: number, listName?: string) => {
       if (isQuiet(libRef.current)) return; // Quiet mode: nothing goes to friends' feeds
       const title = getRef.current(titleId)?.title ?? '';
-      supabase.from('activity').insert({ kind, title_id: titleId, title, rating: rating ?? null, ...(listName ? { list_name: listName } : {}) }).then(() => {});
+      const row = { kind, title_id: titleId, title, rating: rating ?? null, ...(listName ? { list_name: listName } : {}) };
+      supabase
+        .from('activity')
+        .insert(row)
+        .then(({ error }) => {
+          // Before 14_decimal_ratings.sql the feed only takes whole numbers: post the nearest one.
+          if (error && rating !== undefined && rating % 1) supabase.from('activity').insert({ ...row, rating: Math.round(rating) }).then(() => {});
+        });
     };
     const timers = pendingRatings.current;
     const off = subscribe((e: LibraryEvent) => {
@@ -274,7 +281,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         clearTimeout(timers.get(e.showId));
         if (e.rating === null) return void timers.delete(e.showId);
         const rating = e.rating;
-        timers.set(e.showId, setTimeout(() => (timers.delete(e.showId), post('rated', e.showId, Math.round(rating))), 6000));
+        timers.set(e.showId, setTimeout(() => (timers.delete(e.showId), post('rated', e.showId, rating)), 6000));
         return;
       }
       const added = e.keys.filter((k) => !e.before.includes(k));

@@ -1,3 +1,4 @@
+import { fmtStars, toStars } from '../../lib/rating';
 import { MOVIE_KEY, type Show } from '../../data/types';
 import type { LibraryState } from '../../state/library';
 import { furthest } from '../Chat/chatUtils';
@@ -6,7 +7,7 @@ import { furthest } from '../Chat/chatUtils';
 export function recStatus(lib: Pick<LibraryState, 'ratings' | 'watched' | 'shows' | 'dropped'> | undefined, titleId: string, title?: Show) {
   if (!lib) return { text: 'Not started yet', tone: 'muted' as const };
   const r = lib.ratings[titleId];
-  if (r) return { text: `Rated ★${(r / 2).toString().replace('.0', '')}`, tone: 'good' as const };
+  if (r) return { text: `Rated ★${fmtStars(toStars(r))}`, tone: 'good' as const };
   if (lib.dropped.includes(titleId)) return { text: 'Dropped it', tone: 'muted' as const };
   const w = lib.watched[titleId] ?? [];
   if (titleId.startsWith('movie-')) {

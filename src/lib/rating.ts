@@ -1,12 +1,17 @@
 /**
- * Ratings are stored as whole numbers 1–10 (so 4½ stars = 9) and shown as 5 stars with halves.
- * Keeping the stored scale means ratings never need converting if the display changes again.
+ * Ratings are stored on a 1–10 scale (stars × 2), now in steps of 0.2 so you can give 4.2 stars (8.4).
+ * Older whole-number ratings (4½ stars = 9) still read exactly the same, so nothing needs converting.
  */
-export const toStars = (stored: number) => stored / 2;
-export const toStored = (stars: number) => Math.round(stars * 2);
+export const toStars = (stored: number) => Math.round(stored * 5) / 10;
+export const toStored = (stars: number) => Math.round(stars * 10) / 5;
+/** Keep a stored rating on the 1–10 scale, in 0.2 steps (one decimal in stars). */
+export const cleanStored = (stored: number) => Math.min(10, Math.max(1, Math.round(stored * 5) / 5));
 
-/** 4.5 → "4.5", 0.5 → "0.5", 3 → "3" */
-export const fmtStars = (stars: number) => (stars % 1 ? stars.toFixed(1) : String(stars));
+/** Always one decimal: 4.2 → "4.2", 4 → "4.0", 0.5 → "0.5" */
+export const fmtStars = (stars: number) => (Math.round(stars * 10) / 10).toFixed(1);
+
+/** The word for any score: 4.2 uses 4's word, 4.7 uses 4.5's. */
+export const wordFor = (stars: number) => ratingWord[Math.max(0.5, Math.floor(stars * 2 + 1e-9) / 2)] ?? '';
 
 export const ratingWord: Record<number, string> = {
   0.5: 'Nope',
