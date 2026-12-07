@@ -206,3 +206,24 @@ img {
   padding: 0;
   min-height: 0;
 }
+
+/* A quick fade when you switch tabs. */
+.screen.home,
+.screen.discover,
+.screen.lists,
+.screen.friends {
+  animation: tab-in 0.2s ease-out both;
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.home,
+  .screen.discover,
+  .screen.lists,
+  .screen.friends {
+    animation: none;
+  }
+}

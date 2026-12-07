@@ -39,15 +39,36 @@ function BadgeWatcher() {
   return null;
 }
 
+// Where you were on each tab, for this visit only (a fresh start always begins at the top).
+const TAB_ROUTES = ['home', 'discover', 'lists', 'friends'];
+const tabScroll = new Map<string, number>();
+
+/** Put a tab back where you left it. Content can still be loading, so try for a moment. */
+function restoreScroll(y: number) {
+  let tries = 0;
+  const step = () => {
+    window.scrollTo({ top: y });
+    if (Math.abs(window.scrollY - y) > 2 && tries++ < 30) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export function App() {
   const route = useRoute();
   const online = useOnline();
   const routeKey = 'id' in route ? `${route.name}:${route.id}` : route.name;
 
-  // Each new screen starts at the top.
+  // Tabs come back where you left them; every other screen starts at the top.
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [routeKey]);
+    const tab = TAB_ROUTES.includes(route.name);
+    const saved = tab ? tabScroll.get(route.name) : undefined;
+    if (saved) restoreScroll(saved);
+    else window.scrollTo({ top: 0 });
+    if (!tab) return;
+    const onScroll = () => tabScroll.set(route.name, window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeTab: TabId =
     route.name === 'list' || route.name === 'shared' || route.name === 'swap' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
@@ -109,5 +130,19 @@ export function App() {
 function FriendsTabBar({ active }: { active: TabId }) {
   const fr = useFriends();
   const chat = useChat();
-  return <TabBar active={active} onSelect={(id) => navigate({ name: id })} unreadChats={fr.incoming.length > 0 || chat.unreadTotal > 0} />;
+  const route = useRoute();
+  return (
+    <TabBar
+      active={active}
+      onSelect={(id) => {
+        // Tapping the tab you're already on jumps to the top.
+        if (route.name === id) {
+          tabScroll.delete(id);
+          return window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        navigate({ name: id });
+      }}
+      unreadChats={fr.incoming.length > 0 || chat.unreadTotal > 0}
+    />
+  );
 }
