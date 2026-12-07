@@ -29,7 +29,9 @@ export function AppHeader({ route }: { route: Route }) {
       const y = window.scrollY;
       setSolid(!home || y > 40);
       if (y < 80) setHidden(false);
-      else if (y > last + 6) setHidden(true);
+      else if (Math.abs(y - last) > 200) {
+        /* a jump (coming back to where you were), not a swipe: leave it as is */
+      } else if (y > last + 6) setHidden(true);
       else if (y < last - 6) setHidden(false);
       last = y;
     };

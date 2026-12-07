@@ -21,6 +21,7 @@ import { PicksProvider } from './state/picks';
 import { AvatarSync } from './state/AvatarSync';
 import { Tour } from './components/Tour';
 import { AppHeader, HEADER_ROUTES } from './components/AppHeader';
+import { BackToTop, RESTORED_EVENT } from './components/BackToTop';
 import { Setup } from './screens/Setup/Setup';
 import { SwapsProvider } from './state/swaps';
 import { SwapPage } from './screens/Swaps/SwapPage';
@@ -48,7 +49,9 @@ function restoreScroll(y: number) {
   let tries = 0;
   const step = () => {
     window.scrollTo({ top: y });
-    if (Math.abs(window.scrollY - y) > 2 && tries++ < 30) requestAnimationFrame(step);
+    if (Math.abs(window.scrollY - y) > 2 && tries++ < 30) return requestAnimationFrame(step);
+    // Partway down the page? Offer a quick way back up.
+    if (window.scrollY > 500) window.dispatchEvent(new CustomEvent(RESTORED_EVENT, { detail: window.scrollY }));
   };
   requestAnimationFrame(step);
 }
@@ -104,6 +107,7 @@ export function App() {
           {route.name === 'shared' && <SharedListPage key={route.id} id={route.id} />}
           {route.name === 'chat' && <ChatPage key={route.id} id={route.id} />}
           {HEADER_ROUTES.includes(route.name) && <AppHeader route={route} />}
+          {HEADER_ROUTES.includes(route.name) && <BackToTop />}
           {route.name === 'setup' && <Setup key={route.id} id={route.id} />}
           {route.name === 'swap' && <SwapPage key={route.id} friendId={route.id} />}
           {route.name === 'chats' && <ChatGroupPage key={route.id} groupKey={route.id} />}
