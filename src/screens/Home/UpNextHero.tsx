@@ -3,6 +3,7 @@ import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { AlertsBell } from '../../components/AlertsBell';
 import { Logo } from '../../components/Logo';
 import { ProgressBar } from '../../components/ProgressBar';
 import { WhereToWatchSheet } from '../../components/WhereToWatchSheet';
@@ -58,9 +59,7 @@ export function UpNextHero({ show, next, upcoming, onMark, onAnnounce, onOpen, o
               Flick Pick
             </button>
           )}
-          <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
-            <Icon name="search" />
-          </button>
+          <AlertsBell />
           <button type="button" className="icon-btn" aria-label="Your profile" onClick={() => navigate({ name: 'profile' })}>
             <Avatar person={{ ...me, id: 'me', initials: initialsOf(lib.name) }} size={30} />
           </button>

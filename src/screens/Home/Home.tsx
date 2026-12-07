@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { AlertsBell } from '../../components/AlertsBell';
 import { Logo } from '../../components/Logo';
 import { ShowCard } from '../../components/ShowCard';
 import { episodeKey, type Episode, type Show } from '../../data/types';
@@ -80,9 +81,7 @@ export function Home() {
                 <Icon name="spark" size={15} strokeWidth={2.2} />
                 Flick Pick
               </button>
-              <button type="button" className="icon-btn" aria-label="Search" onClick={() => navigate({ name: 'search' })}>
-                <Icon name="search" />
-              </button>
+              <AlertsBell />
             </div>
           </div>
           <div className="home-empty__body">
