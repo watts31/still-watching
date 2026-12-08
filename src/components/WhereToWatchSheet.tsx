@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Provider, Show, WatchOptions } from '../data/types';
 import { imageUrl } from '../lib/tmdb';
-import { isMine, serviceName, yoursFirst } from '../lib/services';
+import { isMine, serviceName, watchLink, yoursFirst } from '../lib/services';
+import { Icon } from './Icon';
 import { useLibrary } from '../state/library';
 import { Sheet } from './Sheet';
 
@@ -32,13 +33,28 @@ export function WhereToWatchSheet({ show, onClose }: WhereToWatchSheetProps) {
           <section key={g.key} className="wtw-group" aria-label={g.label}>
             <h3 className="t-eyebrow wtw-group__label">{g.label}</h3>
             <ul className="wtw-list">
-              {yoursFirst(watch![g.key], mine).map((p) => (
-                <li key={p.id} className={`wtw-row${isMine(p, mine) ? ' is-yours' : ''}`}>
-                  <ProviderLogo provider={p} />
-                  <span className="t-row-title">{serviceName(p)}</span>
-                  {isMine(p, mine) && <span className="wtw-row__yours">You have it</span>}
-                </li>
-              ))}
+              {yoursFirst(watch![g.key], mine).map((p) => {
+                const href = watchLink(p, show.title);
+                const inner = (
+                  <>
+                    <ProviderLogo provider={p} />
+                    <span className="t-row-title">{serviceName(p)}</span>
+                    {isMine(p, mine) && <span className="wtw-row__yours">You have it</span>}
+                    {href && <span className="wtw-row__open">Open <Icon name="external" size={14} strokeWidth={2.2} /></span>}
+                  </>
+                );
+                return (
+                  <li key={p.id} className={`wtw-row${isMine(p, mine) ? ' is-yours' : ''}`}>
+                    {href ? (
+                      <a className="wtw-row__link" href={href} target="_blank" rel="noopener noreferrer">
+                        {inner}
+                      </a>
+                    ) : (
+                      inner
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))
@@ -46,7 +62,7 @@ export function WhereToWatchSheet({ show, onClose }: WhereToWatchSheetProps) {
       <footer className="sheet__foot">
         {watch?.link && (
           <a className="btn btn--secondary sheet__more" href={watch.link} target="_blank" rel="noopener noreferrer">
-            See all options
+            More on JustWatch
           </a>
         )}
         <p className="t-caption sheet__credit">Streaming data from JustWatch</p>

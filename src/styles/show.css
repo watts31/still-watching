@@ -902,3 +902,10 @@
   color: var(--text-muted);
   cursor: pointer;
 }
+a.wtw-chip {
+  color: inherit;
+  text-decoration: none;
+}
+.wtw-chip > svg:last-child {
+  opacity: 0.6;
+}

@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Show } from '../../data/types';
 import { goBack, navigate } from '../../lib/router';
-import { isMine, serviceName, uniqueServices, yoursFirst } from '../../lib/services';
+import { isMine, serviceName, uniqueServices, watchLink, yoursFirst } from '../../lib/services';
 import { useLibrary } from '../../state/library';
 
 export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
@@ -67,12 +67,26 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
         <p className="show__empty">Not streaming in the US right now.</p>
       ) : (
         <div className="wtw-chips">
-          {chips.map((p) => (
-            <button key={p.id} type="button" className={`wtw-chip${isMine(p, mine) ? ' is-yours' : ''}`} onClick={onOpen}>
-              <ProviderLogo provider={p} size={24} />
-              {serviceName(p)}
-            </button>
-          ))}
+          {chips.map((p) => {
+            const href = watchLink(p, show.title);
+            const inner = (
+              <>
+                <ProviderLogo provider={p} size={24} />
+                {serviceName(p)}
+                {href && <Icon name="external" size={14} strokeWidth={2.2} />}
+              </>
+            );
+            // Tap a service to jump into its app, searched to this title (or see the options if we can't link it).
+            return href ? (
+              <a key={p.id} className={`wtw-chip${isMine(p, mine) ? ' is-yours' : ''}`} href={href} target="_blank" rel="noopener noreferrer">
+                {inner}
+              </a>
+            ) : (
+              <button key={p.id} type="button" className={`wtw-chip${isMine(p, mine) ? ' is-yours' : ''}`} onClick={onOpen}>
+                {inner}
+              </button>
+            );
+          })}
           <button type="button" className="wtw-chip wtw-chip--more" onClick={onOpen}>
             {stream.length ? 'All options' : 'Rent or buy'}
           </button>

@@ -161,3 +161,28 @@ export function serviceChoices(): Promise<Provider[]> {
     });
   return cache;
 }
+
+/**
+ * A link that opens this service searched to the title. On Android these open the installed app
+ * (Netflix, Prime Video, Disney+…); otherwise the service's website. Services we can't link return null.
+ * Going straight to the exact show would need each service's own title IDs, which aren't freely available.
+ */
+const SEARCH: [RegExp, (q: string) => string][] = [
+  [/netflix/i, (q) => `https://www.netflix.com/search?q=${q}`],
+  [/prime video|amazon video|amazon/i, (q) => `https://www.primevideo.com/search/?phrase=${q}`],
+  [/disney/i, (q) => `https://www.disneyplus.com/search?q=${q}`],
+  [/^max\b|hbo/i, (q) => `https://play.hbomax.com/search?q=${q}`],
+  [/hulu/i, (q) => `https://www.hulu.com/search?q=${q}`],
+  [/apple tv/i, (q) => `https://tv.apple.com/search?term=${q}`],
+  [/peacock/i, (q) => `https://www.peacocktv.com/search?q=${q}`],
+  [/paramount/i, (q) => `https://www.paramountplus.com/search/?q=${q}`],
+  [/youtube/i, (q) => `https://www.youtube.com/results?search_query=${q}`],
+  [/tubi/i, (q) => `https://tubitv.com/search/${q}`],
+  [/crunchyroll/i, (q) => `https://www.crunchyroll.com/search?q=${q}`],
+  [/google play/i, (q) => `https://play.google.com/store/search?q=${q}&c=movies`],
+];
+export function watchLink(p: Provider, title: string): string | null {
+  const name = baseName(p.name);
+  const hit = SEARCH.find(([re]) => re.test(name) || re.test(p.name));
+  return hit ? hit[1](encodeURIComponent(title)) : null;
+}
