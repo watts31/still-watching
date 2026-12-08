@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
 import type { Show } from '../../data/types';
 import { goBack, navigate } from '../../lib/router';
-import { isMine, serviceName, yoursFirst } from '../../lib/services';
+import { isMine, serviceName, uniqueServices, yoursFirst } from '../../lib/services';
 import { useLibrary } from '../../state/library';
 
 export function TitleHero({ show, meta, onTrailer }: { show: Show; meta: (string | number | undefined)[]; onTrailer: () => void }) {
@@ -42,7 +42,7 @@ export function WhereToWatchSection({ show, onOpen }: { show: Show; onOpen: () =
   const mine = useLibrary().services;
   const stream = yoursFirst(show.watch?.stream ?? [], mine);
   const onYours = stream.filter((p) => isMine(p, mine));
-  const otherWays = [...(show.watch?.free ?? []), ...(show.watch?.rent ?? []), ...(show.watch?.buy ?? [])];
+  const otherWays = uniqueServices([...(show.watch?.free ?? []), ...(show.watch?.rent ?? []), ...(show.watch?.buy ?? [])]);
   const chips = (stream.length ? stream : otherWays).slice(0, 3);
   return (
     <section className="show__section" aria-labelledby="wtw">

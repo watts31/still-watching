@@ -98,8 +98,27 @@ export function isMine(p: Provider, mine: Provider[]) {
   return mine.some((m) => m.id === p.id || baseName(m.name) === b);
 }
 
-/** Your services first, then the rest. */
-export const yoursFirst = (ps: Provider[], mine: Provider[]) => [...ps.filter((p) => isMine(p, mine)), ...ps.filter((p) => !isMine(p, mine))];
+/**
+ * One entry per service: "Apple TV" and "Apple TV Channel (via Prime Video)", or "Netflix" and
+ * "Netflix Standard with Ads", show once. The direct service wins over a channel or ad plan.
+ */
+export function uniqueServices(ps: Provider[]): Provider[] {
+  const direct = (p: Provider) => !/channel|with ads/i.test(p.name);
+  const best = new Map<string, Provider>();
+  for (const p of ps) {
+    const b = baseName(p.name);
+    const cur = best.get(b);
+    if (!cur || (!direct(cur) && direct(p))) best.set(b, p);
+  }
+  const keep = new Set(best.values());
+  return ps.filter((p) => keep.has(p));
+}
+
+/** Your services first, then the rest (each service once). */
+export const yoursFirst = (ps: Provider[], mine: Provider[]) => {
+  const u = uniqueServices(ps);
+  return [...u.filter((p) => isMine(p, mine)), ...u.filter((p) => !isMine(p, mine))];
+};
 
 interface RawList {
   results: { provider_id: number; provider_name: string; logo_path?: string; display_priorities?: Record<string, number>; display_priority?: number }[];
