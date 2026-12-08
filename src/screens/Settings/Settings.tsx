@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { currentSubscription, disablePush, enablePush, needsHomeScreen, PUSH_KINDS, pushReady, pushSupported, setPushKinds, type PushKind } from '../../lib/push';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ProviderLogo } from '../../components/WhereToWatchSheet';
@@ -205,6 +206,7 @@ export function NotifyToggles() {
   const [quiet, setQuiet] = useState(false);
   return (
     <section className="settings__section">
+      <PushSettings />
       <p className="settings__subhead">Go Quiet</p>
       <p className="settings__note">Watch for a while without friends getting updates. It turns itself back off.</p>
       <QuietButton className="quiet-btn--wide" onClick={() => setQuiet(true)} />
@@ -230,5 +232,73 @@ export function NotifyToggles() {
         onChange={(v) => lib.setPrefs({ shareRecProgress: v })}
       />
     </section>
+  );
+}
+
+const KINDS_KEY = 'still-watching.pushKinds';
+const loadKinds = (): PushKind[] => {
+  try {
+    const k = JSON.parse(localStorage.getItem(KINDS_KEY) ?? 'null');
+    if (Array.isArray(k)) return k;
+  } catch {
+    /* fall through */
+  }
+  return PUSH_KINDS.map((k) => k.kind);
+};
+
+/** Phone notifications for this device: off until you turn them on, then pick which kinds. */
+function PushSettings() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [kinds, setKinds] = useState<PushKind[]>(loadKinds);
+  useEffect(() => {
+    currentSubscription().then((s) => setOn(Boolean(s)));
+  }, []);
+  if (!pushReady || !pushSupported()) return null;
+  return (
+    <>
+      <p className="settings__subhead">Phone Notifications</p>
+      <Toggle
+        label="Notifications on this phone"
+        detail={needsHomeScreen() ? 'On iPhone, add Still Watching? to your Home Screen first, then turn this on there.' : 'Get a buzz for messages, friend requests and more. Off until you turn it on.'}
+        on={Boolean(on)}
+        onChange={async (v) => {
+          if (busy) return;
+          setBusy(true);
+          if (v) {
+            const err = await enablePush(kinds);
+            if (err) showToast(err, 4000);
+            else {
+              setOn(true);
+              showToast('Notifications are on');
+            }
+          } else {
+            await disablePush();
+            setOn(false);
+            showToast('Notifications are off');
+          }
+          setBusy(false);
+        }}
+      />
+      {on &&
+        PUSH_KINDS.map((k) => (
+          <Toggle
+            key={k.kind}
+            label={k.label}
+            detail={k.detail}
+            on={kinds.includes(k.kind)}
+            onChange={(v) => {
+              const next = v ? [...kinds, k.kind] : kinds.filter((x) => x !== k.kind);
+              setKinds(next);
+              try {
+                localStorage.setItem(KINDS_KEY, JSON.stringify(next));
+              } catch {
+                /* ignore */
+              }
+              setPushKinds(next);
+            }}
+          />
+        ))}
+    </>
   );
 }

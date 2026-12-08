@@ -2,6 +2,7 @@
  * Chat with friends: one-on-one and groups, live. Messages can be tagged with a show or movie
  * (and how far you are); friends who haven't seen that far see the message blurred until they tap.
  */
+import { notify } from '../lib/push';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAccount } from './account';
@@ -242,6 +243,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           const list = old[id] ?? [];
           if (error || !data) return { ...old, [id]: list.map((m) => (m.id === temp.id ? { ...m, failed: true } : m)) };
           const real = toMessage(data as Row);
+          notify('message', { id: String(real.id) });
           const without = list.filter((m) => m.id !== temp.id && m.id !== real.id);
           return { ...old, [id]: [...without, real] };
         });

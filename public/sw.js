@@ -96,3 +96,39 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(request, IMAGES, () => trim(IMAGES, MAX_IMAGES)).catch(() => Response.error()));
   }
 });
+
+/* Phone notifications (sent by the "notify" function when someone messages you, etc.) */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Still Watching?', {
+      body: data.body || '',
+      icon: './icon-192.png',
+      badge: './favicon-96.png',
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      data: { url: data.url || '#/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(`./${event.notification.data?.url || '#/'}`, self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (w.url.startsWith(self.registration.scope)) {
+          w.navigate(target).catch(() => {});
+          return w.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});

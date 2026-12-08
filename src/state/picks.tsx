@@ -2,6 +2,7 @@
  * Flick Pick: swipe together to decide what to watch. Everyone gets the same deck; votes arrive live,
  * so a match ("everyone flicked it") shows up the moment it happens.
  */
+import { notify } from '../lib/push';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { PickSettings } from '../lib/deck';
 import { supabase } from '../lib/supabase';
@@ -179,7 +180,10 @@ export function PicksProvider({ children }: { children: ReactNode }) {
         const { data, error } = await supabase.from('picks').insert({ settings, deck }).select('id').single();
         if (error || !data) return { error: 'Couldn’t start the pick. Try again.' };
         const id = (data as { id: string }).id;
-        if (friendIds.length) await supabase.from('pick_members').insert(friendIds.map((u) => ({ pick_id: id, user_id: u })));
+        if (friendIds.length) {
+          await supabase.from('pick_members').insert(friendIds.map((u) => ({ pick_id: id, user_id: u })));
+          notify('pick', { id });
+        }
         await refresh();
         return { id };
       },

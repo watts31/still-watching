@@ -2,6 +2,7 @@
  * Swap Lists: shows and movies friends recommend to each other. One per friend, split into
  * "For you" (what they suggested) and "For them" (what you suggested). Needs sign-in.
  */
+import { notify } from '../lib/push';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAccount } from './account';
@@ -39,7 +40,7 @@ const oops = 'Couldn’t send it. Check your connection and try again.';
 export function SwapsProvider({ children }: { children: ReactNode }) {
   const me = useAccount().userId;
   const fr = useFriends();
-  const { ensure } = useCatalog();
+  const { ensure, get } = useCatalog();
   const [recs, setRecs] = useState<Rec[]>([]);
   const [ready, setReady] = useState(false);
   const [available, setAvailable] = useState(true);
@@ -109,9 +110,11 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
       send: async (titleId, to, note) => {
         const fresh = to.filter((u) => !recs.some((r) => r.from === me && r.to === u && r.titleId === titleId));
         if (!fresh.length) return null;
-        const { error } = await supabase
+        const { data: sent, error } = await supabase
           .from('recommendations')
-          .insert(fresh.map((u) => ({ from_user: me, to_user: u, title_id: titleId, note: note?.trim().slice(0, 140) || null })));
+          .insert(fresh.map((u) => ({ from_user: me, to_user: u, title_id: titleId, note: note?.trim().slice(0, 140) || null })))
+          .select('id');
+        if (!error && sent?.length) notify('suggestion', { ids: (sent as { id: string }[]).map((r) => r.id), title: get(titleId)?.title });
         await refresh();
         return error ? (available ? oops : 'Swap Lists aren’t set up yet.') : null;
       },

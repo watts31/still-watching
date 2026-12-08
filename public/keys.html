@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Notification keys · Still Watching?</title>
+<style>
+  body { margin: 0; padding: 24px 20px 48px; background: #0a0b0f; color: #f2f3f5; font: 16px/1.5 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { color: #a9adb6; margin: 0 0 20px; }
+  .key { margin: 0 0 24px; }
+  .key b { display: block; margin-bottom: 6px; }
+  .key small { display: block; color: #a9adb6; margin-bottom: 8px; }
+  code { display: block; padding: 12px; border-radius: 10px; background: #1a1c22; word-break: break-all; font-size: 14px; user-select: all; }
+  button { margin-top: 8px; padding: 10px 16px; border: 0; border-radius: 999px; background: #2f7bf0; color: #fff; font-weight: 700; font-size: 15px; }
+  .warn { color: #ffb4a8; }
+</style>
+</head>
+<body>
+<h1>Notification keys</h1>
+<p>These were made just now, on this phone. Nothing here is sent anywhere. Reloading makes a new pair, so finish both steps with the same pair.</p>
+
+<div class="key">
+  <b>VAPID_PUBLIC_KEY</b>
+  <small>Add it as a Supabase secret, and also send it to Claude. It's safe to share.</small>
+  <code id="pub">making…</code>
+  <button data-copy="pub">Copy</button>
+</div>
+
+<div class="key">
+  <b>VAPID_PRIVATE_KEY</b>
+  <small class="warn">Only paste this into Supabase secrets. Don't send it to anyone, including Claude.</small>
+  <code id="priv">making…</code>
+  <button data-copy="priv">Copy</button>
+</div>
+
+<script>
+  const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  (async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const raw = await crypto.subtle.exportKey('raw', pair.publicKey);
+    const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    document.getElementById('pub').textContent = b64url(raw);
+    document.getElementById('priv').textContent = jwk.d;
+  })();
+  document.querySelectorAll('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+      b.textContent = 'Copied';
+      setTimeout(() => (b.textContent = 'Copy'), 1500);
+    }),
+  );
+</script>
+</body>
+</html>

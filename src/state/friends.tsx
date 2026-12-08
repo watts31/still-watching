@@ -3,6 +3,7 @@
  * Everything here needs an account; signed out, it's simply empty.
  * Your own activity (rated, watched, started, finished) is posted as you log it.
  */
+import { notify } from '../lib/push';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MOVIE_KEY } from '../data/types';
 import { appUrl, supabase } from '../lib/supabase';
@@ -353,6 +354,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
           return done(error);
         }
         const { error } = await supabase.from('friendships').insert({ addressee: id });
+        if (!error) notify('request', { id });
         await refresh();
         return done(error);
       },
