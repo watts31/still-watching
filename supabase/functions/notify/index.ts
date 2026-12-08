@@ -86,11 +86,14 @@ Deno.serve(async (req) => {
     const { data: blocks } = await db.from('blocks').select('blocker, blocked').or(`blocker.eq.${me},blocked.eq.${me}`);
     const blocked = new Set((blocks ?? []).map((b) => (b.blocker === me ? b.blocked : b.blocker)));
     to = [...new Set(to)].filter((u) => u !== me && !blocked.has(u));
-    if (!to.length) return json({ sent: 0 });
+    console.log(`notify ${kind} from ${me} → ${to.length} people`);
+    if (!to.length) return json({ sent: 0, reason: 'nobody to notify' });
 
     const { data: subs } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', to).contains('kinds', [kind]);
     const payload = JSON.stringify({ title, body, url, tag: `${kind}:${url}` });
+    console.log(`devices with ${kind} on: ${(subs ?? []).length}`);
     let sent = 0;
+    const errors: string[] = [];
     await Promise.all(
       (subs ?? []).map(async (s) => {
         try {
@@ -98,13 +101,18 @@ Deno.serve(async (req) => {
           sent++;
         } catch (e) {
           const code = (e as { statusCode?: number }).statusCode;
+          const detail = `${code ?? ''} ${(e as { body?: string }).body ?? String(e)}`.slice(0, 300);
+          console.error('push failed', detail);
+          errors.push(detail);
           // The phone turned notifications off or the app was removed: forget that device.
           if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
         }
       }),
     );
-    return json({ sent });
+    console.log(`sent ${sent}`);
+    return json({ sent, errors });
   } catch (e) {
+    console.error('notify crashed', String(e));
     return json({ error: String(e) }, 500);
   }
 });
