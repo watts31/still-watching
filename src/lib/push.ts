@@ -14,7 +14,7 @@ export const PUSH_KINDS: { kind: PushKind; label: string; detail: string }[] = [
 ];
 
 /** The public half of the VAPID key pair (the private half lives only in Supabase secrets). */
-const VAPID_PUBLIC = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';
+const VAPID_PUBLIC = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? 'BAohN0POGUN6jP_KlZ9uJcbHUbkYWgu1Sm_I7DAsoVQri1QLlkyTU-XnFcQi7ERwzGSLk7dXq47Qyu1znl7-hqA';
 
 export const pushReady = Boolean(VAPID_PUBLIC);
 export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
