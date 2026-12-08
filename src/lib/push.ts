@@ -76,5 +76,5 @@ export async function setPushKinds(kinds: PushKind[]): Promise<void> {
 /** Tell the server something happened, so it can ping the people involved. Fire and forget. */
 export function notify(kind: PushKind, args: { id?: string; ids?: string[]; title?: string }) {
   if (!pushReady) return;
-  supabase.functions.invoke('Notify', { body: { kind, ...args } }).catch(() => {});
+  supabase.functions.invoke('rapid-endpoint', { body: { kind, ...args } }).catch(() => {});
 }
