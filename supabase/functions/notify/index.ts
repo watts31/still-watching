@@ -16,7 +16,18 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 webpush.setVapidDetails('https://watts31.github.io/still-watching/', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+// Supabase provides its own server key to functions: the older name, or the newer "secret keys" list.
+const serverKey = (() => {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>;
+    return keys.default ?? Object.values(keys)[0] ?? '';
+  } catch {
+    return Deno.env.get('SUPABASE_SECRET_KEY') ?? '';
+  }
+})();
+const db = createClient(Deno.env.get('SUPABASE_URL')!, serverKey, { auth: { persistSession: false } });
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 Deno.serve(async (req) => {
