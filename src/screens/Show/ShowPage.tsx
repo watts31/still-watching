@@ -193,6 +193,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
         <WhereToWatchSection show={show} onOpen={() => setSheet({ kind: 'watch' })} />
 
         <Overview text={show.overview} />
+        <Credits show={show} />
 
         <section className="show__section" aria-labelledby="episodes">
           <div className="show__section-head">
@@ -269,7 +270,6 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
                 ))}
           </ol>
         </section>
-        <Credits show={show} />
         {show.loaded && <Related show={show} />}
       </div>
 

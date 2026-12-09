@@ -248,7 +248,8 @@ function writeCache(id: string, show: Show) {
 export async function loadShow(id: string, kind: Kind, tmdbId: number, tone: string, onShow: (s: Show) => void) {
   const cached = readCache(id);
   if (cached) onShow({ ...cached.show, artwork: { ...cached.show.artwork, tone } });
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return;
+  // Copies saved before cast & crew existed get refreshed right away.
+  if (cached && cached.show.people && Date.now() - cached.at < CACHE_TTL_MS) return;
   const fresh = kind === 'movie' ? await fetchMovie(id, tmdbId, tone) : await fetchShow(id, tmdbId, tone);
   writeCache(id, fresh);
   onShow(fresh);
