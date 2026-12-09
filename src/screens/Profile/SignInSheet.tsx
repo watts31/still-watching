@@ -135,11 +135,11 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             <p>
               {homeScreenIphone ? (
                 <>
-                  Open the email (from <b>Supabase Auth</b>) and type the <b>code</b> below. On iPhone, the link opens in Safari instead of here.
+                  Open the email (from <b>Still Watching?</b>) and type the <b>code</b> below. On iPhone, the link opens in Safari instead of here.
                 </>
               ) : (
                 <>
-                  Open the email (from <b>Supabase Auth</b>) and tap <b>Sign in</b>, or type the <b>code</b> below.
+                  Open the email (from <b>Still Watching?</b>) and tap <b>Sign in</b>, or type the <b>code</b> below.
                 </>
               )}
             </p>
