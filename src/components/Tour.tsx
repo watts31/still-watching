@@ -94,9 +94,9 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - A changed existing slide gets `whatsNew: RELEASE + 1`: it stays in the tour and joins the next What's New.
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
- * Queued for release 3: Notifications, Quick Actions, Series, People, and the updated Where to Watch slide.
+ * Released 3: Notifications, Quick Actions, Series, People, updated Where to Watch. Nothing queued.
  */
-const RELEASE = 2;
+const RELEASE = 3;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
 const MAX_NEW = 8;
 /** The newest What's New this device has seen (1 = none: the first one was release 2). */
