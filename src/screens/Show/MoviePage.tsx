@@ -18,6 +18,7 @@ import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 import { Related } from './Related';
+import { Credits } from './Credits';
 
 type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share' | 'more';
 
@@ -102,22 +103,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
 
         <Overview text={movie.overview} />
 
-        {(movie.director || (movie.cast && movie.cast.length > 0)) && (
-          <section className="show__section credits-list">
-            {movie.director && (
-              <p>
-                <span className="t-eyebrow">Directed by</span>
-                {movie.director}
-              </p>
-            )}
-            {movie.cast && movie.cast.length > 0 && (
-              <p>
-                <span className="t-eyebrow">Starring</span>
-                {movie.cast.join(', ')}
-              </p>
-            )}
-          </section>
-        )}
+        <Credits show={movie} />
         {movie.loaded && <Related show={movie} />}
       </div>
 

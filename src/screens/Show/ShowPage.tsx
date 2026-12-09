@@ -25,6 +25,7 @@ import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 import { Related } from './Related';
+import { Credits } from './Credits';
 import { SeasonRateScreen } from './RateTargets';
 
 type OpenSheet =
@@ -268,6 +269,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
                 ))}
           </ol>
         </section>
+        <Credits show={show} />
         {show.loaded && <Related show={show} />}
       </div>
 

@@ -54,6 +54,8 @@ export interface Show {
   releaseDate?: string;
   director?: string;
   cast?: string[];
+  /** Cast and crew with their TMDB ids, so names can open a person page. */
+  people?: PersonCredit[];
   artwork: Artwork;
   watch?: WatchOptions;
   /** YouTube trailer, if TMDB lists one. */
@@ -94,3 +96,9 @@ export const MOVIE_KEY = 'movie';
 
 /** Your profile picture: one of the designed avatars, or a photo (stored privately; friends only). */
 export type AvatarChoice = { kind: 'preset'; emoji: string; color: string } | { kind: 'photo'; v: number };
+
+export interface PersonCredit {
+  id: number;
+  name: string;
+  role: 'cast' | 'director' | 'creator';
+}

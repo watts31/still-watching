@@ -1011,3 +1011,139 @@ a.wtw-chip {
   color: var(--text-muted);
   font-size: 12px;
 }
+.person-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.person-link:active {
+  color: #8fb6ff;
+}
+
+/* Person page */
+.person__head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding: 0 var(--space-5);
+}
+.person__head.is-loading {
+  height: 120px;
+}
+.person__photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2, #1a1c22);
+}
+.person__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.person__initials {
+  color: var(--text-secondary);
+  font: 800 34px/1 var(--font-display);
+}
+.person__seen {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.person__seen strong {
+  color: #fff;
+}
+.person__bio {
+  display: -webkit-box;
+  margin: var(--space-4) var(--space-5) 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
+}
+.person__bio.is-open {
+  display: block;
+}
+.person__more {
+  display: block;
+  margin: 4px var(--space-5) 0 !important;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8fb6ff;
+  font: inherit;
+  font-weight: 700;
+}
+.person .related,
+.person__all,
+.person .related__hint {
+  padding: 0 var(--space-5);
+}
+.person__all {
+  margin-top: var(--space-6);
+}
+.person__filter {
+  margin-bottom: var(--space-3);
+}
+.credit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.credit-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.credit-row__poster {
+  flex: none;
+  width: 48px;
+  border-radius: 6px;
+}
+.credit-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.credit-row__text .t-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.credit-row__title {
+  font-weight: 700;
+}
+.credit-row__mine {
+  flex: none;
+  color: #8fb6ff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.credit-row__check {
+  flex: none;
+  color: #3ed08a;
+}

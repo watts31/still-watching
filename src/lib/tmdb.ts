@@ -74,6 +74,8 @@ interface RawTv {
   seasons?: RawSeason[];
   'watch/providers'?: RawProviders;
   videos?: RawVideos;
+  credits?: { cast?: { id: number; name: string; order?: number }[] };
+  created_by?: { id: number; name: string }[];
   [appended: `season/${number}`]: RawSeason | undefined;
 }
 
@@ -89,7 +91,7 @@ interface RawMovie {
   poster_path?: string | null;
   'watch/providers'?: RawProviders;
   videos?: RawVideos;
-  credits?: { cast?: { name: string; order?: number }[]; crew?: { name: string; job?: string }[] };
+  credits?: { cast?: { id: number; name: string; order?: number }[]; crew?: { id: number; name: string; job?: string }[] };
 }
 
 /* ---------- Mapping ---------- */
@@ -149,6 +151,13 @@ function toShow(id: string, tone: string, tv: RawTv, seasons: RawSeason[]): Show
     artwork: { backdropPath: tv.backdrop_path ?? undefined, posterPath: tv.poster_path ?? undefined, tone },
     watch: toWatch(tv['watch/providers']),
     trailer: pickTrailer(tv.videos),
+    people: [
+      ...(tv.created_by ?? []).slice(0, 3).map((c) => ({ id: c.id, name: c.name, role: 'creator' as const })),
+      ...[...(tv.credits?.cast ?? [])]
+        .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+        .slice(0, 8)
+        .map((c) => ({ id: c.id, name: c.name, role: 'cast' as const })),
+    ],
     loaded: true,
   };
 }
@@ -173,6 +182,13 @@ function toMovie(id: string, tone: string, m: RawMovie): Show {
     artwork: { backdropPath: m.backdrop_path ?? undefined, posterPath: m.poster_path ?? undefined, tone },
     watch: toWatch(m['watch/providers']),
     trailer: pickTrailer(m.videos),
+    people: [
+      ...(m.credits?.crew ?? []).filter((c) => c.job === 'Director').slice(0, 2).map((c) => ({ id: c.id, name: c.name, role: 'director' as const })),
+      ...[...(m.credits?.cast ?? [])]
+        .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+        .slice(0, 8)
+        .map((c) => ({ id: c.id, name: c.name, role: 'cast' as const })),
+    ],
     loaded: true,
   };
 }
@@ -181,7 +197,7 @@ function toMovie(id: string, tone: string, m: RawMovie): Show {
 
 async function fetchShow(id: string, tmdbId: number, tone: string): Promise<Show> {
   // 1st call: details, the season list, where to watch and trailers.
-  const tv = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: 'watch/providers,videos', include_video_language: 'en,null' });
+  const tv = await get<RawTv>(`/tv/${tmdbId}`, { append_to_response: 'watch/providers,videos,credits', include_video_language: 'en,null' });
   const seasonNumbers = (tv.seasons ?? []).filter((s) => s.season_number > 0 && s.episode_count > 0).map((s) => s.season_number);
 
   // Then every season's episodes, up to 20 seasons per call (TMDB's limit).
@@ -466,4 +482,130 @@ export function collectionFor(movieTmdbId: number): Promise<MovieCollection | nu
     collectionCache.set(movieTmdbId, job);
   }
   return job;
+}
+
+/* ---------- People ---------- */
+
+export interface PersonResult {
+  id: number;
+  name: string;
+  profilePath?: string;
+  /** "Acting", "Directing"… */
+  department?: string;
+  /** A couple of titles they're known for, for search results. */
+  knownFor?: string[];
+}
+export interface FilmCredit extends SearchResult {
+  releaseDate?: string;
+  /** Character, or "Director" / "Creator". */
+  role?: string;
+  votes: number;
+}
+export interface PersonDetails extends PersonResult {
+  bio?: string;
+  credits: FilmCredit[];
+}
+
+interface RawPersonSearch {
+  results: { id: number; name: string; profile_path?: string | null; known_for_department?: string; known_for?: { title?: string; name?: string }[]; popularity?: number }[];
+}
+
+/** Search people by name (actors, directors, creators). */
+export async function searchPeople(q: string): Promise<PersonResult[]> {
+  const r = await get<RawPersonSearch>('/search/person', { query: q, include_adult: 'false', language: 'en-US', page: '1' });
+  return r.results
+    .filter((p) => p.profile_path || (p.known_for ?? []).length)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      profilePath: p.profile_path ?? undefined,
+      department: p.known_for_department,
+      knownFor: (p.known_for ?? []).slice(0, 2).map((k) => k.title ?? k.name ?? '').filter(Boolean),
+    }));
+}
+
+// TV that isn't really "their work": talk shows, news, reality, award shows, and playing themselves.
+const NOISE_GENRES = new Set([10767, 10763, 10764]);
+const SELF = /^(self|himself|herself|themselves|themself)\b|\(uncredited\)|\bguest\b|host$/i;
+
+interface RawCredit {
+  id: number;
+  media_type: 'movie' | 'tv';
+  title?: string;
+  name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  overview?: string;
+  vote_average?: number;
+  vote_count?: number;
+  genre_ids?: number[];
+  character?: string;
+  job?: string;
+  episode_count?: number;
+}
+
+const personCache = new Map<number, Promise<PersonDetails>>();
+
+/** A person's details and everything they've been in (or directed/created), cleaned up. */
+export function personDetails(id: number): Promise<PersonDetails> {
+  let job = personCache.get(id);
+  if (!job) {
+    job = get<{
+      id: number;
+      name: string;
+      biography?: string;
+      profile_path?: string | null;
+      known_for_department?: string;
+      combined_credits?: { cast?: RawCredit[]; crew?: RawCredit[] };
+    }>(`/person/${id}`, { append_to_response: 'combined_credits', language: 'en-US' }).then((p) => {
+      const byKey = new Map<string, FilmCredit>();
+      const add = (c: RawCredit, role: string | undefined) => {
+        if (!c.poster_path || (c.genre_ids ?? []).some((g) => NOISE_GENRES.has(g))) return;
+        if (c.media_type === 'tv' && role && SELF.test(role)) return;
+        if (c.media_type === 'movie' && role && /^(self|himself|herself)\b/i.test(role)) return;
+        const key = `${c.media_type}-${c.id}`;
+        const prev = byKey.get(key);
+        const date = c.release_date || c.first_air_date || undefined;
+        if (prev) {
+          if (role && prev.role && !prev.role.includes(role)) prev.role = `${prev.role} · ${role}`;
+          return;
+        }
+        byKey.set(key, {
+          kind: c.media_type,
+          tmdbId: c.id,
+          title: (c.media_type === 'movie' ? c.title : c.name) ?? '',
+          year: date ? Number(date.slice(0, 4)) : undefined,
+          rating: c.vote_average || undefined,
+          overview: c.overview ?? '',
+          posterPath: c.poster_path ?? undefined,
+          backdropPath: c.backdrop_path ?? undefined,
+          releaseDate: date,
+          role: role || undefined,
+          votes: c.vote_count ?? 0,
+        });
+      };
+      for (const c of p.combined_credits?.cast ?? []) add(c, c.character);
+      for (const c of p.combined_credits?.crew ?? []) if (c.job === 'Director' || c.job === 'Creator') add(c, c.job);
+      const credits = [...byKey.values()].sort((a, b) => (b.releaseDate ?? '0').localeCompare(a.releaseDate ?? '0'));
+      return {
+        id: p.id,
+        name: p.name,
+        profilePath: p.profile_path ?? undefined,
+        department: p.known_for_department,
+        bio: p.biography || undefined,
+        credits,
+      };
+    });
+    job.catch(() => personCache.delete(id));
+    personCache.set(id, job);
+  }
+  return job;
+}
+
+/** Find a person's id by name (for titles saved before we kept people's ids). */
+export async function personIdByName(name: string): Promise<number | null> {
+  const r = await searchPeople(name).catch(() => [] as PersonResult[]);
+  return r.find((p) => p.name.toLowerCase() === name.toLowerCase())?.id ?? r[0]?.id ?? null;
 }

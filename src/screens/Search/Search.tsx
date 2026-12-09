@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMarkSeen } from '../../lib/useMarkSeen';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
-import { searchAll, tmdbEnabled, trendingAll, type SearchResult } from '../../lib/tmdb';
+import { imageUrl, searchAll, searchPeople, tmdbEnabled, trendingAll, type PersonResult, type SearchResult } from '../../lib/tmdb';
 import { fmtPublic } from '../../lib/rating';
 import { goBack, navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
@@ -16,6 +16,8 @@ type Status = 'loading' | 'done' | 'error';
 export function Search() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [people, setPeople] = useState<PersonResult[]>([]);
+  const [kind, setKind] = useState<'all' | 'tv' | 'movie' | 'people'>('all');
   const [status, setStatus] = useState<Status>('loading');
   const latest = useRef(0);
   const input = useRef<HTMLInputElement>(null);
@@ -35,10 +37,11 @@ export function Search() {
     // Wait for a pause in typing so we don't search on every letter.
     const timer = setTimeout(
       () => {
-        (q ? searchAll(q) : trendingAll())
-          .then((r) => {
+        Promise.all([q ? searchAll(q) : trendingAll(), q ? searchPeople(q).catch(() => [] as PersonResult[]) : Promise.resolve([] as PersonResult[])])
+          .then(([r, ppl]) => {
             if (ticket !== latest.current) return; // an older search finished late: ignore it
             setResults(r);
+            setPeople(ppl);
             setStatus('done');
           })
           .catch(() => ticket === latest.current && setStatus('error'));
@@ -48,6 +51,10 @@ export function Search() {
     return () => clearTimeout(timer);
   }, [q]);
 
+  // "All" shows the top few people above titles; "People" shows only people.
+  const shownPeople = !q ? [] : kind === 'people' ? people : kind === 'all' ? people.slice(0, 3) : [];
+  const shownTitles = kind === 'people' ? [] : kind === 'all' ? results : results.filter((r) => r.kind === kind);
+
   return (
     <main className="search">
       <header className="search__bar">
@@ -56,7 +63,7 @@ export function Search() {
         </button>
         <label className="search__field">
           <Icon name="search" size={18} />
-          <span className="visually-hidden">Search shows and movies</span>
+          <span className="visually-hidden">Search shows, movies and people</span>
           <input
             ref={input}
             type="search"
@@ -64,7 +71,7 @@ export function Search() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Search shows and movies"
+            placeholder="Search shows, movies, people"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -76,13 +83,46 @@ export function Search() {
         </label>
       </header>
 
+      {q && (
+        <div className="search__chips" role="tablist" aria-label="Show">
+          {(
+            [
+              ['all', 'All'],
+              ['tv', 'Shows'],
+              ['movie', 'Movies'],
+              ['people', 'People'],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} className={`genre-chip${kind === k ? ' is-active' : ''}`} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <h1 className="t-eyebrow search__heading">{q ? 'Results' : 'Trending this week'}</h1>
 
       {status === 'error' && <p className="search__message">Can’t reach TMDB right now. Check your connection and try again.</p>}
-      {status === 'done' && results.length === 0 && <p className="search__message">Nothing found for “{q}”.</p>}
+      {status === 'done' && shownTitles.length === 0 && shownPeople.length === 0 && <p className="search__message">Nothing found for “{q}”.</p>}
+
+      {shownPeople.length > 0 && (
+        <ul className="search__people">
+          {shownPeople.map((p) => (
+            <li key={p.id}>
+              <button type="button" className="person-result" onClick={() => navigate({ name: 'person', id: String(p.id) })}>
+                <span className="person-result__photo">{p.profilePath ? <img src={imageUrl(p.profilePath, 'w154')} alt="" /> : p.name.slice(0, 1)}</span>
+                <span className="person-result__text">
+                  <span className="person-result__name">{p.name}</span>
+                  <span className="t-caption">{[p.department === 'Directing' ? 'Director' : p.department === 'Acting' ? 'Actor' : p.department, ...(p.knownFor ?? [])].filter(Boolean).join(' · ')}</span>
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ul className={`search__results${status === 'loading' ? ' is-loading' : ''}`} aria-busy={status === 'loading'}>
-        {results.map((r) => (
+        {shownTitles.map((r) => (
           <ResultRow key={`${r.kind}-${r.tmdbId}`} result={r} />
         ))}
       </ul>

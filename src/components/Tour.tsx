@@ -17,6 +17,7 @@ const T = {
   oppenheimer: 'movie-872585',
   interstellar: 'movie-157336',
   barbie: 'movie-346698',
+  dune1: 'movie-438631',
 };
 const TOUR_IDS = Object.values(T);
 
@@ -87,9 +88,15 @@ function ArcDemo() {
 }
 
 const SEEN_KEY = 'still-watching.tourSeen';
-/** Bump when there's something new worth showing people who already took the tour. */
-const NEW_KEY = 'still-watching.whatsNew.2';
-const NEW_SLIDES = ['Rate', 'Rewatch'];
+/**
+ * WHAT'S NEW, released in batches (the owner decides when):
+ * - New feature slides get `release: RELEASE + 1`. They stay hidden everywhere (tour included) until released.
+ * - A changed existing slide gets `whatsNew: RELEASE + 1`: it stays in the tour and joins the next What's New.
+ * - To release: bump RELEASE. Everyone who's used the app sees just that batch, once; new people get the full tour.
+ * Queued for release 3: Notifications, Quick Actions, Series, People, and the updated Where to Watch slide.
+ */
+const RELEASE = 2;
+const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
 const OPEN_EVENT = 'still-watching:tour';
 
 /** Replay the tour from anywhere (Profile has a row for it). */
@@ -100,6 +107,10 @@ interface Slide {
   title: string;
   body: string;
   art: ReactNode;
+  /** Brand-new slide: hidden until this release. */
+  release?: number;
+  /** Shown in this release's What's New (defaults to `release`). */
+  whatsNew?: number;
 }
 
 
@@ -142,6 +153,7 @@ const slides: Slide[] = [
   },
   {
     eyebrow: 'Rate',
+    whatsNew: 2,
     title: 'Rate with one swipe.',
     body: 'Slide along the arc to rate, right down to the tenth: 4.2, 3.7, whatever feels right. Tap the number to lock it in. Rate episodes, seasons and whole shows.',
     art: (
@@ -156,6 +168,7 @@ const slides: Slide[] = [
   },
   {
     eyebrow: 'Rewatch',
+    release: 2,
     title: 'See how you’ve changed.',
     body: 'Rewatch anything you’ve finished. Your old ratings stay hidden so you rate it fresh, then see how your take has changed.',
     art: (
@@ -175,6 +188,70 @@ const slides: Slide[] = [
         </div>
         <div className="tour-chip tour-float tour-float--a">
           <Icon name="rewatch" size={12} /> Old ratings hidden
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Quick Actions',
+    release: 3,
+    title: 'Press and hold any poster.',
+    body: 'Mark it watched, rate it, add it to a list or send it to a friend, right where you are. Tap still opens it.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card tour-qa">
+          <Poster id={T.interstellar} className="tour-qa__poster" />
+          <div className="tour-qa__menu">
+            {['Mark Watched', 'Rate It', 'Add to a List', 'Recommend to a Friend'].map((l, i) => (
+              <span key={l} className={`tour-qa__row${i === 1 ? ' is-on' : ''}`} style={{ animationDelay: `${i * 90}ms` }}>
+                <Icon name={(['check', 'star', 'lists', 'send'] as const)[i]} size={14} strokeWidth={2.2} />
+                {l}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Series',
+    release: 3,
+    title: 'Watch the whole saga.',
+    body: 'Movie pages show the rest of the series in order, with what’s up next. Plus More Like This on every title.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-saga">
+          {[T.dune1, T.dune].map((id, i) => (
+            <div key={id} className={`tour-saga__item${i === 1 ? ' is-next' : ''}`}>
+              <Poster id={id} className="tour-saga__poster" />
+              <span className="tour-saga__num">{i + 1}</span>
+            </div>
+          ))}
+        </div>
+        <div className="tour-chip tour-float tour-float--a">Up next: Part Two</div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'People',
+    release: 3,
+    title: 'Follow the actors you love.',
+    body: 'Tap any name to see everything they’ve been in, and what you’ve already seen. Search for people too.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card tour-person">
+          <span className="tour-person__face">ZD</span>
+          <div className="tour-person__text">
+            <b>Zendaya</b>
+            <span>
+              You’ve seen <strong>4</strong> of 12
+            </span>
+          </div>
+          <div className="tour-person__row">
+            {[T.dune, T.dune1].map((id) => (
+              <Poster key={id} id={id} className="tour-person__poster" />
+            ))}
+          </div>
         </div>
       </div>
     ),
@@ -268,9 +345,35 @@ const slides: Slide[] = [
     ),
   },
   {
+    eyebrow: 'Notifications',
+    release: 3,
+    title: 'Never miss a message.',
+    body: 'Get a buzz for messages, friend requests, suggestions and Flick Picks. They’re off until you turn them on in Settings → Sharing & Alerts.',
+    art: (
+      <div className="tour-art tour-notifs">
+        {[
+          ['Jess', 'Wait till you get to episode 6'],
+          ['Kyle has a suggestion', 'You should watch Severance'],
+          ['Lacy started a Flick Pick', 'Swipe to help pick what to watch'],
+        ].map(([t, b], i) => (
+          <div key={t} className="tour-notif" style={{ animationDelay: `${i * 160}ms` }}>
+            <span className="tour-notif__icon">
+              <img src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" width={22} height={22} />
+            </span>
+            <span className="tour-notif__text">
+              <b>{t}</b>
+              <span>{b}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  {
     eyebrow: 'Where to watch',
     title: 'Your services, first.',
-    body: 'Pick the streaming services you have, and we’ll show what’s on them first.',
+    whatsNew: 3,
+    body: 'Pick the streaming services you have, and we’ll show what’s on them first. Tap one on any title to jump right into that app.',
     art: (
       <div className="tour-art tour-services">
         {['Netflix', 'HBO Max', 'Hulu', 'Disney+', 'Prime Video', 'Apple TV'].map((n, i) => (
@@ -350,7 +453,8 @@ export function Tour() {
     // New people only, and only when they land on Home (not an invite link).
     return onHome && lib.shows.length === 0 && isPristine(lib as never);
   });
-  const deck = whatsNew ? slides.filter((s) => NEW_SLIDES.includes(s.eyebrow)) : slides;
+  const live = slides.filter((s) => (s.release ?? 0) <= RELEASE);
+  const deck = whatsNew ? live.filter((s) => (s.whatsNew ?? s.release) === RELEASE) : live;
   const [i, setI] = useState(0);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);

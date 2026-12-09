@@ -1,3 +1,4 @@
+import { PersonPage } from './screens/Person/PersonPage';
 import { useEffect } from 'react';
 import { RewatchReveal } from './screens/Show/RewatchReveal';
 import { RatePrompt } from './screens/Show/RatePrompt';
@@ -98,6 +99,7 @@ export function App() {
           {route.name === 'home' && <Home />}
           {route.name === 'search' && <Search />}
           {route.name === 'show' && <ShowPage key={route.id} id={route.id} />}
+          {route.name === 'person' && <PersonPage key={route.id} id={route.id} />}
           {route.name === 'lists' && <Lists />}
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
           {route.name === 'discover' && <Discover />}

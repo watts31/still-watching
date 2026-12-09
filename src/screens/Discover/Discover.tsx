@@ -1,3 +1,4 @@
+import { PeopleRail } from './PeopleRail';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { PosterTile } from '../../components/PosterTile';
@@ -112,7 +113,8 @@ export function Discover() {
           <GenreGrid key={`${kind}-${genre.id}`} kind={kind} genre={genre} />
         </>
       ) : (
-        rows.map((r, i) => (
+        rows.flatMap((r, i) => [
+          ...(i === 2 ? [<PeopleRail key="people" />] : []),
           <Rail
             key={r.key}
             id={r.key}
@@ -122,8 +124,8 @@ export function Discover() {
             claimed={claimed.current}
             onSeeAll={r.genre ? () => setGenre(r.genre!) : undefined}
             eager={i < 3}
-          />
-        ))
+          />,
+        ])
       )}
     </main>
   );
