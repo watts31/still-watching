@@ -436,3 +436,34 @@ export function watchableAtHome(kind: Kind, tmdbId: number): Promise<boolean> {
   }
   return job;
 }
+
+export interface MovieCollection {
+  name: string;
+  /** In release order; unreleased ones last-ish by date, with their date. */
+  parts: (SearchResult & { releaseDate?: string })[];
+}
+const collectionCache = new Map<number, Promise<MovieCollection | null>>();
+
+/** The franchise a movie belongs to (TMDB "collection"), e.g. The Lord of the Rings Collection. Null if none. */
+export function collectionFor(movieTmdbId: number): Promise<MovieCollection | null> {
+  let job = collectionCache.get(movieTmdbId);
+  if (!job) {
+    job = get<{ belongs_to_collection?: { id: number; name: string } | null }>(`/movie/${movieTmdbId}`)
+      .then(async (m) => {
+        const c = m.belongs_to_collection;
+        if (!c) return null;
+        const raw = await get<{ name: string; parts: RawSearch['results'] }>(`/collection/${c.id}`, { language: 'en-US' });
+        const dated = new Map(raw.parts.map((p) => [p.id, p.release_date]));
+        const parts = toResults({ results: raw.parts } as RawSearch, 'movie')
+          .map((p) => ({ ...p, releaseDate: dated.get(p.tmdbId) || undefined }))
+          .sort((a, b) => (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999'));
+        return parts.length > 1 ? { name: raw.name, parts } : null;
+      })
+      .catch(() => {
+        collectionCache.delete(movieTmdbId);
+        return null;
+      });
+    collectionCache.set(movieTmdbId, job);
+  }
+  return job;
+}

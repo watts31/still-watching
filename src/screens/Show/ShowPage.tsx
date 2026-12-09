@@ -24,6 +24,7 @@ import { Overview, TitleHero, WhereToWatchSection } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
+import { Related } from './Related';
 import { SeasonRateScreen } from './RateTargets';
 
 type OpenSheet =
@@ -267,6 +268,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
                 ))}
           </ol>
         </section>
+        {show.loaded && <Related show={show} />}
       </div>
 
       {sheet?.kind === 'watch' && <WhereToWatchSheet show={show} onClose={closeSheet} />}

@@ -17,6 +17,7 @@ import { Overview, TitleHero, WhereToWatchSection, fmtRuntime } from './parts';
 import { useFriends } from '../../state/friends';
 import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
+import { Related } from './Related';
 
 type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share' | 'more';
 
@@ -117,6 +118,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
             )}
           </section>
         )}
+        {movie.loaded && <Related show={movie} />}
       </div>
 
       {sheet === 'watch' && <WhereToWatchSheet show={movie} onClose={close} />}

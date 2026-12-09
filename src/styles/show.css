@@ -909,3 +909,105 @@ a.wtw-chip {
 .wtw-chip > svg:last-child {
   opacity: 0.6;
 }
+
+/* Related: franchise and More Like This */
+.related {
+  margin-top: var(--space-6);
+}
+.related__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.related__next {
+  flex: none;
+  color: #8fb6ff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.related__row {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 4px var(--space-5) 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.related__row::-webkit-scrollbar {
+  display: none;
+}
+.related-tile {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.related-tile__poster {
+  position: relative;
+  width: 112px;
+  border-radius: 10px;
+}
+.related-tile.is-current .related-tile__poster {
+  opacity: 0.45;
+}
+.related-tile.is-next .related-tile__poster {
+  box-shadow: 0 0 0 2px #2f7bf0;
+}
+.related-tile__num {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.related-tile__badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(47, 123, 240, 0.92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.related-tile__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.related__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
