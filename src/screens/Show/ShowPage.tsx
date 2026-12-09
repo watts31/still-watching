@@ -26,6 +26,7 @@ import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 import { Related } from './Related';
 import { Credits } from './Credits';
+import { Thoughts } from './Thoughts';
 import { SeasonRateScreen } from './RateTargets';
 
 type OpenSheet =
@@ -193,6 +194,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
         <WhereToWatchSection show={show} onOpen={() => setSheet({ kind: 'watch' })} />
 
         <Overview text={show.overview} />
+        <Thoughts show={show} />
         <Credits show={show} />
 
         <section className="show__section" aria-labelledby="episodes">

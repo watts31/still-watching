@@ -34,7 +34,7 @@ export interface Suggestion {
 export const USERNAME_RE = /^[a-z0-9._]{3,20}$/;
 export const cleanUsername = (u: string) => u.trim().toLowerCase().replace(/^@/, '');
 
-export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added' | 'rewatched';
+export type ActivityKind = 'rated' | 'watched' | 'finished' | 'started' | 'top10' | 'added' | 'rewatched' | 'thought';
 
 export interface ActivityItem {
   id: number;
@@ -48,6 +48,20 @@ export interface ActivityItem {
   listName?: string;
   /** For 'rewatched': their rating before the rewatch (1–10). */
   prevRating?: number;
+  /** For 'thought': what they wrote, which episode ('' = the whole title), and whether it has spoilers. */
+  text?: string;
+  ep?: string;
+  spoiler?: boolean;
+  at: string;
+}
+
+/** A friend's shared thought on a title. */
+export interface FriendThought {
+  person: Person;
+  titleId: string;
+  ep: string;
+  body: string;
+  spoiler: boolean;
   at: string;
 }
 
@@ -67,6 +81,8 @@ interface FriendsApi {
   libraryOf: (id: string) => LibraryState | undefined;
   person: (id: string) => Person | undefined;
   ratingsFor: (titleId: string) => FriendRating[];
+  /** Friends' shared thoughts on a title (and its episodes), newest first. */
+  thoughtsFor: (titleId: string) => FriendThought[];
   search: (q: string) => Promise<Person[]>;
   request: (id: string) => Promise<string | null>;
   accept: (id: string) => Promise<string | null>;
@@ -148,6 +164,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<Record<string, Person>>({});
   const [libs, setLibs] = useState<Record<string, LibraryState>>({});
   const [feed, setFeed] = useState<ActivityItem[]>([]);
+  const [thoughts, setThoughts] = useState<FriendThought[]>([]);
   const [ready, setReady] = useState(false);
   const [mine, setMine] = useState<{ ready: boolean; username?: string; discoverable: boolean; suggestable: boolean }>({ ready: false, discoverable: true, suggestable: true });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -181,7 +198,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const ids = [...new Set([...list.map(other), ...blockedIds])];
     const friendIds = list.filter((r) => r.status === 'accepted').map(other);
 
-    const [profiles, libraries, activity] = await Promise.all([
+    const [profiles, libraries, activity, shared] = await Promise.all([
       ids.length
         ? supabase
             .from('profiles')
@@ -191,15 +208,42 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         : Promise.resolve({ data: [] }),
       friendIds.length ? supabase.from('libraries').select('user_id, data').in('user_id', friendIds) : Promise.resolve({ data: [] }),
       friendIds.length ? loadActivity(friendIds) : Promise.resolve({ data: [] }),
+      // Friends' shared thoughts (18_thoughts.sql). Missing table: just none.
+      friendIds.length
+        ? supabase
+            .from('thoughts')
+            .select('user_id, title_id, ep, title, body, spoiler, updated_at')
+            .in('user_id', friendIds)
+            .eq('visibility', 'friends')
+            .order('updated_at', { ascending: false })
+            .limit(150)
+        : Promise.resolve({ data: [], error: null }),
     ]);
     const ppl: Record<string, Person> = {};
     for (const id of ids) ppl[id] = toPerson(id);
     for (const p of (profiles.data ?? []) as unknown as { id: string; name: string; username?: string | null }[]) ppl[p.id] = toPerson(p.id, p.name, p.username);
     const lb: Record<string, LibraryState> = {};
     for (const l of (libraries.data ?? []) as { user_id: string; data: Partial<LibraryState> }[]) lb[l.user_id] = normalize(l.data);
-    const items = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; prev_rating?: number | null; created_at: string }[]).map(
+    const items: ActivityItem[] = ((activity.data ?? []) as unknown as { id: number; user_id: string; kind: ActivityKind; title_id: string; title: string; rating: number | null; list_name?: string | null; prev_rating?: number | null; created_at: string }[]).map(
       (a) => ({ id: a.id, person: ppl[a.user_id] ?? toPerson(a.user_id), kind: a.kind, titleId: a.title_id, title: a.title, rating: a.rating ?? undefined, listName: a.list_name ?? undefined, prevRating: a.prev_rating ?? undefined, at: a.created_at }),
     );
+    const sharedRows = (shared.error ? [] : (shared.data ?? [])) as { user_id: string; title_id: string; ep: string; title: string; body: string; spoiler: boolean; updated_at: string }[];
+    const ft: FriendThought[] = sharedRows.map((t) => ({ person: ppl[t.user_id] ?? toPerson(t.user_id), titleId: t.title_id, ep: t.ep, body: t.body, spoiler: t.spoiler, at: t.updated_at }));
+    // Thoughts show up in the feed too, mixed in by time.
+    const thoughtItems: ActivityItem[] = sharedRows.map((t, i) => ({
+      id: -(i + 1),
+      person: ppl[t.user_id] ?? toPerson(t.user_id),
+      kind: 'thought',
+      titleId: t.title_id,
+      title: t.title,
+      text: t.body,
+      ep: t.ep,
+      spoiler: t.spoiler,
+      at: t.updated_at,
+    }));
+    items.push(...thoughtItems);
+    items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    setThoughts(ft);
     setRows(list);
     setBlockedIds(blockedIds);
     setPeople(ppl);
@@ -215,6 +259,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       setPeople({});
       setLibs({});
       setFeed([]);
+      setThoughts([]);
       setReady(false);
       return;
     }
@@ -339,6 +384,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
           const r = libs[p.id]?.ratings[titleId];
           return r ? [{ person: p, rating: r }] : [];
         }),
+      thoughtsFor: (titleId) => thoughts.filter((t) => t.titleId === titleId && !blockedIds.includes(t.person.id)),
       search: async (q) => {
         const term = q.trim().replace(/[%,()]/g, '');
         if (term.replace(/^@/, '').length < 2 || !me) return [];
@@ -437,7 +483,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         }
       },
     };
-  }, [me, rows, people, libs, feed, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine, blockedIds]);
+  }, [me, rows, people, libs, feed, thoughts, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine, blockedIds]);
 
   return <FriendsContext.Provider value={api}>{children}</FriendsContext.Provider>;
 }

@@ -9,6 +9,10 @@ import { airDayLabel, epLabel, hasAired, shortDate } from '../../lib/progress';
 import { fmtStars, toStars, toStored } from '../../lib/rating';
 import { showToast } from '../../lib/toast';
 import { useLibrary } from '../../state/library';
+import { useThoughts } from '../../state/thoughts';
+import { useFriends } from '../../state/friends';
+import { ThoughtSheet } from '../../components/ThoughtSheet';
+import { ThoughtText } from '../../components/ThoughtText';
 
 interface EpisodeSheetProps {
   show: Show;
@@ -26,6 +30,9 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
   const rating = lib.episodeRating(show.id, key);
   const aired = hasAired(ep);
   const [rating_open, setRating] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const mine = useThoughts().get(show.id, key);
+  const theirs = useFriends().thoughtsFor(show.id).filter((t) => t.ep === key);
   const meta = [ep.runtimeMin ? `${ep.runtimeMin}m` : '', aired ? shortDate(ep.airDate) : ep.airDate ? `Airs ${airDayLabel(ep.airDate)}` : 'Date to be announced']
     .filter(Boolean)
     .join(' · ');
@@ -46,6 +53,22 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
         </button>
       )}
 
+      {aired && (
+        <button type="button" className="ep-sheet__rate-row ep-sheet__thought-row" onClick={() => setWriting(true)}>
+          <span className="t-eyebrow ep-sheet__rate-label">Your thoughts</span>
+          <span className={`ep-sheet__thought${mine ? '' : ' is-empty'}`}>{mine ? mine.body : 'Add a note'}</span>
+          <Icon name="chevronRight" size={18} strokeWidth={2} />
+        </button>
+      )}
+      {theirs.map((t) => (
+        <div key={t.person.id} className="ep-sheet__friend-thought">
+          <p className="t-caption">
+            <strong>{t.person.name}</strong>
+          </p>
+          <ThoughtText body={t.body} spoiler={t.spoiler} seen={watched} clamp />
+        </div>
+      ))}
+
       <div className="ep-sheet__actions">
         {aired ? (
           <Button
@@ -63,6 +86,7 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
         )}
       </div>
 
+      {writing && <ThoughtSheet titleId={show.id} title={show.title} ep={key} epLabel={epLabel(ep)} onClose={() => setWriting(false)} />}
       {rating_open && (
         <RatingScreen
           title={ep.title || `Episode ${ep.number}`}

@@ -65,3 +65,9 @@ export const isBefore = (a: Pick<Episode, 'season' | 'number'>, b: Pick<Episode,
 
 /** Distinct season numbers, in order. */
 export const seasonsOf = (show: Show) => [...new Set(show.episodes.map((e) => e.season))].sort((a, b) => a - b);
+
+/** "s1e3" → "S1 · E3" */
+export const epLabelFromKey = (key: string) => {
+  const m = /^s(\d+)e(\d+)$/.exec(key);
+  return m ? `S${m[1]} · E${m[2]}` : key;
+};

@@ -38,6 +38,7 @@ import { FriendPage } from './screens/Friends/FriendPage';
 import { Friends } from './screens/Friends/Friends';
 import { InvitePage } from './screens/Friends/InvitePage';
 import { LibraryProvider } from './state/library';
+import { ThoughtsProvider } from './state/thoughts';
 import { useBadgeUnlocks } from './state/useBadgeUnlocks';
 
 function BadgeWatcher() {
@@ -90,6 +91,7 @@ export function App() {
       <ChatProvider>
       <PicksProvider>
       <SwapsProvider>
+      <ThoughtsProvider>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -129,6 +131,7 @@ export function App() {
           <Tour />
           {route.name !== 'chat' && route.name !== 'pick' && route.name !== 'setup' && <FriendsTabBar active={activeTab} />}
         </div>
+      </ThoughtsProvider>
       </SwapsProvider>
       </PicksProvider>
       </ChatProvider>

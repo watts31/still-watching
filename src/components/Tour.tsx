@@ -94,7 +94,8 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - A changed existing slide gets `whatsNew: RELEASE + 1`: it stays in the tour and joins the next What's New.
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
- * Released 3: Notifications, Quick Actions, Series, People. Nothing queued.
+ * Released 3: Notifications, Quick Actions, Series, People.
+ * Queued for release 4: Thoughts.
  */
 const RELEASE = 3;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
@@ -259,6 +260,33 @@ const slides: Slide[] = [
               <Poster key={id} id={id} className="tour-person__poster" />
             ))}
           </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Thoughts',
+    release: 4,
+    title: 'Remember what you thought.',
+    body: 'Jot down a note on any movie, show or episode. It’s private unless you share it with friends, and spoilers stay blurred.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card tour-thought">
+          <div className="tour-thought__head">
+            <Poster id={T.oppenheimer} className="tour-thought__poster" />
+            <span>
+              <b>Oppenheimer</b>
+              <span className="tour-thought__vis">
+                <Icon name="lock" size={11} strokeWidth={2.4} /> Only me
+              </span>
+            </span>
+          </div>
+          <p className="tour-thought__body">That Trinity test scene. Total silence, then the sound hits. Rewatch in IMAX.</p>
+        </div>
+        <div className="tour-card tour-thought tour-thought--friend">
+          <p className="tour-thought__who">Jess</p>
+          <p className="tour-thought__body is-blurred">The ending changes everything you thought about him.</p>
+          <span className="tour-thought__reveal">Spoilers · Tap to show</span>
         </div>
       </div>
     ),

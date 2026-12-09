@@ -875,3 +875,61 @@
   color: #fff;
   font-size: 14px;
 }
+
+/* Release 4 */
+.tour-thought {
+  width: 280px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.tour-thought__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tour-thought__head > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tour-thought__poster {
+  width: 40px;
+  height: 60px;
+  border-radius: 6px;
+}
+.tour-thought__vis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.tour-thought__body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tour-thought--friend {
+  position: relative;
+  margin: 12px 0 0 34px;
+  width: 246px;
+  animation: tour-rise 0.5s 0.4s both;
+}
+.tour-thought__who {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.tour-thought__body.is-blurred {
+  filter: blur(5px);
+}
+.tour-thought__reveal {
+  position: absolute;
+  inset: 22px 0 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}

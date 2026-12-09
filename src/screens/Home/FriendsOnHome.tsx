@@ -70,7 +70,7 @@ function groupFeed(items: ActivityItem[]): ActivityItem[][] {
   for (const a of items) {
     const last = out[out.length - 1];
     const prev = last?.[last.length - 1];
-    if (prev && prev.person.id === a.person.id && prev.kind === a.kind && Math.abs(Date.parse(prev.at) - Date.parse(a.at)) < 12 * 36e5) last.push(a);
+    if (prev && a.kind !== 'thought' && prev.person.id === a.person.id && prev.kind === a.kind && Math.abs(Date.parse(prev.at) - Date.parse(a.at)) < 12 * 36e5) last.push(a);
     else out.push([a]);
   }
   return out;

@@ -1,3 +1,5 @@
+import { ThoughtSheet } from './ThoughtSheet';
+import { useThoughts } from '../state/thoughts';
 /**
  * Press and hold any poster in the app for quick actions: mark watched, rate, watchlist, lists, recommend…
  * Posters opt in with data attributes (see titleHold), and one listener here handles them all,
@@ -97,8 +99,9 @@ function ActionsSheet({ target, onClose }: { target: Target; onClose: () => void
   const fr = useFriends();
   const swaps = useSwaps();
   const markSeen = useMarkSeen();
-  const [sub, setSub] = useState<null | 'rate' | 'lists' | 'rec'>(null);
+  const [sub, setSub] = useState<null | 'rate' | 'lists' | 'rec' | 'thought'>(null);
   const id = target.id;
+  const myThought = useThoughts().get(id);
   const parsed = parseTitleId(id);
   const isMovie = id.startsWith('movie-');
 
@@ -148,6 +151,7 @@ function ActionsSheet({ target, onClose }: { target: Target; onClose: () => void
     );
   if (sub === 'lists' && show) return <AddToListSheet show={show} onClose={onClose} />;
   if (sub === 'rec') return <RecommendSheet titleId={id} title={title} onClose={onClose} />;
+  if (sub === 'thought') return <ThoughtSheet titleId={id} title={title} onClose={onClose} />;
 
   const row = (label: string, icon: Parameters<typeof Icon>[0]['name'], run: () => void, opts: { on?: boolean; danger?: boolean; note?: string } = {}) => (
     <button type="button" className={`me-row more-row${opts.on ? ' is-on' : ''}`} onClick={run}>
@@ -199,6 +203,7 @@ function ActionsSheet({ target, onClose }: { target: Target; onClose: () => void
               lib.setPinned(on ? undefined : id);
               done(on ? 'Unpinned' : `${title} pinned to the top of Home`);
             }, { on: lib.pinned === id, note: lib.pinned === id ? 'Unpin' : undefined })}
+          {row(myThought ? 'Your Thoughts' : 'Add Your Thoughts', 'compose', () => setSub('thought'), { note: myThought ? (myThought.visibility === 'friends' ? 'Friends' : 'Only me') : undefined })}
           {row('Add to a List', 'lists', () => setSub('lists'))}
           {account.session && fr.friends.length > 0 && row('Recommend to a Friend', 'send', () => setSub('rec'))}
           {suggestion &&

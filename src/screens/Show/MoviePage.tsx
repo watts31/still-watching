@@ -19,6 +19,7 @@ import { RatingTrio } from './RatingTrio';
 import { MoreSheet, RewatchBanner, WatchHistory } from './MoreSheet';
 import { Related } from './Related';
 import { Credits } from './Credits';
+import { Thoughts } from './Thoughts';
 
 type OpenSheet = null | 'watch' | 'trailer' | 'rate' | 'lists' | 'talk' | 'rec' | 'share' | 'more';
 
@@ -102,6 +103,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
         <WhereToWatchSection show={movie} onOpen={() => setSheet('watch')} />
 
         <Overview text={movie.overview} />
+        <Thoughts show={movie} />
 
         <Credits show={movie} />
         {movie.loaded && <Related show={movie} />}

@@ -11,6 +11,8 @@ import { useLibrary } from '../../state/library';
 import { useChat } from '../../state/chat';
 import { showToast } from '../../lib/toast';
 import { MOVIE_KEY } from '../../data/types';
+import { ThoughtText } from '../../components/ThoughtText';
+import { epLabelFromKey } from '../../lib/progress';
 
 const verb: Record<ActivityItem['kind'], string> = {
   rated: 'rated',
@@ -20,6 +22,7 @@ const verb: Record<ActivityItem['kind'], string> = {
   top10: 'put in their Top 10',
   added: 'added',
   rewatched: 'rewatched',
+  thought: 'shared thoughts on',
 };
 
 /** Adds only matter to you if you've rated or watched the title. */
@@ -50,6 +53,13 @@ export function FeedList({ items, hideName = false }: { items: ActivityItem[]; h
     return null;
   };
 
+  /** Have you seen what a thought is about? (Then its spoilers aren't spoilers to you.) */
+  const seenIt = (titleId: string, ep?: string) => {
+    const w = lib.watchedSet(titleId);
+    if (ep) return w.has(ep);
+    return w.has(MOVIE_KEY) || Boolean(lib.ratings[titleId]);
+  };
+
   return (
     <ul className="friend-list">
       {items.map((a) => {
@@ -66,6 +76,7 @@ export function FeedList({ items, hideName = false }: { items: ActivityItem[]; h
                   {a.kind === 'top10' ? (hideName ? 'Put' : 'put') : hideName ? verb[a.kind].replace(/^./, (c) => c.toUpperCase()) : verb[a.kind]} <strong>{title}</strong>
                   {a.kind === 'added' && <> to {a.listName ? <strong>{a.listName}</strong> : 'their watchlist'}</>}
                   {a.kind === 'top10' && <> in their Top 10</>}
+                  {a.kind === 'thought' && a.ep && <> · {epLabelFromKey(a.ep)}</>}
                 </span>
                 <span className="t-caption">
                   {a.kind === 'rated' && a.rating ? `★ ${fmtStars(toStars(a.rating))} · ` : ''}
@@ -76,6 +87,11 @@ export function FeedList({ items, hideName = false }: { items: ActivityItem[]; h
               </div>
               {show && <Artwork art={show.artwork} kind="poster" size="w154" className="friend-row__thumb" />}
             </button>
+            {a.kind === 'thought' && a.text && (
+              <div className="feed-thought">
+                <ThoughtText body={a.text} spoiler={Boolean(a.spoiler)} seen={seenIt(a.titleId, a.ep)} clamp />
+              </div>
+            )}
             {(a.kind === 'added' || a.kind === 'top10') && !hideName && (lib.ratings[a.titleId] || lib.watchedSet(a.titleId).size > 0) && (
               <button
                 type="button"
