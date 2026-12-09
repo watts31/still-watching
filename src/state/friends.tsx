@@ -102,9 +102,11 @@ const COLORS = ['var(--avatar-1)', 'var(--avatar-2)', 'var(--avatar-3)', 'var(--
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export function toPerson(id: string, name?: string | null, username?: string | null): Person {
-  const n = name?.trim() || 'New friend';
+  // No name set: show their @username instead (so nobody is just "New friend").
+  const n = name?.trim() || (username ? `@${username}` : 'New friend');
   const initials =
     n
+      .replace(/^@/, '')
       .split(/\s+/)
       .slice(0, 2)
       .map((w) => w[0])

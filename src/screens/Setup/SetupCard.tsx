@@ -22,7 +22,7 @@ export function SetupCard() {
     { key: 'name', label: 'Add your name', done: Boolean(lib.name), step: 'you' },
     ...(signedIn && !guest && fr.usernamesReady ? [{ key: 'username', label: 'Pick a username', done: Boolean(fr.myUsername), step: 'you' }] : []),
     { key: 'services', label: 'Choose your streaming services', done: lib.services.length > 0, step: 'services' },
-    { key: 'titles', label: 'Add 3 shows or movies', done: lib.shows.length >= 3, step: 'shows' },
+    { key: 'titles', label: 'Add 3 shows or movies', done: lib.shows.length >= 3, step: lib.data.focus === 'movie' ? 'movies' : 'shows' },
     ...(signedIn ? [{ key: 'friend', label: 'Add a friend', done: fr.friends.length > 0, step: 'friends' }] : []),
   ];
   const left = items.filter((i) => !i.done);

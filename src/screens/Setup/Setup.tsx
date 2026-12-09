@@ -98,7 +98,7 @@ export function Setup({ id }: { id: string }) {
           </Step>
         )}
         {step === 'shows' && (
-          <Step title="What are you watching?" body="Tap the shows you’re watching or want to start." cta={countCta(lib.shows.filter((s) => s.startsWith('tv-')).length)} onNext={next} wide>
+          <Step title="What are you watching?" body="Tap the shows you’re watching or want to start. Movies are next." cta={countCta(lib.shows.filter((s) => s.startsWith('tv-')).length)} onNext={next} wide>
             <TitleGrid kind="tv" />
           </Step>
         )}
@@ -279,7 +279,8 @@ function YouStep({ onNext }: { onNext: () => void }) {
         )}
       </div>
       <div className="setup__foot">
-        <Button variant="primary" disabled={busy || (wantsHandle && handle !== '' && !check.same && (check.state === 'taken' || check.state === 'bad'))} onClick={save}>
+        {/* A name is required: it's how friends see you (in the app and in notifications). */}
+        <Button variant="primary" disabled={busy || !name.trim() || (wantsHandle && handle !== '' && !check.same && (check.state === 'taken' || check.state === 'bad'))} onClick={save}>
           {busy ? 'Saving…' : 'Continue'}
         </Button>
       </div>
