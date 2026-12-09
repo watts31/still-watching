@@ -17,7 +17,8 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeInput = useRef<HTMLInputElement>(null);
-  const [showCode, setShowCode] = useState(false);
+  // iPhone Home Screen apps can't receive sign-in links (they open in Safari), so lead with the code there.
+  const homeScreenIphone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   // The link signs you in (here or in another tab of the app): close once it does.
   useEffect(() => {
@@ -62,7 +63,7 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title={step === 'email' ? 'Sign in' : 'Check your email'}
-      subtitle={step === 'email' ? 'New here? This creates your account.' : `We sent a sign-in link to ${email.trim()}`}
+      subtitle={step === 'email' ? 'New here? This creates your account.' : `We sent a link and a code to ${email.trim()}`}
       onClose={onClose}
     >
       {step === 'email' ? (
@@ -110,7 +111,7 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
           <Button variant="primary" type="submit" disabled={!validEmail || busy}>
             {busy ? 'Sending…' : 'Send Link'}
           </Button>
-          <p className="signin__note">No password needed. We’ll email you a sign-in link.</p>
+          <p className="signin__note">No password needed. We’ll email you a sign-in link and code.</p>
           <p className="legal-note">
             By continuing, you agree to the <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms of Use</a> and{' '}
             <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy Policy</a>.
@@ -132,16 +133,18 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
               </svg>
             </span>
             <p>
-              Open the email (from <b>Supabase Auth</b>) and tap <b>Sign in</b>. It brings you right back here, signed in.
+              {homeScreenIphone ? (
+                <>
+                  Open the email (from <b>Supabase Auth</b>) and type the <b>code</b> below. On iPhone, the link opens in Safari instead of here.
+                </>
+              ) : (
+                <>
+                  Open the email (from <b>Supabase Auth</b>) and tap <b>Sign in</b>, or type the <b>code</b> below.
+                </>
+              )}
             </p>
             <p className="signin__note">Not there? Check spam or promotions. It can take a minute.</p>
           </div>
-          {!showCode && (
-            <button type="button" className="section__link signin__code-toggle" onClick={() => { setShowCode(true); setTimeout(() => codeInput.current?.focus(), 50); }}>
-              Got a code instead?
-            </button>
-          )}
-          {showCode && <>
           <label className="visually-hidden" htmlFor="signin-code">
             Code from your email
           </label>
@@ -163,7 +166,6 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
           <Button variant="primary" type="submit" disabled={code.length < 6 || busy}>
             {busy ? 'Checking…' : 'Sign In'}
           </Button>
-          </>}
           {error && <p className="signin__error" role="alert">{error}</p>}
           <div className="signin__row">
             <button type="button" className="section__link" onClick={() => { setStep('email'); setCode(''); setError(null); }}>
