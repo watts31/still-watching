@@ -273,3 +273,20 @@ img {
   color: inherit;
   text-decoration: underline;
 }
+
+/* App feel: no accidental text selection or "Copy / Web search" pop-ups on long press.
+   Typing fields and chat messages stay selectable so you can still copy from them. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+textarea,
+[contenteditable='true'],
+.msg__body {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
