@@ -94,7 +94,7 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - A changed existing slide gets `whatsNew: RELEASE + 1`: it stays in the tour and joins the next What's New.
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
- * Released 3: Notifications, Quick Actions, Series, People, updated Where to Watch. Nothing queued.
+ * Released 3: Notifications, Quick Actions, Series, People. Nothing queued.
  */
 const RELEASE = 3;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
@@ -379,7 +379,6 @@ const slides: Slide[] = [
   {
     eyebrow: 'Where to watch',
     title: 'Your services, first.',
-    whatsNew: 3,
     body: 'Pick the streaming services you have, and we’ll show what’s on them first. Tap one on any title to jump right into that app.',
     art: (
       <div className="tour-art tour-services">
