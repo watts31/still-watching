@@ -1,3 +1,4 @@
+import { markPush } from './scrollMemory';
 import { setupInProgress } from './setup';
 /**
  * Tiny hash router. Every screen change is a browser history entry,
@@ -87,6 +88,7 @@ let depth = 0;
 export function navigate(r: Route, { replace = false } = {}) {
   const next = href(r);
   if (window.location.hash === next) return;
+  markPush();
   if (replace) {
     window.location.replace(next);
   } else {

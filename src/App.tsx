@@ -39,6 +39,9 @@ import { Friends } from './screens/Friends/Friends';
 import { InvitePage } from './screens/Friends/InvitePage';
 import { LibraryProvider } from './state/library';
 import { ThoughtsProvider } from './state/thoughts';
+import { arrivedByBack, restoreRows, savedSpot, startScrollMemory } from './lib/scrollMemory';
+
+startScrollMemory();
 import { useBadgeUnlocks } from './state/useBadgeUnlocks';
 
 function BadgeWatcher() {
@@ -67,12 +70,15 @@ export function App() {
   const online = useOnline();
   const routeKey = 'id' in route ? `${route.name}:${route.id}` : route.name;
 
-  // Tabs come back where you left them; every other screen starts at the top.
+  // Back puts you exactly where you were (down the page and along each row). Tabs come back
+  // where you left them; any other new screen starts at the top.
   useEffect(() => {
     const tab = TAB_ROUTES.includes(route.name);
-    const saved = tab ? tabScroll.get(route.name) : undefined;
+    const back = arrivedByBack() ? savedSpot() : undefined;
+    const saved = back ? back.y : tab ? tabScroll.get(route.name) : undefined;
     if (saved) restoreScroll(saved);
     else window.scrollTo({ top: 0 });
+    if (back) restoreRows(back.x);
     if (!tab) return;
     const onScroll = () => tabScroll.set(route.name, window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });

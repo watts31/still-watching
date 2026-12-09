@@ -53,10 +53,6 @@ export function ShowPage({ id }: { id: string }) {
     if (parsed) ensure(parsed);
   }, [id, ensure]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [id]);
-
   if (!parsed) {
     return (
       <main className="screen placeholder">
