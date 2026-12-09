@@ -92,11 +92,18 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * WHAT'S NEW, released in batches (the owner decides when):
  * - New feature slides get `release: RELEASE + 1`. They stay hidden everywhere (tour included) until released.
  * - A changed existing slide gets `whatsNew: RELEASE + 1`: it stays in the tour and joins the next What's New.
- * - To release: bump RELEASE. Everyone who's used the app sees just that batch, once; new people get the full tour.
+ * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
+ *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
  * Queued for release 3: Notifications, Quick Actions, Series, People, and the updated Where to Watch slide.
  */
 const RELEASE = 2;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
+const MAX_NEW = 8;
+/** The newest What's New this device has seen (1 = none: the first one was release 2). */
+function lastSeenRelease(): number {
+  for (let n = RELEASE; n >= 2; n--) if (localStorage.getItem(`still-watching.whatsNew.${n}`)) return n;
+  return 1;
+}
 const OPEN_EVENT = 'still-watching:tour';
 
 /** Replay the tour from anywhere (Profile has a row for it). */
@@ -454,7 +461,14 @@ export function Tour() {
     return onHome && lib.shows.length === 0 && isPristine(lib as never);
   });
   const live = slides.filter((s) => (s.release ?? 0) <= RELEASE);
-  const deck = whatsNew ? live.filter((s) => (s.whatsNew ?? s.release) === RELEASE) : live;
+  const [seen] = useState(() => {
+    try {
+      return lastSeenRelease();
+    } catch {
+      return RELEASE;
+    }
+  });
+  const deck = whatsNew ? live.filter((s) => (s.whatsNew ?? s.release ?? 0) > seen).slice(-MAX_NEW) : live;
   const [i, setI] = useState(0);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
