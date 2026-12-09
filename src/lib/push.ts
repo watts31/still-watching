@@ -39,6 +39,35 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return reg?.pushManager.getSubscription() ?? null;
 }
 
+const ON_KEY = 'still-watching.pushOn';
+const remember = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(ON_KEY, '1');
+    else localStorage.removeItem(ON_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
+/**
+ * Run on app open (signed in): phones sometimes refresh their notification registration behind the scenes,
+ * which makes the saved one stop working. If notifications are on here, save the current one again
+ * (making a new one if it vanished), so they keep arriving.
+ */
+export async function syncPush(kinds: PushKind[]): Promise<void> {
+  try {
+    if (!pushReady || !pushSupported() || localStorage.getItem(ON_KEY) !== '1' || Notification.permission !== 'granted') return;
+    const reg = await registration();
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(VAPID_PUBLIC) }));
+    const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+    await supabase
+      .from('push_subscriptions')
+      .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, kinds, updated_at: new Date().toISOString() }, { onConflict: 'endpoint' });
+  } catch {
+    /* try again next time */
+  }
+}
+
 /** Turn notifications on for this device. Returns an error message, or null. */
 export async function enablePush(kinds: PushKind[]): Promise<string | null> {
   if (!pushReady) return 'Notifications aren’t set up yet.';
@@ -53,7 +82,9 @@ export async function enablePush(kinds: PushKind[]): Promise<string | null> {
     const { error } = await supabase
       .from('push_subscriptions')
       .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, kinds, updated_at: new Date().toISOString() }, { onConflict: 'endpoint' });
-    return error ? 'Couldn’t save that. Is 16_push.sql set up?' : null;
+    if (error) return 'Couldn’t save that. Is 16_push.sql set up?';
+    remember(true);
+    return null;
   } catch {
     return 'Couldn’t turn on notifications on this device.';
   }
@@ -61,6 +92,7 @@ export async function enablePush(kinds: PushKind[]): Promise<string | null> {
 
 /** Turn notifications off for this device. */
 export async function disablePush(): Promise<void> {
+  remember(false);
   const sub = await currentSubscription();
   if (!sub) return;
   await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
