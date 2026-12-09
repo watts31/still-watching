@@ -38,9 +38,14 @@ export function PosterTile({ result, className = '', showKind = false }: { resul
         type="button"
         className={`poster-tile__add${added ? ' is-added' : ''}`}
         aria-pressed={added}
-        aria-label={added ? `${result.title} is in ${home}` : `Add ${result.title} to ${home}`}
+        aria-label={added ? `Remove ${result.title} from ${home}` : `Add ${result.title} to ${home}`}
         onClick={() => {
-          if (added) return;
+          if (added) {
+            // Tapped by mistake? The check takes it back off, with an Undo.
+            lib.removeShow(id);
+            showToast(`Removed ${result.title} from ${home}`, 5000, { label: 'Undo', run: () => lib.addShow(id) });
+            return;
+          }
           catalog.ensure(seed);
           lib.addShow(id);
           showToast(`Added ${result.title} to ${home}`);
