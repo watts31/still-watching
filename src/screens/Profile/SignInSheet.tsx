@@ -155,12 +155,13 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={10}
-            placeholder="••••••"
+            placeholder="8-digit code"
             value={code}
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, '');
               setCode(v);
-              if (v.length === 6 || v.length === 8) verify(v); // pasted or fully typed: go
+              // Codes are 8 digits. Go when it's complete, or when a whole code was pasted or autofilled at once.
+              if (v.length === 8 || (v.length >= 6 && v.length - code.length > 1)) verify(v);
             }}
           />
           <Button variant="primary" type="submit" disabled={code.length < 6 || busy}>
