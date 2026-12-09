@@ -67,7 +67,11 @@ const writeMeta = (m: SyncMeta | null) => {
 
 const friendlyError = (message: string) => {
   const m = message.toLowerCase();
-  if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Too many tries. Wait a minute, then try again.';
+  // The app's email sending is limited to a couple of emails an hour (shared by everyone), so say so plainly.
+  if (m.includes('email rate limit') || m.includes('over_email_send_rate_limit') || m.includes('not authorized'))
+    return 'Sign-in emails are busy right now. Use Continue with Google, or try email again in an hour.';
+  if (m.includes('security purposes')) return 'Wait a minute before asking for another code.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a minute, then try again.';
   if (m.includes('expired') || m.includes('invalid') || m.includes('token')) return 'That code didn’t work. Check it, or send a new one.';
   if (m.includes('fetch') || m.includes('network')) return 'Can’t connect. Check your signal and try again.';
   if (m.includes('email')) return 'Check the email address and try again.';
