@@ -468,7 +468,10 @@ export function Tour() {
       return RELEASE;
     }
   });
-  const deck = whatsNew ? live.filter((s) => (s.whatsNew ?? s.release ?? 0) > seen).slice(-MAX_NEW) : live;
+  const deck = whatsNew ? live.filter((s) => {
+        const n = s.whatsNew ?? s.release ?? 0;
+        return n > seen && n <= RELEASE;
+      }).slice(-MAX_NEW) : live;
   const [i, setI] = useState(0);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
