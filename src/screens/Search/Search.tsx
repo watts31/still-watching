@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useRef, useState } from 'react';
 import { useMarkSeen } from '../../lib/useMarkSeen';
 import { Artwork } from '../../components/Artwork';
@@ -104,6 +105,7 @@ function ResultRow({ result }: { result: SearchResult }) {
       <button
         type="button"
         className="result__open"
+        {...titleHold(id, result.title, result.posterPath)}
         onClick={() => {
           catalog.ensure(seed);
           navigate({ name: 'show', id });

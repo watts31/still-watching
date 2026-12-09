@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
@@ -117,7 +118,7 @@ export function Profile() {
             {lib.top.slice(0, 10).map((id, i) => {
               const t = get(id);
               return (
-                <button key={id} type="button" className="me-top__item" onClick={() => navigate({ name: 'show', id })} aria-label={`${i + 1}. ${t?.title ?? ''}`}>
+                <button key={id} type="button" className="me-top__item" {...titleHold(id)} onClick={() => navigate({ name: 'show', id })} aria-label={`${i + 1}. ${t?.title ?? ''}`}>
                   <span className="me-top__rank">{i + 1}</span>
                   <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="me-top__poster" />
                 </button>
@@ -165,7 +166,7 @@ export function Profile() {
               const t = get(id);
               return (
                 <li key={id}>
-                  <button type="button" className="me-rated__row" onClick={() => navigate({ name: 'show', id })}>
+                  <button type="button" className="me-rated__row" {...titleHold(id)} onClick={() => navigate({ name: 'show', id })}>
                     <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="me-rated__poster" />
                     <span className="me-rated__title">{t?.title ?? '\u00a0'}</span>
                     <span className="me-rated__stars">★ {fmtStars(toStars(lib.ratings[id]))}</span>
@@ -528,7 +529,7 @@ function RatingsTab() {
       <ul className="rated-list">
         {rows.map(({ id, r, show }) => (
           <li key={id}>
-            <button type="button" className="rated-row" onClick={() => navigate({ name: 'show', id })}>
+            <button type="button" className="rated-row" {...titleHold(id)} onClick={() => navigate({ name: 'show', id })}>
               <Artwork art={show?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="rated-row__poster" />
               <span className="rank-row__text">
                 <span className="t-row-title">{show?.title || ' '}</span>

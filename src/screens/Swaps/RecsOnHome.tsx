@@ -1,8 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { titleHold } from '../../components/TitleActions';
 import { Artwork } from '../../components/Artwork';
-import { Sheet } from '../../components/Sheet';
-import { useLongPress } from '../../lib/useLongPress';
-import { showToast } from '../../lib/toast';
 import { navigate } from '../../lib/router';
 import { useCatalog } from '../../state/catalog';
 import { useFriends } from '../../state/friends';
@@ -15,7 +12,6 @@ export function RecsOnHome() {
   const fr = useFriends();
   const lib = useLibrary();
   const { get } = useCatalog();
-  const [held, setHeld] = useState<{ titleId: string; title: string; from: string } | null>(null);
   const seen = new Set<string>();
   const recs = swaps.forMe().filter((r) => {
     if (seen.has(r.titleId)) return false;
@@ -47,42 +43,14 @@ export function RecsOnHome() {
         {recs.slice(0, 15).map((r) => {
           const t = get(r.titleId);
           return (
-            <RecTile key={r.id} onOpen={() => navigate({ name: 'show', id: r.titleId })} onHold={() => setHeld({ titleId: r.titleId, title: t?.title ?? 'this', from: nameOf(r.from) })}>
+            <button key={r.id} type="button" className="rec-tile" {...titleHold(r.titleId, t?.title, t?.artwork.posterPath)} onClick={() => navigate({ name: 'show', id: r.titleId })}>
               <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="rec-tile__poster" />
               <span className="rec-tile__title">{t?.title ?? ' '}</span>
               <span className="rec-tile__from">from {nameOf(r.from)}</span>
-            </RecTile>
+            </button>
           );
         })}
       </div>
-      {held && (
-        <Sheet title={held.title} subtitle={`Suggested by ${held.from}`} onClose={() => setHeld(null)}>
-          <div className="me-menu">
-            <button
-              type="button"
-              className="me-row"
-              onClick={() => {
-                lib.hideRec(held.titleId);
-                setHeld(null);
-                showToast('Hidden from Home. It’s still in your Swap List');
-              }}
-            >
-              <span className="me-row__label">Hide from Home</span>
-            </button>
-          </div>
-          <p className="t-caption" style={{ marginTop: 12 }}>{held.from} won’t be told.</p>
-        </Sheet>
-      )}
     </section>
-  );
-}
-
-/** A suggestion: tap to open, press and hold to hide it from Home. */
-function RecTile({ onOpen, onHold, children }: { onOpen: () => void; onHold: () => void; children: ReactNode }) {
-  const { handlers, fired } = useLongPress(onHold);
-  return (
-    <button type="button" className="rec-tile" {...handlers} onClick={() => !fired.current && onOpen()}>
-      {children}
-    </button>
   );
 }

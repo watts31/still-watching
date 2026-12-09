@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { navigate } from '../../lib/router';
@@ -105,7 +106,7 @@ function FeedGroup({ items }: { items: ActivityItem[] }) {
         {items.map((a) => {
           const t = get(a.titleId);
           return (
-            <button key={a.id} type="button" className="feed-group__item" onClick={() => navigate({ name: 'show', id: a.titleId })} aria-label={t?.title ?? a.title}>
+            <button key={a.id} type="button" className="feed-group__item" {...titleHold(a.titleId)} onClick={() => navigate({ name: 'show', id: a.titleId })} aria-label={t?.title ?? a.title}>
               <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w154" alt="" className="feed-group__poster" />
               {(a.kind === 'rated' || a.kind === 'rewatched') && a.rating ? (
                 <span className="feed-group__stars">

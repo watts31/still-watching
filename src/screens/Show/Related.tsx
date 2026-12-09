@@ -1,14 +1,12 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
-import { RatingScreen } from '../../components/RatingScreen';
 import type { Show } from '../../data/types';
 import { MOVIE_KEY } from '../../data/types';
-import { fmtStars, toStars, toStored } from '../../lib/rating';
+import { fmtStars, toStars } from '../../lib/rating';
 import { navigate } from '../../lib/router';
 import { collectionFor, recommendationsFor, type MovieCollection, type SearchResult } from '../../lib/tmdb';
-import { showToast } from '../../lib/toast';
-import { useLongPress } from '../../lib/useLongPress';
 import { showIdFor, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 
@@ -24,7 +22,6 @@ export function Related({ show }: { show: Show }) {
   const lib = useLibrary();
   const [series, setSeries] = useState<MovieCollection | null>(null);
   const [more, setMore] = useState<Tile[]>([]);
-  const [rating, setRating] = useState<Tile | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -62,7 +59,7 @@ export function Related({ show }: { show: Show }) {
           </div>
           <div className="related__row" role="list">
             {parts.map((p, i) => (
-              <RelatedTile key={p.tmdbId} t={p} label={`${i + 1}`} current={p.tmdbId === show.tmdbId} next={p === nextUp} onRate={() => setRating(p)} />
+              <RelatedTile key={p.tmdbId} t={p} label={`${i + 1}`} current={p.tmdbId === show.tmdbId} next={p === nextUp} />
             ))}
           </div>
         </section>
@@ -74,33 +71,31 @@ export function Related({ show }: { show: Show }) {
           </div>
           <div className="related__row" role="list">
             {similar.map((p) => (
-              <RelatedTile key={`${p.kind}-${p.tmdbId}`} t={p} onRate={() => setRating(p)} />
+              <RelatedTile key={`${p.kind}-${p.tmdbId}`} t={p} />
             ))}
           </div>
         </section>
       )}
-      <p className="related__hint">Press and hold a poster to rate it.</p>
-      {rating && <QuickRate t={rating} onClose={() => setRating(null)} />}
+      <p className="related__hint">Press and hold any poster for quick actions, like rating it.</p>
     </>
   );
 }
 
-function RelatedTile({ t, label, current, next, onRate }: { t: Tile; label?: string; current?: boolean; next?: boolean; onRate: () => void }) {
+function RelatedTile({ t, label, current, next }: { t: Tile; label?: string; current?: boolean; next?: boolean }) {
   const lib = useLibrary();
   const catalog = useCatalog();
   const id = showIdFor(t.tmdbId, t.kind);
   const mine = lib.ratings[id];
   const watched = t.kind === 'movie' && lib.watchedSet(id).has(MOVIE_KEY);
   const upcoming = t.releaseDate && t.releaseDate > today();
-  const { handlers, fired } = useLongPress(() => !upcoming && onRate());
   return (
     <button
       type="button"
       role="listitem"
       className={`related-tile${current ? ' is-current' : ''}${next ? ' is-next' : ''}`}
-      {...handlers}
+      {...(current || upcoming ? {} : titleHold(id, t.title, t.posterPath))}
       onClick={() => {
-        if (fired.current || current) return;
+        if (current) return;
         catalog.ensure({ kind: t.kind, tmdbId: t.tmdbId, title: t.title, posterPath: t.posterPath, backdropPath: t.backdropPath });
         navigate({ name: 'show', id });
       }}
@@ -114,31 +109,5 @@ function RelatedTile({ t, label, current, next, onRate }: { t: Tile; label?: str
       <span className="related-tile__title">{t.title}</span>
       <span className="t-caption">{current ? 'This one' : next ? 'Up next' : upcoming ? `Out ${shortDate(t.releaseDate!)}` : t.year ?? ' '}</span>
     </button>
-  );
-}
-
-/** Rate a title from its poster, without leaving the page. Rating a movie also marks it watched. */
-function QuickRate({ t, onClose }: { t: Tile; onClose: () => void }) {
-  const lib = useLibrary();
-  const catalog = useCatalog();
-  const id = showIdFor(t.tmdbId, t.kind);
-  const mine = lib.ratings[id];
-  return (
-    <RatingScreen
-      title={t.title}
-      subtitle={t.year ? String(t.year) : undefined}
-      art={{ tone: '#1a1c22', posterPath: t.posterPath, backdropPath: t.backdropPath }}
-      value={mine ? toStars(mine) : undefined}
-      onClose={onClose}
-      onCommit={(stars) => {
-        catalog.ensure({ kind: t.kind, tmdbId: t.tmdbId, title: t.title, posterPath: t.posterPath, backdropPath: t.backdropPath });
-        if (t.kind === 'movie') {
-          lib.addShow(id);
-          lib.markWatched(id, MOVIE_KEY);
-        }
-        lib.rate(id, toStored(stars));
-        showToast(`Rated ${t.title} ★ ${fmtStars(stars)}`);
-      }}
-    />
   );
 }

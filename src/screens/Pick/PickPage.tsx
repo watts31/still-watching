@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -348,7 +349,7 @@ function Results({ pick, onBack }: { pick: Pick; onBack?: () => void }) {
                   Add to Watchlist
                 </Button>
               ) : (
-                <Button variant="secondary" onClick={() => navigate({ name: 'show', id: winner.id })}>
+                <Button variant="secondary" {...titleHold(winner.id)} onClick={() => navigate({ name: 'show', id: winner.id })}>
                   Open
                 </Button>
               )}
@@ -365,7 +366,7 @@ function Results({ pick, onBack }: { pick: Pick; onBack?: () => void }) {
           return (
             <li key={r.titleId} className={`ranked__row${r.match ? ' is-match' : ''}`}>
               <span className="ranked__n">{i + 1}</span>
-              <button type="button" className="ranked__main" onClick={() => navigate({ name: 'show', id: r.titleId })}>
+              <button type="button" className="ranked__main" {...titleHold(r.titleId)} onClick={() => navigate({ name: 'show', id: r.titleId })}>
                 <Artwork art={s?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="rank-row__poster" />
                 <span className="rank-row__text">
                   <span className="t-row-title">{s?.title || ' '}</span>

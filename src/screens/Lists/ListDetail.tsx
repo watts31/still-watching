@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
@@ -119,7 +120,7 @@ export function ListDetail({ id }: { id: string }) {
         <ul className="poster-grid">
           {shows.map((show) => (
             <li key={show.id} className="poster-grid__item">
-              <button type="button" className="poster-grid__open" onClick={() => navigate({ name: 'show', id: show.id })} disabled={editing}>
+              <button type="button" className="poster-grid__open" {...titleHold(show.id)} onClick={() => navigate({ name: 'show', id: show.id })} disabled={editing}>
                 <Artwork art={show.artwork} kind="poster" size="w342" alt="">
                   {mixed && active === 'all' && show.kind === 'movie' && <span className="poster-kind">Movie</span>}
                 </Artwork>

@@ -1,3 +1,4 @@
+import { titleHold } from './TitleActions';
 import type { Episode, Show } from '../data/types';
 import { airDayLabel, epLabel } from '../lib/progress';
 import { useFlash } from '../lib/useFlash';
@@ -29,7 +30,7 @@ export function ShowCard({ show, next, upcoming, progress, onMark, onOpen, rewat
 
   return (
     <article className="show-card">
-      <button type="button" className="show-card__open" onClick={onOpen} aria-label={`Open ${show.title}`}>
+      <button type="button" className="show-card__open" {...titleHold(show.id, show.title, show.artwork.posterPath)} onClick={onOpen} aria-label={`Open ${show.title}`}>
         <Artwork art={show.artwork} kind="backdrop" size="w780" alt="" className="show-card__art">
           <ProgressBar value={progress} label={`${show.title} progress`} className="progress--edge" />
         </Artwork>

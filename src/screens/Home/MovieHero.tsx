@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
@@ -57,7 +58,7 @@ export function MovieHero() {
       <div className="hero__body">
         <p className="t-eyebrow hero__eyebrow">{eyebrow}</p>
         <h1 className="t-hero-title">
-          <button type="button" className="hero__title-btn" onClick={() => navigate({ name: 'show', id })}>
+          <button type="button" className="hero__title-btn" {...titleHold(id)} onClick={() => navigate({ name: 'show', id })}>
             {movie.title}
           </button>
         </h1>

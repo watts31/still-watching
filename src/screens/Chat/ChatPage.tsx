@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -122,7 +123,7 @@ export function ChatPage({ id }: { id: string }) {
         </button>
         {conv.titleId ? (
           <>
-            <button type="button" className="chat-head__who" onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
+            <button type="button" className="chat-head__who" {...titleHold(conv.titleId!)} onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
               <Artwork art={about?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="chat-head__poster" />
               <span className="chat-head__text">
                 <span className="chat-head__name">{about?.title ?? ' '}</span>
@@ -322,7 +323,7 @@ export function ChatPage({ id }: { id: string }) {
 
 function TagLine({ tag, title }: { tag: SpoilerTag; title?: Show }) {
   return (
-    <button type="button" className="msg__tag" onClick={() => navigate({ name: 'show', id: tag.titleId })}>
+    <button type="button" className="msg__tag" {...titleHold(tag.titleId)} onClick={() => navigate({ name: 'show', id: tag.titleId })}>
       {title && <Artwork art={title.artwork} kind="poster" size="w92" alt="" className="msg__tag-poster" />}
       <span>
         <b>{title?.title ?? '…'}</b>
@@ -438,7 +439,7 @@ function TitleChatMenu({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Sheet title={t?.title ?? 'Chat'} subtitle={names} onClose={onClose}>
       <div className="me-menu">
-        <button type="button" className="me-row" onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
+        <button type="button" className="me-row" {...titleHold(conv.titleId!)} onClick={() => navigate({ name: 'show', id: conv.titleId! })}>
           <span className="me-row__label">Go to {t?.kind === 'movie' ? 'movie' : 'show'}</span>
           <Icon name="chevronRight" size={18} />
         </button>

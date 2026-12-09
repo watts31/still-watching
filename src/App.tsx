@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { RewatchReveal } from './screens/Show/RewatchReveal';
 import { RatePrompt } from './screens/Show/RatePrompt';
 import { PushSync } from './state/PushSync';
+import { TitleActions } from './components/TitleActions';
 import { TabBar, type TabId } from './components/TabBar';
 import { Toaster } from './components/Toaster';
 import { navigate, useRoute } from './lib/router';
@@ -120,6 +121,7 @@ export function App() {
           <RewatchReveal />
           <RatePrompt />
           <PushSync />
+          <TitleActions />
           <AvatarSync />
           <Toaster />
           <Tour />

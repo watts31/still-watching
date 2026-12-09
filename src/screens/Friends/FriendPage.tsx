@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useMemo, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -127,7 +128,7 @@ export function FriendPage({ id }: { id: string }) {
           <ol className="top10__rail">
             {top.map((t, i) => (
               <li key={t.id} className="top10__item">
-                <button type="button" className="top10__open" onClick={() => navigate({ name: 'show', id: t.id })} aria-label={`${i + 1}. ${t.title}`}>
+                <button type="button" className="top10__open" {...titleHold(t.id)} onClick={() => navigate({ name: 'show', id: t.id })} aria-label={`${i + 1}. ${t.title}`}>
                   <span className="top10__rank" aria-hidden="true">
                     {i + 1}
                   </span>
@@ -151,7 +152,7 @@ export function FriendPage({ id }: { id: string }) {
               const mine = lib?.ratings[s.id];
               return (
                 <li key={s.id}>
-                  <button type="button" className="friend-rail__item" onClick={() => navigate({ name: 'show', id: s.id })}>
+                  <button type="button" className="friend-rail__item" {...titleHold(s.id)} onClick={() => navigate({ name: 'show', id: s.id })}>
                     <Artwork art={s.artwork} kind="poster" size="w342" alt="" />
                     <span className="friend-rail__title">{s.title}</span>
                     <span className="t-caption">{mine ? `★ ${fmtStars(toStars(mine))}` : `${lib?.watched[s.id]?.length ?? 0} episodes`}</span>
@@ -241,7 +242,7 @@ function FriendSwap({ friendId }: { friendId: string }) {
           {recs.slice(0, 12).map((r) => {
             const t = get(r.titleId);
             return (
-              <button key={r.id} type="button" className="rec-tile" onClick={() => navigate({ name: 'show', id: r.titleId })}>
+              <button key={r.id} type="button" className="rec-tile" {...titleHold(r.titleId)} onClick={() => navigate({ name: 'show', id: r.titleId })}>
                 <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="" className="rec-tile__poster" />
                 <span className="rec-tile__title">{t?.title ?? ' '}</span>
                 {r.note && <span className="rec-tile__from">“{r.note}”</span>}

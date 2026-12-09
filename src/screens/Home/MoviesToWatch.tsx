@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
@@ -40,7 +41,7 @@ export function MoviesToWatch({ exclude }: { exclude?: string } = {}) {
           const seen = lib.watchedSet(movie.id).has(MOVIE_KEY);
           return (
             <div key={movie.id} className={`movie-tile${seen ? ' is-seen' : ''}`}>
-              <button type="button" className="movie-tile__open" onClick={() => navigate({ name: 'show', id: movie.id })}>
+              <button type="button" className="movie-tile__open" {...titleHold(movie.id)} onClick={() => navigate({ name: 'show', id: movie.id })}>
                 <Artwork art={movie.artwork} kind="poster" size="w342" alt="" />
                 <span className="movie-tile__title">{movie.title || ' '}</span>
               </button>

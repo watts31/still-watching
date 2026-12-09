@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Button } from '../../components/Button';
@@ -80,7 +81,7 @@ export function TopTen({ onFillFromRatings }: { onFillFromRatings?: () => void }
         <ol className="top10__rail">
           {titles.map((t, i) => (
             <li key={t.id} className="top10__item">
-              <button type="button" className="top10__open" onClick={() => navigate({ name: 'show', id: t.id })} aria-label={`${i + 1}. ${t.title}`}>
+              <button type="button" className="top10__open" {...titleHold(t.id)} onClick={() => navigate({ name: 'show', id: t.id })} aria-label={`${i + 1}. ${t.title}`}>
                 <span className="top10__rank" aria-hidden="true">
                   {i + 1}
                 </span>

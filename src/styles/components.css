@@ -879,3 +879,27 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Press-and-hold title menu */
+[data-title-id] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.title-actions {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.title-actions__poster {
+  flex: none;
+  width: 84px;
+  border-radius: 10px;
+}
+.title-actions__menu {
+  flex: 1;
+  min-width: 0;
+}
+.me-row.is-on .me-row__label {
+  color: #3ed08a;
+}

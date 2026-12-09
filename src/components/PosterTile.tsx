@@ -1,3 +1,4 @@
+import { titleHold } from './TitleActions';
 import type { SearchResult } from '../lib/tmdb';
 import { fmtPublic } from '../lib/rating';
 import { navigate } from '../lib/router';
@@ -21,6 +22,7 @@ export function PosterTile({ result, className = '', showKind = false }: { resul
       <button
         type="button"
         className="poster-tile__open"
+        {...titleHold(id, result.title, result.posterPath)}
         onClick={() => {
           catalog.ensure(seed);
           navigate({ name: 'show', id });

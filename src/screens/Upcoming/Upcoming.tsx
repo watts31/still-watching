@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useMemo } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
@@ -9,7 +10,7 @@ import { useLibrary } from '../../state/library';
 export function UpcomingRow({ item, showDay = false }: { item: UpcomingItem; showDay?: boolean }) {
   return (
     <li>
-      <button type="button" className="up-row" onClick={() => navigate({ name: 'show', id: item.show.id })}>
+      <button type="button" className="up-row" {...titleHold(item.show.id)} onClick={() => navigate({ name: 'show', id: item.show.id })}>
         <Artwork art={item.show.artwork} kind="poster" size="w92" alt="" className="up-row__poster" />
         <span className="up-row__text">
           <span className="t-row-title">{item.show.title}</span>

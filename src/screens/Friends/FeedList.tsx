@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -57,7 +58,7 @@ export function FeedList({ items, hideName = false }: { items: ActivityItem[]; h
         const hours = (Date.now() - Date.parse(a.at)) / 36e5;
         return (
           <li key={a.id}>
-            <button type="button" className="friend-row" onClick={() => navigate({ name: 'show', id: a.titleId })}>
+            <button type="button" className="friend-row" {...titleHold(a.titleId)} onClick={() => navigate({ name: 'show', id: a.titleId })}>
               <Avatar person={a.person} />
               <div className="friend-row__text">
                 <span className="friend-row__line">

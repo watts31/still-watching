@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { ShowCard } from '../../components/ShowCard';
@@ -15,7 +15,6 @@ import { FriendsOnHome } from './FriendsOnHome';
 import { PickOnHome } from '../Pick/PickOnHome';
 import { PinSheet } from './PinSheet';
 import { heroMovieId, MovieHero } from './MovieHero';
-import { useLongPress } from '../../lib/useLongPress';
 import { RecsOnHome } from '../Swaps/RecsOnHome';
 import { SetupCard } from '../Setup/SetupCard';
 import { MoviesToWatch } from './MoviesToWatch';
@@ -90,7 +89,7 @@ export function Home() {
         {railShows.map((show) => {
           const watched = lib.watchedSet(show.id);
           return (
-            <HoldToPin key={show.id} onHold={() => setPinFor(show.id)}>
+            <div key={show.id} className="hold-wrap">
               <ShowCard
                 show={show}
                 next={show.loaded ? nextEpisode(show, watched) : null}
@@ -100,7 +99,7 @@ export function Home() {
                 onOpen={() => open(show.id)}
                 rewatch={Boolean(lib.rewatchOf(show.id))}
               />
-            </HoldToPin>
+            </div>
           );
         })}
       </div>
@@ -201,25 +200,5 @@ export function Home() {
       </p>
       {pinFor && <PinSheet showId={pinFor} onClose={() => setPinFor(null)} />}
     </main>
-  );
-}
-
-/** Press and hold a Continue Watching card for Pin to Top. A normal tap still opens the show. */
-function HoldToPin({ onHold, children }: { onHold: () => void; children: ReactNode }) {
-  const { fired, handlers } = useLongPress(onHold);
-  return (
-    <div
-      className="hold-wrap"
-      {...handlers}
-      onClickCapture={(e) => {
-        if (fired.current) {
-          e.preventDefault();
-          e.stopPropagation();
-          fired.current = false;
-        }
-      }}
-    >
-      {children}
-    </div>
   );
 }

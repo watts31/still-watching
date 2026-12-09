@@ -1,3 +1,4 @@
+import { titleHold } from '../../components/TitleActions';
 import { useEffect, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -122,7 +123,7 @@ export function SharedListPage({ id }: { id: string }) {
             const show: Show | undefined = catalog.get(it.titleId);
             return (
               <li key={it.titleId} className="poster-grid__item">
-                <button type="button" className="poster-grid__open" onClick={() => navigate({ name: 'show', id: it.titleId })} disabled={editing}>
+                <button type="button" className="poster-grid__open" {...titleHold(it.titleId)} onClick={() => navigate({ name: 'show', id: it.titleId })} disabled={editing}>
                   <Artwork art={show?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w342" alt="">
                     {mixed && active === 'all' && kindOf(it.titleId) === 'movie' && <span className="poster-kind">Movie</span>}
                   </Artwork>
