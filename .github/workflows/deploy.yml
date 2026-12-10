@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Library versions in this build
+        run: npm ls --depth=0 || true; npm ls @supabase/auth-js || true
       - name: Type check (reported, doesn't block the deploy)
         run: npm run typecheck
         continue-on-error: true
