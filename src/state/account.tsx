@@ -10,7 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { navigate } from '../lib/router';
 import { setupInProgress } from '../lib/setup';
 import { showToast } from '../lib/toast';
-import { appUrl, openedFromSignInLink, signInLinkError, supabase } from '../lib/supabase';
+import { appUrl, authLog, openedFromSignInLink, signInLinkError, supabase } from '../lib/supabase';
 import { fingerprint, isPristine, mergeLibraries } from '../lib/sync';
 import { normalize, starterLibrary, useLibrary, type LibraryState } from './library';
 
@@ -95,7 +95,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const pushing = useRef(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      authLog(`startup: ${data.session ? `signed in (${data.session.user.email ?? 'guest'})` : 'NOT signed in'}${error ? ` · error: ${error.message}` : ''}`);
       setSession(data.session);
       if (openedFromSignInLink) {
         // Tidy the address (it held the sign-in) and land on your profile.
@@ -106,6 +107,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       }
     });
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      authLog(`event ${event}${s ? '' : ' (no session)'}`);
       setSession(s);
       if (event === 'USER_UPDATED' && s?.user.is_anonymous === false && s.user.identities?.length) supabase.auth.refreshSession().catch(() => {});
     });
@@ -261,6 +263,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    authLog('you tapped Sign Out');
     if (userId && readMeta()?.dirty) await push(userId);
     await supabase.auth.signOut();
     // Your library stays in your account; this phone goes back to a fresh start.

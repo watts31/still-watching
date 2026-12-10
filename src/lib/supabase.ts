@@ -19,8 +19,67 @@ export const signInLinkError =
 /** Where sign-in links send you back to: this app. */
 export const appUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 
+/**
+ * TEMPORARY sign-in log: what happens to the saved sign-in on this phone (saved, read, removed and why),
+ * so we can see why it disappears. Shown in Settings → Sign-in Log. No tokens are recorded.
+ */
+const LOG_KEY = 'still-watching.authlog';
+export function authLog(msg: string) {
+  try {
+    const list = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as string[];
+    const t = new Date();
+    list.push(`${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })} ${msg}`);
+    localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-40)));
+  } catch {
+    /* ignore */
+  }
+}
+export const readAuthLog = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as string[];
+  } catch {
+    return ['(log unreadable)'];
+  }
+};
+const describe = (v: string | null) => {
+  if (!v) return 'nothing';
+  try {
+    const o = JSON.parse(v) as { expires_at?: number; refresh_token?: string; user?: { email?: string } };
+    const mins = o.expires_at ? Math.round((o.expires_at * 1000 - Date.now()) / 60000) : NaN;
+    return `session (${o.user?.email ?? 'no email'}, expires in ${mins} min, refresh ${o.refresh_token ? 'yes' : 'NO'})`;
+  } catch {
+    return `${v.length} chars`;
+  }
+};
+const where = () =>
+  (new Error().stack ?? '')
+    .split('\n')
+    .slice(2, 6)
+    .map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '').slice(0, 60))
+    .join(' < ');
+const loggedStorage = {
+  getItem: (k: string) => {
+    const v = localStorage.getItem(k);
+    if (k === 'still-watching.auth') authLog(`read: ${describe(v)}`);
+    return v;
+  },
+  setItem: (k: string, v: string) => {
+    localStorage.setItem(k, v);
+    if (k === 'still-watching.auth') authLog(`saved: ${describe(v)} · check ${describe(localStorage.getItem(k)) === describe(v) ? 'ok' : 'FAILED'}`);
+  },
+  removeItem: (k: string) => {
+    if (k === 'still-watching.auth') authLog(`REMOVED (${where()})`);
+    localStorage.removeItem(k);
+  },
+};
+if (typeof window !== 'undefined') {
+  authLog(`app opened at ${window.location.hash.replace(/access_token=[^&]*/, 'access_token=…').slice(0, 40) || '/'} · ${(window.matchMedia?.('(display-mode: standalone)').matches ? 'installed app' : 'browser tab')}`);
+  document.addEventListener('visibilitychange', () => authLog(document.visibilityState === 'visible' ? 'app shown' : 'app hidden'));
+}
+
 export const supabase: SupabaseClient = createClient(URL, KEY, {
   auth: {
+    storage: loggedStorage,
     storageKey: 'still-watching.auth',
     persistSession: true,
     autoRefreshToken: true,

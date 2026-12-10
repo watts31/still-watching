@@ -1003,3 +1003,16 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+.settings__authlog {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill-subtle);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}

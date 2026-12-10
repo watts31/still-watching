@@ -1,3 +1,4 @@
+import { readAuthLog } from '../../lib/supabase';
 import { useEffect, useState } from 'react';
 import { currentSubscription, disablePush, enablePush, needsHomeScreen, PUSH_KINDS, pushReady, pushSupported, setPushKinds, type PushKind } from '../../lib/push';
 import { Button } from '../../components/Button';
@@ -139,6 +140,7 @@ export function AccountPanel() {
           </div>
         )}
       </section>
+      <AuthLogSection />
       {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
     </>
   );
@@ -300,5 +302,18 @@ function PushSettings() {
           />
         ))}
     </>
+  );
+}
+
+/** TEMPORARY: what happened to the saved sign-in on this phone. Remove once sign-outs are fixed. */
+function AuthLogSection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="settings__section">
+      <button type="button" className="sheet__text-btn" onClick={() => setOpen(!open)}>
+        {open ? 'Hide Sign-in Log' : 'Sign-in Log'}
+      </button>
+      {open && <pre className="settings__authlog">{readAuthLog().slice().reverse().join('\n')}</pre>}
+    </section>
   );
 }
