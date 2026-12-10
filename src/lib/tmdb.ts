@@ -329,8 +329,11 @@ function list(path: string, kind: Kind | undefined, params: Record<string, strin
 /** This week's trending shows and movies together, for the empty search screen. */
 export const trendingAll = () => list('/trending/all/week', undefined);
 
-const byGenre = (kind: Kind, genreId: number) =>
-  list(`/discover/${kind}`, kind, { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false' });
+/** Ask for a later page of a list (rows fetch more when what you've already rated leaves them thin). */
+const pg = (page = 1): Record<string, string> => (page > 1 ? { page: String(page) } : {});
+
+const byGenre = (kind: Kind, genreId: number, page = 1) =>
+  list(`/discover/${kind}`, kind, { with_genres: String(genreId), sort_by: 'popularity.desc', 'vote_count.gte': '150', include_adult: 'false', ...pg(page) });
 
 const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10);
 
@@ -338,8 +341,9 @@ const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 864e5)
  * New movies in US theaters: first released in the last 6 weeks, in theaters (not straight to streaming).
  * TMDB's "now playing" also counts re-releases (an IMAX re-run of an old hit), so we don't use it.
  */
-const inTheaters = () =>
+const inTheaters = (page = 1) =>
   list('/discover/movie', 'movie', {
+    ...pg(page),
     region: REGION,
     with_release_type: '3|2', // theatrical, limited
     'primary_release_date.gte': isoDay(-42),
@@ -349,27 +353,28 @@ const inTheaters = () =>
   });
 
 /** The rows on Discover, per kind. */
-export const discoverRails: Record<Kind, { key: string; title: string; load: () => Promise<SearchResult[]> }[]> = {
+export const discoverRails: Record<Kind, { key: string; title: string; load: (page?: number) => Promise<SearchResult[]> }[]> = {
   tv: [
-    { key: 'tv-trending', title: 'Trending This Week', load: () => list('/trending/tv/week', 'tv') },
-    { key: 'tv-airing', title: 'Airing This Week', load: () => list('/tv/on_the_air', 'tv') },
-    { key: 'tv-top', title: 'Top Rated', load: () => list('/tv/top_rated', 'tv') },
+    { key: 'tv-trending', title: 'Trending This Week', load: (page) => list('/trending/tv/week', 'tv', pg(page)) },
+    { key: 'tv-airing', title: 'Airing This Week', load: (page) => list('/tv/on_the_air', 'tv', pg(page)) },
+    { key: 'tv-top', title: 'Top Rated', load: (page) => list('/tv/top_rated', 'tv', pg(page)) },
   ],
   movie: [
-    { key: 'movie-trending', title: 'Trending This Week', load: () => list('/trending/movie/week', 'movie') },
+    { key: 'movie-trending', title: 'Trending This Week', load: (page) => list('/trending/movie/week', 'movie', pg(page)) },
     { key: 'movie-theaters', title: 'In Theaters', load: inTheaters },
-    { key: 'movie-top', title: 'Top Rated', load: () => list('/movie/top_rated', 'movie') },
+    { key: 'movie-top', title: 'Top Rated', load: (page) => list('/movie/top_rated', 'movie', pg(page)) },
   ],
 };
 
 export const discoverByGenre = byGenre;
 
 /** "People who liked this also liked": TMDB's recommendations for one title. */
-export const recommendationsFor = (kind: Kind, tmdbId: number) => list(`/${kind}/${tmdbId}/recommendations`, kind);
+export const recommendationsFor = (kind: Kind, tmdbId: number, page = 1) => list(`/${kind}/${tmdbId}/recommendations`, kind, pg(page));
 
 /** Highly rated but not hugely popular, in these genres: the "how did I miss this?" row. */
-export const hiddenGems = (kind: Kind, genreIds: number[]) =>
+export const hiddenGems = (kind: Kind, genreIds: number[], page = 1) =>
   list(`/discover/${kind}`, kind, {
+    ...pg(page),
     sort_by: 'vote_average.desc',
     'vote_count.gte': kind === 'movie' ? '300' : '150',
     'vote_count.lte': kind === 'movie' ? '3000' : '1500',
@@ -400,8 +405,9 @@ export function genresFor(kind: Kind): Promise<Genre[]> {
 }
 
 /** Popular titles on any of these streaming services (US). */
-export const onServices = (kind: Kind, providerIds: number[]) =>
+export const onServices = (kind: Kind, providerIds: number[], page = 1) =>
   list(`/discover/${kind}`, kind, {
+    ...pg(page),
     sort_by: 'popularity.desc',
     watch_region: REGION,
     with_watch_providers: providerIds.join('|'),

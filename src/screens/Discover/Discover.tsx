@@ -13,6 +13,9 @@ import { navigate } from '../../lib/router';
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'done'; items: SearchResult[] };
 
 /** Load a TMDB list once; keeps the layout steady with skeletons while it arrives. */
+/** Rows try to show at least this many things you haven't seen. */
+const FULL_ROW = 12;
+
 function useList(load: () => Promise<SearchResult[]>, key: string): Load {
   const [state, setState] = useState<Load>({ status: 'loading' });
   useEffect(() => {
@@ -143,7 +146,7 @@ function Rail({
   id: string;
   index: number;
   title: string;
-  load: () => Promise<SearchResult[]>;
+  load: (page?: number) => Promise<SearchResult[]>;
   claimed: Map<number, number>;
   onSeeAll?: () => void;
   eager: boolean;
@@ -164,12 +167,32 @@ function Rail({
   const [items, setItems] = useState<SearchResult[] | null>(null);
   useEffect(() => {
     if (state.status !== 'done') return;
+    let alive = true;
     const seen = new Set<number>();
-    const fresh = state.items
-      .filter((r) => !seen.has(r.tmdbId) && seen.add(r.tmdbId) && !alreadyYours(lib, r.kind, r.tmdbId) && (claimed.get(r.tmdbId) ?? index) >= index)
-      .slice(0, 20);
-    fresh.slice(0, 10).forEach((r) => claimed.set(r.tmdbId, index));
-    setItems(fresh);
+    const keep = (rs: SearchResult[]) =>
+      rs.filter((r) => !seen.has(r.tmdbId) && seen.add(r.tmdbId) && !alreadyYours(lib, r.kind, r.tmdbId) && (claimed.get(r.tmdbId) ?? index) >= index);
+    const fresh = keep(state.items);
+    const show = (list: SearchResult[]) => {
+      const out = list.slice(0, 20);
+      out.slice(0, 10).forEach((r) => claimed.set(r.tmdbId, index));
+      setItems(out);
+    };
+    if (fresh.length >= FULL_ROW) return show(fresh);
+    // You've rated or added a lot of this row: dig a few pages deeper so it stays full.
+    (async () => {
+      let prevFirst = state.items[0]?.tmdbId;
+      for (let page = 2; page <= 5 && fresh.length < FULL_ROW; page++) {
+        const more = await load(page).catch(() => [] as SearchResult[]);
+        // No more pages (or a row that doesn't have pages): stop.
+        if (!more.length || more[0].tmdbId === prevFirst) break;
+        prevFirst = more[0].tmdbId;
+        fresh.push(...keep(more));
+      }
+      if (alive) show(fresh);
+    })();
+    return () => {
+      alive = false;
+    };
   }, [state.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.status === 'done' && items && items.length < 3) return null; // too thin to be worth a row

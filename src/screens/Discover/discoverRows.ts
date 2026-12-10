@@ -11,7 +11,8 @@ import type { useLibrary } from '../../state/library';
 export interface Row {
   key: string;
   title: string;
-  load: () => Promise<SearchResult[]>;
+  /** Page 1 by default; rows ask for more pages when they run thin. */
+  load: (page?: number) => Promise<SearchResult[]>;
   /** For genre rows: opens the full grid. */
   genre?: { id: number; name: string };
 }
@@ -82,13 +83,13 @@ export async function buildRows(kind: Kind, lib: Lib, fr: Fr, get: Get): Promise
         }),
     });
 
-  if (lib.services.length) rows.push({ key: `${kind}-yours-${lib.services.map((s) => s.id).join('.')}`, title: 'On Your Services', load: () => onServices(kind, lib.services.map((s) => s.id)) });
+  if (lib.services.length) rows.push({ key: `${kind}-yours-${lib.services.map((s) => s.id).join('.')}`, title: 'On Your Services', load: (page) => onServices(kind, lib.services.map((s) => s.id), page) });
 
   // "Because you liked …" for your two most recent favorites.
   for (const id of favs.slice(0, 2)) {
     const p = parseTitleId(id);
     const t = get(id);
-    if (p && t?.title) rows.push({ key: `${kind}-because-${p.tmdbId}`, title: `Because You Liked ${t.title}`, load: () => recommendationsFor(kind, p.tmdbId) });
+    if (p && t?.title) rows.push({ key: `${kind}-because-${p.tmdbId}`, title: `Because You Liked ${t.title}`, load: (page) => recommendationsFor(kind, p.tmdbId, page) });
   }
 
   rows.push(...discoverRails[kind]);
@@ -102,11 +103,11 @@ export async function buildRows(kind: Kind, lib: Lib, fr: Fr, get: Get): Promise
     const ib = mine.indexOf(b.name);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
-  const genreRows: Row[] = ordered.slice(0, 9).map((g) => ({ key: `${kind}-genre-${g.id}`, title: tidy(g.name), load: () => discoverByGenre(kind, g.id), genre: g }));
+  const genreRows: Row[] = ordered.slice(0, 9).map((g) => ({ key: `${kind}-genre-${g.id}`, title: tidy(g.name), load: (page) => discoverByGenre(kind, g.id, page), genre: g }));
 
   // Hidden gems in your top two genres, tucked in after your first genre rows.
   const gemGenres = ordered.filter((g) => mine.includes(g.name)).slice(0, 2).map((g) => g.id);
-  const gems: Row = { key: `${kind}-gems-${gemGenres.join('.')}`, title: 'Hidden Gems', load: () => hiddenGems(kind, gemGenres) };
+  const gems: Row = { key: `${kind}-gems-${gemGenres.join('.')}`, title: 'Hidden Gems', load: (page) => hiddenGems(kind, gemGenres, page) };
   rows.push(...genreRows.slice(0, 2), gems, ...genreRows.slice(2));
   return rows;
 }
