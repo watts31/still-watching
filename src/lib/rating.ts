@@ -4,8 +4,8 @@
  */
 export const toStars = (stored: number) => Math.round(stored * 5) / 10;
 export const toStored = (stars: number) => Math.round(stars * 10) / 5;
-/** Keep a stored rating on the 1–10 scale, in 0.2 steps (one decimal in stars). */
-export const cleanStored = (stored: number) => Math.min(10, Math.max(1, Math.round(stored * 5) / 5));
+/** Keep a stored rating on the 0.2–10 scale (0.1–5 stars), in 0.2 steps (one decimal in stars). */
+export const cleanStored = (stored: number) => Math.min(10, Math.max(0.2, Math.round(stored * 5) / 5));
 
 /** Always one decimal: 4.2 → "4.2", 4 → "4.0", 0.5 → "0.5" */
 export const fmtStars = (stars: number) => (Math.round(stars * 10) / 10).toFixed(1);

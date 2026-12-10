@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { fmtStars, wordFor } from '../lib/rating';
 
 interface ArcRatingProps {
-  /** Your saved rating in stars (0.5–5), or undefined if not rated yet. */
+  /** Your saved rating in stars (0.1–5), or undefined if not rated yet. */
   value?: number;
   /** Called when you lock a rating in. */
   onCommit: (stars: number) => void;
@@ -26,7 +26,7 @@ const pointAt = (t: number, r = R): [number, number] => {
   const a = Math.PI - t * Math.PI;
   return [CX + r * Math.cos(a), CY - r * Math.sin(a)];
 };
-const clamp = (v: number) => Math.min(5, Math.max(0.5, v));
+const clamp = (v: number) => Math.min(5, Math.max(0.1, v));
 /** Only touches that start on (or near) the curve move the rating. */
 const onCurve = (x: number, y: number) => {
   const d = Math.hypot(x - CX, y - CY);
@@ -174,7 +174,7 @@ export function ArcRating({ value, onCommit, label, onPreview, overlay }: ArcRat
         role="slider"
         tabIndex={0}
         aria-label={label}
-        aria-valuemin={0.5}
+        aria-valuemin={0.1}
         aria-valuemax={5}
         aria-valuenow={v ?? 0}
         aria-valuetext={rated ? `${fmtStars(v)} stars, ${wordFor(v)}${locked ? ', locked. Press Enter to change' : ', press Enter to lock in'}` : 'Not rated'}
