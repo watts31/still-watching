@@ -1,3 +1,4 @@
+import { ratedToast } from '../../components/RateMore';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { TalkSheet } from '../Chat/TalkSheet';
@@ -284,7 +285,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
           onClose={closeSheet}
           onCommit={(stars) => {
             lib.rate(show.id, toStored(stars));
-            showToast(`Rated ${show.title} ★ ${fmtStars(stars)}`);
+            ratedToast(show.id, show.title, stars);
           }}
           onRemove={() => {
             lib.rate(show.id, null);

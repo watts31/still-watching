@@ -1016,3 +1016,82 @@
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* Rate More */
+.rate-more__art {
+  animation: rate-more-in 0.35s ease-out;
+}
+.rate-more__eyebrow {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.rate-more__title {
+  position: relative;
+  margin-top: auto;
+  padding: var(--space-6) var(--space-5) 0;
+  text-align: center;
+  animation: rate-more-in 0.35s ease-out;
+}
+.rate-more__title .t-section-title {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+.rate-more__title .t-caption {
+  margin: 0;
+}
+.rate-more .rating-screen__arc {
+  flex: 0 1 auto;
+  padding-top: var(--space-2);
+}
+.rate-more__foot {
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: auto;
+}
+.rate-more__btn {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rate-more__btn.is-quiet {
+  background: none;
+  color: var(--text-secondary);
+}
+.rate-more__btn:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+.rate-more__empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  text-align: center;
+}
+.rate-more-entry {
+  margin: var(--space-6) var(--space-5) 0;
+  width: auto;
+}
+.rate-more-entry > span {
+  flex: 1;
+}
+@keyframes rate-more-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.rate-more__poster {
+  display: block;
+  width: 132px;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  margin: 0 auto var(--space-4);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}

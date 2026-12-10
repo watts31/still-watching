@@ -1,3 +1,4 @@
+import { ratedToast } from '../../components/RateMore';
 import { RatingScreen } from '../../components/RatingScreen';
 import { episodeKey, type Episode, type Show } from '../../data/types';
 import { epLabel } from '../../lib/progress';
@@ -72,7 +73,7 @@ export function ShowRateScreen({ show, onClose, subtitle }: { show: Show; onClos
       onClose={onClose}
       onCommit={(stars) => {
         lib.rate(show.id, toStored(stars));
-        showToast(`Rated ${show.title} ★ ${fmtStars(stars)}`);
+        ratedToast(show.id, show.title, stars);
       }}
     />
   );

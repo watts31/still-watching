@@ -1,3 +1,4 @@
+import { RateMoreHost } from './components/RateMore';
 import { PersonPage } from './screens/Person/PersonPage';
 import { useEffect } from 'react';
 import { RewatchReveal } from './screens/Show/RewatchReveal';
@@ -132,6 +133,7 @@ export function App() {
           <RatePrompt />
           <PushSync />
           <TitleActions />
+          <RateMoreHost />
           <AvatarSync />
           <Toaster />
           <Tour />

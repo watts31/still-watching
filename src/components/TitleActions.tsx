@@ -1,3 +1,4 @@
+import { ratedToast } from './RateMore';
 import { ThoughtSheet } from './ThoughtSheet';
 import { useThoughts } from '../state/thoughts';
 /**
@@ -137,7 +138,7 @@ function ActionsSheet({ target, onClose }: { target: Target; onClose: () => void
             if (!watched) lib.markWatched(id, MOVIE_KEY);
           }
           lib.rate(id, toStored(stars));
-          showToast(`Rated ${title} ★ ${fmtStars(stars)}`);
+          ratedToast(id, title, stars);
         }}
         onRemove={
           mine

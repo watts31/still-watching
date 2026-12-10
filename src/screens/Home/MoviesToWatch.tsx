@@ -1,10 +1,11 @@
 import { titleHold } from '../../components/TitleActions';
+import { ratedToast } from '../../components/RateMore';
 import { useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Icon } from '../../components/Icon';
 import { RatingScreen } from '../../components/RatingScreen';
 import { MOVIE_KEY, type Show } from '../../data/types';
-import { fmtStars, toStored } from '../../lib/rating';
+import { toStored } from '../../lib/rating';
 import { navigate } from '../../lib/router';
 import { showToast } from '../../lib/toast';
 import { kindOf, useCatalog } from '../../state/catalog';
@@ -75,7 +76,7 @@ export function MoviesToWatch({ exclude }: { exclude?: string } = {}) {
           onClose={() => setRating(null)}
           onCommit={(stars) => {
             lib.rate(rating.id, toStored(stars));
-            showToast(`Rated ${rating.title} ★ ${fmtStars(stars)}`);
+            ratedToast(rating.id, rating.title, stars);
           }}
         />
       )}

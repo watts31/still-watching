@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { openRateMore } from '../../components/RateMore';
+import { parseTitleId, useCatalog } from '../../state/catalog';
+import { useLibrary } from '../../state/library';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
@@ -14,6 +17,8 @@ export function RecommendSheet({ titleId, title, onClose }: { titleId: string; t
   const me = useAccount().userId;
   const fr = useFriends();
   const swaps = useSwaps();
+  const catalog = useCatalog();
+  const lib = useLibrary();
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +73,16 @@ export function RecommendSheet({ titleId, title, onClose }: { titleId: string; t
                 setBusy(false);
                 if (err) return showToast(err);
                 const names = fr.friends.filter((f) => picked.includes(f.id)).map((f) => f.name.split(' ')[0]);
-                showToast(`Sent to ${names.join(', ')}`);
+                // Recommending something you haven't rated? Offer to rate it while it's on your mind.
+                const t = catalog.get(titleId);
+                const p = parseTitleId(titleId);
+                if (!lib.ratings[titleId] && t && p && (t.year ?? 9999) <= new Date().getFullYear())
+                  showToast(`Sent to ${names.join(', ')}`, 4500, {
+                    label: 'Rate It',
+                    run: () =>
+                      openRateMore({ seed: titleId, first: { kind: p.kind, tmdbId: p.tmdbId, title: t.title, year: t.year, overview: '', posterPath: t.artwork.posterPath, backdropPath: t.artwork.backdropPath, reason: 'You recommended this' } }),
+                  });
+                else showToast(`Sent to ${names.join(', ')}`);
                 onClose();
               }}
             >

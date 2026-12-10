@@ -1,3 +1,4 @@
+import { ratedToast } from '../../components/RateMore';
 import { useCallback, useState } from 'react';
 import { Button } from '../../components/Button';
 import { TalkSheet } from '../Chat/TalkSheet';
@@ -122,7 +123,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
           onCommit={(stars) => {
             lib.rate(movie.id, toStored(stars));
             if (!watched) lib.markWatched(movie.id, MOVIE_KEY); // rating it means you've seen it
-            showToast(`Rated ${movie.title} ★ ${fmtStars(stars)}`);
+            ratedToast(movie.id, movie.title, stars);
           }}
           onRemove={() => {
             lib.rate(movie.id, null);

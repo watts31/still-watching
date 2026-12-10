@@ -1,4 +1,5 @@
 import { titleHold } from '../../components/TitleActions';
+import { openRateMore } from '../../components/RateMore';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar, initialsOf } from '../../components/Avatar';
@@ -177,6 +178,15 @@ export function Profile() {
           </ul>
         </MeSection>
       )}
+
+      <button type="button" className="thought-add rate-more-entry" onClick={() => openRateMore()}>
+        <Icon name="star" size={18} strokeWidth={2} />
+        <span>
+          Rate More
+          <span className="t-caption">Rate a quick run of movies and shows you’ve seen</span>
+        </span>
+        <Icon name="chevronRight" size={18} strokeWidth={2} />
+      </button>
 
       <p className="me-version">Still Watching? · test build</p>
 

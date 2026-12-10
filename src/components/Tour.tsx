@@ -95,7 +95,7 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
  * Released 3: Notifications, Quick Actions, Series, People.
- * Queued for release 4: Thoughts.
+ * Queued for release 4: Thoughts, Rate More.
  */
 const RELEASE = 3;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
@@ -288,6 +288,22 @@ const slides: Slide[] = [
           <p className="tour-thought__body is-blurred">The ending changes everything you thought about him.</p>
           <span className="tour-thought__reveal">Spoilers · Tap to show</span>
         </div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Rate More',
+    release: 4,
+    title: 'Go on a rating binge.',
+    body: 'Rate one, and the next slides right in: same actors, same director, same vibe. Tap Rate More after any rating, or find it on your profile.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-binge">
+          {[T.dune1, T.dune, T.interstellar].map((id, i) => (
+            <Poster key={id} id={id} className={`tour-binge__poster is-${i}`} />
+          ))}
+        </div>
+        <div className="tour-chip tour-float tour-float--a">With Zendaya</div>
       </div>
     ),
   },
