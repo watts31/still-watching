@@ -8,7 +8,7 @@ const TITLE_CACHE = 'still-watching.tmdb.';
 const CURRENT_TITLE_CACHE = 'still-watching.tmdb.v6.';
 /** Keep the whole app under this, leaving plenty of room for what matters. */
 const BUDGET = 2_500_000; // bytes (characters × 2)
-/** Saved title copies to keep at most. */
+/** Saved copies of titles you don't follow to keep at most (yours are always kept if there's room). */
 const MAX_TITLES = 80;
 
 const size = (k: string, v: string | null) => (k.length + (v?.length ?? 0)) * 2;
@@ -26,7 +26,29 @@ export function storageUsed(): number {
   return total;
 }
 
-/** Clear out-of-date and oldest saved titles until storage is under `target` bytes. */
+/** Titles in your library (following, watched, rated, lists): their saved copies are kept, so Home opens with pictures. */
+function yourTitles(): Set<string> {
+  try {
+    const l = JSON.parse(localStorage.getItem('still-watching.library.v3') ?? '{}') as {
+      shows?: string[];
+      watched?: Record<string, unknown>;
+      ratings?: Record<string, unknown>;
+      top?: string[];
+      lists?: { showIds?: string[] }[];
+    };
+    return new Set([
+      ...(l.shows ?? []),
+      ...Object.keys(l.watched ?? {}),
+      ...Object.keys(l.ratings ?? {}),
+      ...(l.top ?? []),
+      ...(l.lists ?? []).flatMap((x) => x.showIds ?? []),
+    ]);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Clear out-of-date and oldest saved titles until storage is under `target` bytes. Yours go last. */
 export function freeSpace(target = BUDGET): number {
   try {
     const titles: { k: string; at: number; bytes: number }[] = [];
@@ -46,14 +68,24 @@ export function freeSpace(target = BUDGET): number {
     }
     // Copies from older app versions are never read again: always remove them.
     titles.filter((t) => !t.k.startsWith(CURRENT_TITLE_CACHE)).forEach((t) => localStorage.removeItem(t.k));
-    const current = titles.filter((t) => t.k.startsWith(CURRENT_TITLE_CACHE)).sort((a, b) => a.at - b.at);
+    const mine = yourTitles();
+    const isMine = (k: string) => mine.has(k.slice(CURRENT_TITLE_CACHE.length));
+    const current = titles.filter((t) => t.k.startsWith(CURRENT_TITLE_CACHE));
+    // Others' oldest first; then (only if still over) your own, oldest first.
+    const others = current.filter((t) => !isMine(t.k)).sort((a, b) => a.at - b.at);
+    const yours = current.filter((t) => isMine(t.k)).sort((a, b) => a.at - b.at);
     let used = storageUsed();
-    let keep = current.length;
-    for (const t of current) {
-      if (used <= target && keep <= MAX_TITLES) break;
+    let keepOthers = others.length;
+    for (const t of others) {
+      if (used <= target && keepOthers <= MAX_TITLES) break;
       localStorage.removeItem(t.k);
       used -= t.bytes;
-      keep--;
+      keepOthers--;
+    }
+    for (const t of yours) {
+      if (used <= target) break;
+      localStorage.removeItem(t.k);
+      used -= t.bytes;
     }
     return used;
   } catch {
