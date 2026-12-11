@@ -95,9 +95,9 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
  * Released 3: Notifications, Quick Actions, Series, People.
- * Queued for release 4: Thoughts, Rate More.
+ * Released 4: Thoughts, Rate More. Nothing queued.
  */
-const RELEASE = 3;
+const RELEASE = 4;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
 const MAX_NEW = 8;
 /** The newest What's New this device has seen (1 = none: the first one was release 2). */
