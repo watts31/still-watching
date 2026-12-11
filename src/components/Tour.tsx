@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { safeSet } from '../lib/storage';
 import { navigate } from '../lib/router';
 import { useLibrary } from '../state/library';
 import { isPristine } from '../lib/sync';
@@ -549,8 +550,8 @@ export function Tour() {
 
   const close = (thenAdd = false) => {
     try {
-      localStorage.setItem(SEEN_KEY, '1');
-      localStorage.setItem(NEW_KEY, '1');
+      safeSet(SEEN_KEY, '1');
+      safeSet(NEW_KEY, '1');
     } catch {
       /* fine */
     }

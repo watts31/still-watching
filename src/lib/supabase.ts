@@ -3,6 +3,7 @@
  * The URL and publishable key are meant to be public (they ship inside every copy of the app);
  * what each person can read or change is enforced by row-level security rules in the database.
  */
+import { freeSpace, safeSet, storageUsed } from './storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://wqhykctqhffczztoyyms.supabase.co';
@@ -64,7 +65,7 @@ const loggedStorage = {
     return v;
   },
   setItem: (k: string, v: string) => {
-    localStorage.setItem(k, v);
+    if (!safeSet(k, v) && k === 'still-watching.auth') authLog('save FAILED: storage full');
     if (k === 'still-watching.auth') authLog(`saved: ${describe(v)} · check ${describe(localStorage.getItem(k)) === describe(v) ? 'ok' : 'FAILED'}`);
   },
   removeItem: (k: string) => {
@@ -73,6 +74,10 @@ const loggedStorage = {
   },
 };
 if (typeof window !== 'undefined') {
+  // Make room first if storage filled up (a full storage silently drops your sign-in).
+  const before = storageUsed();
+  const after = freeSpace();
+  authLog(`storage ${Math.round(before / 1024)} KB${after < before - 1024 ? ` → cleared to ${Math.round(after / 1024)} KB` : ''}`);
   authLog(`app opened at ${window.location.hash.replace(/access_token=[^&]*/, 'access_token=…').slice(0, 40) || '/'} · ${(window.matchMedia?.('(display-mode: standalone)').matches ? 'installed app' : 'browser tab')}`);
   document.addEventListener('visibilitychange', () => authLog(document.visibilityState === 'visible' ? 'app shown' : 'app hidden'));
 }

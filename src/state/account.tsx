@@ -5,6 +5,7 @@
  * Signed in, every change is saved online a moment later, and opening the app on another device
  * picks up where you left off. With no signal, changes wait and save once you're back online.
  */
+import { safeSet } from '../lib/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { navigate } from '../lib/router';
@@ -58,7 +59,7 @@ const readMeta = (): SyncMeta | null => {
 };
 const writeMeta = (m: SyncMeta | null) => {
   try {
-    if (m) localStorage.setItem(META_KEY, JSON.stringify(m));
+    if (m) safeSet(META_KEY, JSON.stringify(m));
     else localStorage.removeItem(META_KEY);
   } catch {
     /* ignore */

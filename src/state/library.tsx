@@ -4,6 +4,7 @@ import { cleanServices } from '../lib/services';
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
+import { safeSet } from '../lib/storage';
 import { cleanStored } from '../lib/rating';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import type { AvatarChoice, Provider } from '../data/types';
@@ -409,7 +410,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      safeSet(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* storage full or blocked: keep working in memory */
     }

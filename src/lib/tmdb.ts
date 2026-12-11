@@ -4,6 +4,7 @@
  *
  * Title details are cached on the device so repeat visits are instant and TMDB isn't asked twice.
  */
+import { freeSpace } from './storage';
 import type { Episode, Kind, Provider, Show, WatchOptions } from '../data/types';
 
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
@@ -237,7 +238,8 @@ function writeCache(id: string, show: Show) {
   try {
     localStorage.setItem(CACHE_PREFIX + id, JSON.stringify({ at: Date.now(), show } satisfies CacheEntry));
   } catch {
-    /* storage full: skip caching */
+    // Storage full: clear old saved titles so the important things (sign-in, settings) still fit.
+    freeSpace();
   }
 }
 
