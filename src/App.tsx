@@ -1,4 +1,5 @@
 import { RateMoreHost } from './components/RateMore';
+import { PremiumWelcome } from './components/PremiumWelcome';
 import { PremiumHost } from './components/Premium';
 import { ThemeSync } from './state/ThemeSync';
 import { YearInReviewHost } from './components/YearInReview';
@@ -145,6 +146,7 @@ export function App() {
           <AvatarSync />
           <Toaster />
           <Tour />
+          <PremiumWelcome />
           {route.name !== 'chat' && route.name !== 'pick' && route.name !== 'setup' && <FriendsTabBar active={activeTab} />}
         </div>
       </ThoughtsProvider>

@@ -3,6 +3,7 @@
  * Only account-level info and counts: never anyone's messages, thoughts or library contents.
  * The server checks admin on every call (20_admin.sql); this screen is just the front door.
  */
+import { openPremiumWelcome } from '../../components/PremiumWelcome';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -178,6 +179,9 @@ export function AdminPage() {
           ))}
         </ul>
       )}
+      <button type="button" className="admin-btn admin__preview" onClick={openPremiumWelcome}>
+        Preview Premium Welcome
+      </button>
       <p className="admin__note t-caption">
         <Icon name="lock" size={12} strokeWidth={2.2} /> Account info only. Messages, Thoughts and libraries stay private, even here.
       </p>

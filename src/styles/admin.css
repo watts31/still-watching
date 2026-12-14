@@ -266,3 +266,8 @@
   margin-top: 2px;
   font-style: italic;
 }
+.admin__preview {
+  display: block;
+  width: calc(100% - 2 * var(--space-5));
+  margin: var(--space-5) var(--space-5) 0;
+}
