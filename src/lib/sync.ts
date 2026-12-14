@@ -69,6 +69,7 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     hiddenRecs: union(preferred.hiddenRecs ?? [], other.hiddenRecs ?? []),
     diary: mergeDiary(preferred.diary, other.diary),
     ratedAt: { ...(other.ratedAt ?? {}), ...(preferred.ratedAt ?? {}) },
+    epRatedAt: { ...(other.epRatedAt ?? {}), ...(preferred.epRatedAt ?? {}) },
   };
 }
 

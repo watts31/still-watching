@@ -27,7 +27,7 @@ export function PremiumTag({ label = 'Premium', onClick }: { label?: string; onC
 /** What Premium includes. Status is honest about what exists yet. */
 const FEATURES: { title: string; body: string; ready?: boolean }[] = [
   { title: 'Rewatch history', body: 'Every rewatch in one place, and your biggest rating swings. On your profile.', ready: true },
-  { title: 'Deeper stats', body: 'When you watch, what you watch most, and how your taste shifts.' },
+  { title: 'Insights', body: 'Your rhythm and streaks, taste by genre and decade, you vs. everyone as a critic, your people, your best episodes. On your profile.', ready: true },
   { title: 'Chrono Collections', body: 'Hand-built story-order watch lists for big franchises, tracked as you go.' },
   { title: 'Themes and icons', body: 'Make the app look the way you like.' },
   { title: 'Smart lists and filters', body: 'Lists that fill themselves, and finer filters everywhere.' },

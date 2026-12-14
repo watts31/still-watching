@@ -65,6 +65,8 @@ export interface LibraryState {
   diary?: DiaryEntry[];
   /** When you rated each title (ISO). */
   ratedAt?: Record<string, string>;
+  /** When you rated each episode: "showId|s1e3" → ISO. */
+  epRatedAt?: Record<string, string>;
 }
 
 /** One watch, with its date. */
@@ -281,7 +283,10 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       const forShow = { ...(state.episodeRatings[action.showId] ?? {}) };
       if (action.rating === null) delete forShow[action.key];
       else forShow[action.key] = cleanStored(action.rating);
-      return { ...state, episodeRatings: { ...state.episodeRatings, [action.showId]: forShow } };
+      const epRatedAt = { ...(state.epRatedAt ?? {}) };
+      if (action.rating === null) delete epRatedAt[`${action.showId}|${action.key}`];
+      else epRatedAt[`${action.showId}|${action.key}`] = new Date().toISOString();
+      return { ...state, episodeRatings: { ...state.episodeRatings, [action.showId]: forShow }, epRatedAt };
     }
     case 'drop':
       return {
@@ -350,6 +355,10 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     seasonRatings: saved.seasonRatings ?? {},
     askToRate: saved.askToRate,
     history: saved.history ?? {},
+    // Every field must be listed here, or it's dropped when the app reopens.
+    diary: saved.diary ?? [],
+    ratedAt: saved.ratedAt ?? {},
+    epRatedAt: saved.epRatedAt ?? {},
   };
 }
 
@@ -416,6 +425,11 @@ export interface LibraryApi {
   setRewatchBlind: (id: string, blind: boolean) => void;
   /** Earlier watches' ratings, oldest first. */
   historyOf: (id: string) => PastWatch[];
+  /** Every dated watch. */
+  diary: DiaryEntry[];
+  /** When titles / episodes ("showId|s1e3") were rated. */
+  ratedAt: Record<string, string>;
+  epRatedAt: Record<string, string>;
   /** Titles you've rewatched or are rewatching. */
   rewatchedIds: string[];
   /** Mostly shows, mostly movies, or both. */
@@ -577,6 +591,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       watchDate: (showId, key, round) => state.diary?.find((e) => sameWatch(e, showId, key, round))?.at,
       seasonRating: (showId, season) => state.seasonRatings?.[showId]?.[String(season)],
       historyOf: (id) => state.history?.[id] ?? [],
+      diary: state.diary ?? [],
+      ratedAt: state.ratedAt ?? {},
+      epRatedAt: state.epRatedAt ?? {},
       rewatchedIds: [...new Set([...Object.keys(state.history ?? {}), ...Object.keys(state.rewatch ?? {})])],
       has,
       isDropped: (id) => state.dropped.includes(id),

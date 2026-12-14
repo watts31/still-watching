@@ -1,3 +1,5 @@
+import { epLabelFromKey } from '../../lib/progress';
+import { Insights } from './Insights';
 import { titleHold } from '../../components/TitleActions';
 import { RewatchHistory, rewatchData } from './RewatchHistory';
 import { PremiumTag, openPremium } from '../../components/Premium';
@@ -32,10 +34,11 @@ import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'rewatches' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
+type Section = 'top10' | 'rewatches' | 'insights' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
   rewatches: 'Rewatch History',
+  insights: 'Insights',
   ratings: 'Ratings',
   badges: 'Badges',
   stats: 'Stats & Taste',
@@ -65,7 +68,7 @@ export function Profile() {
   // Best badges first: highest tier, then closest to the next one.
   const shownBadges = [...badges].sort((a, b) => b.level - a.level || b.toNext - a.toNext).slice(0, 4);
   const maxGenre = Math.max(1, ...stats.genres.map((g) => g.count));
-  const recentRated = Object.keys(lib.ratings).reverse().slice(0, 3);
+  const recentRated = recentRatings(lib).slice(0, 3);
 
   return (
     <main className="screen profile">
@@ -167,14 +170,17 @@ export function Profile() {
       {recentRated.length > 0 && (
         <MeSection title="Recently Rated" link="See all" onLink={() => go('ratings')}>
           <ul className="me-rated">
-            {recentRated.map((id) => {
+            {recentRated.map(({ id, ep, rating }) => {
               const t = get(id);
               return (
                 <li key={id}>
                   <button type="button" className="me-rated__row" {...titleHold(id)} onClick={() => navigate({ name: 'show', id })}>
                     <Artwork art={t?.artwork ?? { tone: '#1a1c22' }} kind="poster" size="w92" alt="" className="me-rated__poster" />
-                    <span className="me-rated__title">{t?.title ?? '\u00a0'}</span>
-                    <span className="me-rated__stars">★ {fmtStars(toStars(lib.ratings[id]))}</span>
+                    <span className="me-rated__title">
+                      {t?.title ?? '\u00a0'}
+                      {ep && <span className="me-rated__ep">{epLabelFromKey(ep)}</span>}
+                    </span>
+                    <span className="me-rated__stars">★ {fmtStars(toStars(rating))}</span>
                   </button>
                 </li>
               );
@@ -183,6 +189,18 @@ export function Profile() {
         </MeSection>
       )}
 
+      {(account.premium || account.isAdmin) && (
+        <button type="button" className="thought-add rate-more-entry rwh-entry" onClick={() => go('insights')}>
+          <Icon name="star" size={18} strokeWidth={2} />
+          <span>
+            <span className="rwh-entry__title">
+              Insights <PremiumTag />
+            </span>
+            <span className="t-caption">Your rhythm, taste, streaks and more</span>
+          </span>
+          <Icon name="chevronRight" size={18} strokeWidth={2} />
+        </button>
+      )}
       {(account.premium || account.isAdmin) && lib.rewatchedIds.length > 0 && <RewatchEntry />}
 
       <button type="button" className="thought-add rate-more-entry" onClick={() => openRateMore()}>
@@ -414,6 +432,7 @@ export function MePage({ id }: { id: string }) {
       </header>
       {section === 'top10' && <TopTenPage />}
       {section === 'rewatches' && <RewatchHistory />}
+      {section === 'insights' && <Insights />}
       {section === 'ratings' && <RatingsTab />}
       {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
       {section === 'stats' && <StatsPage stats={stats} />}
@@ -707,4 +726,20 @@ function RewatchEntry() {
       <Icon name="chevronRight" size={18} strokeWidth={2} />
     </button>
   );
+}
+
+/** Your latest ratings, titles and episodes together (one row per title: its newest rating). */
+function recentRatings(lib: ReturnType<typeof useLibrary>): { id: string; ep?: string; rating: number }[] {
+  type R = { id: string; ep?: string; rating: number; at: number };
+  const out: R[] = [];
+  // Ratings from before dates were kept count as oldest; episodes before titles (episode ratings are the newer feature).
+  Object.keys(lib.ratings).forEach((id, i) => out.push({ id, rating: lib.ratings[id], at: lib.ratedAt[id] ? Date.parse(lib.ratedAt[id]) : -2e6 + i }));
+  for (const [id, eps] of Object.entries(lib.episodeRatings))
+    Object.keys(eps).forEach((ep, i) => {
+      const at = lib.epRatedAt[`${id}|${ep}`];
+      out.push({ id, ep, rating: eps[ep], at: at ? Date.parse(at) : -1e6 + i });
+    });
+  out.sort((a, b) => b.at - a.at);
+  const seen = new Set<string>();
+  return out.filter((r) => !seen.has(r.id) && seen.add(r.id));
 }

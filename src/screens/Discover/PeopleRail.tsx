@@ -48,7 +48,7 @@ export function PeopleRail() {
   );
 }
 
-function Face({ id, name, n }: { id: number; name: string; n: number }) {
+export function Face({ id, name, n, caption }: { id: number; name: string; n: number; caption?: string }) {
   const [photo, setPhoto] = useState<string | undefined>();
   useEffect(() => {
     let alive = true;
@@ -63,7 +63,7 @@ function Face({ id, name, n }: { id: number; name: string; n: number }) {
     <button type="button" role="listitem" className="face" onClick={() => navigate({ name: 'person', id: String(id) })}>
       <span className="face__photo">{photo ? <img src={imageUrl(photo, 'w154')} alt="" loading="lazy" /> : name.slice(0, 1)}</span>
       <span className="face__name">{name}</span>
-      <span className="t-caption">{n} you’ve seen</span>
+      <span className="t-caption">{caption ?? `${n} you’ve seen`}</span>
     </button>
   );
 }

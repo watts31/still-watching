@@ -22,7 +22,7 @@
 
 ## Premium (only if it takes off)
 - Year in Review / Wrapped
-- Deeper stats
+- ~~Deeper stats~~ — done as **Insights** (Profile → Insights): rhythm (12-week heatmap, streaks, weekday, time of day, binges), taste (genres by hours + ratings, decades), critic (spread, vs everyone, disagreements), people, shows (top episodes)
 - ~~Rewatch history page + biggest swings~~ — done (Profile → Rewatch History)
 - Themes and app icons
 - Profile extras + ~~badge~~ (badge done)
