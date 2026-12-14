@@ -1,4 +1,5 @@
 import { epLabelFromKey } from '../../lib/progress';
+import { openYearInReview } from '../../components/YearInReview';
 import { THEMES } from '../../lib/themes';
 import { Appearance } from './Appearance';
 import { Insights } from './Insights';
@@ -192,6 +193,16 @@ export function Profile() {
         </MeSection>
       )}
 
+      {(account.premium || account.isAdmin) && (
+        <button type="button" className="yir-entry" onClick={() => openYearInReview()}>
+          <span className="yir-entry__year">{new Date().getFullYear()}</span>
+          <span className="yir-entry__text">
+            <b>Your Year in Review</b>
+            <span>Your year in watching, slide by slide</span>
+          </span>
+          <Icon name="chevronRight" size={20} strokeWidth={2} />
+        </button>
+      )}
       {(account.premium || account.isAdmin) && (
         <button type="button" className="thought-add rate-more-entry rwh-entry" onClick={() => go('insights')}>
           <Icon name="star" size={18} strokeWidth={2} />

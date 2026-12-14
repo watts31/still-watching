@@ -21,10 +21,10 @@
 - SQL to run if not done: `18_thoughts.sql`, `19_lower_ratings.sql`.
 
 ## Premium (only if it takes off)
-- Year in Review / Wrapped
+- ~~Year in Review / Wrapped~~ — 2026 preview done (Profile card; story slides; share). Later years use diary dates. Decide: basic version free?
 - ~~Deeper stats~~ — done as **Insights** (Profile → Insights): rhythm (12-week heatmap, streaks, weekday, time of day, binges), taste (genres by hours + ratings, decades), critic (spread, vs everyone, disagreements), people, shows (top episodes)
 - ~~Rewatch history page + biggest swings~~ — done (Profile → Rewatch History)
-- Themes and app icons
+- ~~Themes~~ — done (Settings → Appearance: 7 accents × 3 backgrounds). App icons need the Play Store version.
 - Profile extras + ~~badge~~ (badge done)
 - Advanced filters + smart lists
 - **Chrono Collections** (definitely wanted): pick a collection we've curated (e.g. MCU, Star Wars, Star Trek) and get the exact story-order watch list — movies and episodes — with tracking and Thoughts as you go.

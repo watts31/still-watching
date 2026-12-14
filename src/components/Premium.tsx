@@ -31,7 +31,7 @@ const FEATURES: { title: string; body: string; ready?: boolean }[] = [
   { title: 'Chrono Collections', body: 'Hand-built story-order watch lists for big franchises, tracked as you go.' },
   { title: 'Themes', body: 'Seven accent colors and three backgrounds for the whole app. Settings → Appearance.', ready: true },
   { title: 'Smart lists and filters', body: 'Lists that fill themselves, and finer filters everywhere.' },
-  { title: 'Year in Review', body: 'Your full year in watching, in detail.' },
+  { title: 'Year in Review', body: 'Your year in watching, slide by slide, ready to share. On your profile.', ready: true },
   { title: 'Premium badge', body: 'A gold mark on your profile.', ready: true },
   { title: 'Early access', body: 'Try new features before everyone else.' },
 ];
