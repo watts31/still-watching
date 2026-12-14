@@ -416,6 +416,8 @@ export interface LibraryApi {
   setRewatchBlind: (id: string, blind: boolean) => void;
   /** Earlier watches' ratings, oldest first. */
   historyOf: (id: string) => PastWatch[];
+  /** Titles you've rewatched or are rewatching. */
+  rewatchedIds: string[];
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -575,6 +577,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       watchDate: (showId, key, round) => state.diary?.find((e) => sameWatch(e, showId, key, round))?.at,
       seasonRating: (showId, season) => state.seasonRatings?.[showId]?.[String(season)],
       historyOf: (id) => state.history?.[id] ?? [],
+      rewatchedIds: [...new Set([...Object.keys(state.history ?? {}), ...Object.keys(state.rewatch ?? {})])],
       has,
       isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),

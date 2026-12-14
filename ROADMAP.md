@@ -3,7 +3,7 @@
 ## Main (free)
 1. **Importer**: Letterboxd, IMDb, TV Time first; then Trakt, Netflix.
 2. ~~Push notifications~~ — done.
-3. **Diary dates**: when you watched something.
+3. ~~Diary dates~~ — done (recorded automatically; editable on episodes and movies).
 4. ~~Thoughts~~ — done (private notes + shared reviews, spoiler blur).
 5. ~~Cast & crew pages~~ — done.
 6. **Move hidden suggestions to private storage** (friends can read the library).
@@ -23,9 +23,9 @@
 ## Premium (only if it takes off)
 - Year in Review / Wrapped
 - Deeper stats
-- Rewatch history page + biggest swings
+- ~~Rewatch history page + biggest swings~~ — done (Profile → Rewatch History)
 - Themes and app icons
-- Profile extras + badge
+- Profile extras + ~~badge~~ (badge done)
 - Advanced filters + smart lists
 - **Chrono Collections** (definitely wanted): pick a collection we've curated (e.g. MCU, Star Wars, Star Trek) and get the exact story-order watch list — movies and episodes — with tracking and Thoughts as you go.
   - Lists are made and checked by us; official orders where published (e.g. Disney+ MCU timeline), source named on each.
@@ -36,6 +36,9 @@
 
 ## Always free
 Tracking, rating, Rate More, importing, friends, chats, Swap Lists, Flick Pick, Rewatch / Then vs Now, people pages, Thoughts.
+
+## Premium notes
+- Premium is set per account in Admin (no payments yet). Premium features don't get What's New slides until Premium launches; then one launch announcement covers them.
 
 ## How What's New works
 New feature slides are queued (`release: RELEASE + 1` in `src/components/Tour.tsx`) and released only when the owner says so. Fixes and small tweaks don't get slides.

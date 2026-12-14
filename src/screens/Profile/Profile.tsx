@@ -1,4 +1,5 @@
 import { titleHold } from '../../components/TitleActions';
+import { RewatchHistory, rewatchData } from './RewatchHistory';
 import { PremiumTag, openPremium } from '../../components/Premium';
 import { openRateMore } from '../../components/RateMore';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -31,9 +32,10 @@ import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
+type Section = 'top10' | 'rewatches' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
+  rewatches: 'Rewatch History',
   ratings: 'Ratings',
   badges: 'Badges',
   stats: 'Stats & Taste',
@@ -180,6 +182,8 @@ export function Profile() {
           </ul>
         </MeSection>
       )}
+
+      {(account.premium || account.isAdmin) && lib.rewatchedIds.length > 0 && <RewatchEntry />}
 
       <button type="button" className="thought-add rate-more-entry" onClick={() => openRateMore()}>
         <Icon name="star" size={18} strokeWidth={2} />
@@ -409,6 +413,7 @@ export function MePage({ id }: { id: string }) {
         <span className="me-bar__spacer" aria-hidden="true" />
       </header>
       {section === 'top10' && <TopTenPage />}
+      {section === 'rewatches' && <RewatchHistory />}
       {section === 'ratings' && <RatingsTab />}
       {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
       {section === 'stats' && <StatsPage stats={stats} />}
@@ -680,5 +685,26 @@ function EditProfileSheet({ onClose, onPicture, onUsername }: { onClose: () => v
         </Button>
       </form>
     </Sheet>
+  );
+}
+
+/** Profile card into Rewatch History (Premium). */
+function RewatchEntry() {
+  const lib = useLibrary();
+  const data = rewatchData(lib);
+  const top = data.filter((d) => d.swing).sort((a, b) => Math.abs(b.swing!) - Math.abs(a.swing!))[0];
+  const rounds = data.reduce((n, d) => n + lib.historyOf(d.id).length, 0);
+  const sub = [rounds ? `${rounds} rewatch${rounds === 1 ? '' : 'es'}` : 'Rewatching now', top ? `biggest swing ${top.swing! > 0 ? '+' : '−'}${Math.abs(top.swing!).toFixed(1)}` : null].filter(Boolean).join(' · ');
+  return (
+    <button type="button" className="thought-add rate-more-entry rwh-entry" onClick={() => navigate({ name: 'me', id: 'rewatches' })}>
+      <Icon name="rewatch" size={18} strokeWidth={2} />
+      <span>
+        <span className="rwh-entry__title">
+          Rewatch History <PremiumTag />
+        </span>
+        <span className="t-caption">{sub}</span>
+      </span>
+      <Icon name="chevronRight" size={18} strokeWidth={2} />
+    </button>
   );
 }
