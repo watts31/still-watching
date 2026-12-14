@@ -4,6 +4,7 @@ import { cleanServices } from '../lib/services';
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
+import type { SmartList } from '../lib/smartRules';
 import { safeSet } from '../lib/storage';
 import { cleanStored } from '../lib/rating';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
@@ -70,6 +71,8 @@ export interface LibraryState {
   /** Premium look: theme id and background id (default when Premium is off). */
   theme?: string;
   background?: string;
+  /** Premium smart lists: rules that fill the list by themselves. */
+  smartLists?: SmartList[];
 }
 
 /** One watch, with its date. */
@@ -134,6 +137,8 @@ type Action =
   | { type: 'add'; showId: string }
   | { type: 'remove'; showId: string }
   | { type: 'mark'; showId: string; keys: string[]; at: string | null }
+  | { type: 'saveSmartList'; list: SmartList }
+  | { type: 'deleteSmartList'; id: string }
   | { type: 'setWatchDate'; showId: string; key: string; at: string | null; round?: number }
   | { type: 'unmark'; showId: string; keys: string[] }
   | { type: 'rate'; showId: string; rating: number | null }
@@ -257,6 +262,10 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       const current = state.watched[action.showId] ?? [];
       return { ...state, diary, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
     }
+    case 'saveSmartList':
+      return { ...state, smartLists: [...(state.smartLists ?? []).filter((l) => l.id !== action.list.id), action.list] };
+    case 'deleteSmartList':
+      return { ...state, smartLists: (state.smartLists ?? []).filter((l) => l.id !== action.id) };
     case 'setWatchDate': {
       const rest = (state.diary ?? []).filter((e) => !sameWatch(e, action.showId, action.key, action.round));
       return { ...state, diary: action.at ? [...rest, { t: action.showId, k: action.key, at: action.at, ...(action.round && action.round > 1 ? { r: action.round } : {}) }] : rest };
@@ -364,6 +373,7 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     epRatedAt: saved.epRatedAt ?? {},
     theme: saved.theme,
     background: saved.background,
+    smartLists: saved.smartLists ?? [],
   };
 }
 
@@ -439,6 +449,9 @@ export interface LibraryApi {
   rewatchedIds: string[];
   theme?: string;
   background?: string;
+  smartLists: SmartList[];
+  saveSmartList: (list: SmartList) => void;
+  deleteSmartList: (id: string) => void;
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -518,6 +531,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         emit({ type: 'mark', showId, keys: asList(key), before, rewatch: Boolean(current.current.rewatch?.[showId]), quiet: opts?.quiet });
       },
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
+      saveSmartList: (list: SmartList) => dispatch({ type: 'saveSmartList', list }),
+      deleteSmartList: (id: string) => dispatch({ type: 'deleteSmartList', id }),
       setWatchDate: (showId: string, key: string, at: string | null, round?: number) => dispatch({ type: 'setWatchDate', showId, key, at, round }),
       rate: (showId: string, rating: number | null) => {
         const rewatch = Boolean(current.current.rewatch?.[showId]);
@@ -604,6 +619,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       rewatchedIds: [...new Set([...Object.keys(state.history ?? {}), ...Object.keys(state.rewatch ?? {})])],
       theme: state.theme,
       background: state.background,
+      smartLists: state.smartLists ?? [],
       has,
       isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),

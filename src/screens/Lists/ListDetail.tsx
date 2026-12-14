@@ -10,6 +10,9 @@ import { showToast } from '../../lib/toast';
 import { countTitles, kindOf, useCatalog } from '../../state/catalog';
 import { useLibrary } from '../../state/library';
 import { useAllLists } from './useListContents';
+import { SmartListSheet } from './SmartListSheet';
+import { usePremium } from '../../components/Premium';
+import { SORT_NAMES, applyRules, describeRules, ruleCount, type Rules } from '../../lib/smartRules';
 
 const emptyText: Record<string, string> = {
   watching: 'Shows you’ve started show up here automatically.',
@@ -29,6 +32,10 @@ export function ListDetail({ id }: { id: string }) {
   const [name, setName] = useState(list?.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [filter, setFilter] = useState<'all' | 'tv' | 'movie'>('all');
+  const premium = usePremium();
+  const [rules, setRules] = useState<Rules>({});
+  const [sheet, setSheet] = useState<'filter' | 'edit' | null>(null);
+  const filtering = ruleCount(rules) > 0 || Boolean(rules.sort);
 
   useEffect(() => {
     if (list) setName(list.name);
@@ -48,7 +55,7 @@ export function ListDetail({ id }: { id: string }) {
   const movieCount = list.showIds.length - showCount;
   const mixed = showCount > 0 && movieCount > 0;
   const active = mixed ? filter : 'all';
-  const shows = list.showIds
+  const shows = (filtering ? applyRules(list.showIds, rules, lib, catalog.get) : list.showIds)
     .filter((sid) => active === 'all' || kindOf(sid) === active)
     .map((sid) => catalog.get(sid))
     .filter((s): s is Show => Boolean(s));
@@ -69,6 +76,18 @@ export function ListDetail({ id }: { id: string }) {
         <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Icon name="chevronLeft" size={24} strokeWidth={2} />
         </button>
+        <span className="list-detail__tools">
+        {premium && list.rules && (
+          <button type="button" className="list-detail__edit" onClick={() => setSheet('edit')}>
+            Edit rules
+          </button>
+        )}
+        {premium && !list.rules && list.showIds.length > 1 && !editing && (
+          <button type="button" className={`list-detail__filter${filtering ? ' is-on' : ''}`} aria-label="Filter and sort" onClick={() => setSheet('filter')}>
+            <Icon name="sliders" size={18} strokeWidth={2} />
+            {filtering ? `${ruleCount(rules) || 'Sorted'}` : 'Filter'}
+          </button>
+        )}
         {custom && (
           <button type="button" className="list-detail__edit" onClick={() => {
             if (editing && name.trim() && name.trim() !== custom.name) lib.renameList(custom.id, name);
@@ -78,6 +97,7 @@ export function ListDetail({ id }: { id: string }) {
             {editing ? 'Done' : 'Edit'}
           </button>
         )}
+        </span>
       </header>
 
       <div className="list-detail__head">
@@ -96,9 +116,20 @@ export function ListDetail({ id }: { id: string }) {
           {custom ? '' : ' · updates automatically'}
         </p>
         {list.blurb && <p className="list-detail__blurb">{list.blurb}</p>}
+        {filtering && (
+          <p className="list-detail__filtered">
+            <span>
+              Showing {shows.length}: {describeRules(rules)}
+              {rules.sort ? ` · by ${SORT_NAMES[rules.sort].toLowerCase()}` : ''}
+            </span>
+            <button type="button" onClick={() => setRules({})}>
+              Clear
+            </button>
+          </p>
+        )}
       </div>
 
-      {mixed && (
+      {mixed && !filtering && (
         <div className="list-filter" role="tablist" aria-label="Show">
           {(
             [
@@ -137,6 +168,25 @@ export function ListDetail({ id }: { id: string }) {
         </ul>
       )}
 
+      {filtering && premium && !custom && (
+        <button
+          type="button"
+          className="sheet__text-btn list-detail__save-smart"
+          onClick={() => {
+            const id = `rule-${Date.now().toString(36)}`;
+            // A filter on one of your lists becomes a smart list over your whole library with the same rules.
+            // Keep what made this list this list: its status (e.g. Watched), unless you already picked one.
+            const status = (['watching', 'want', 'finished', 'dropped'] as const).find((x) => x === list.id);
+            lib.saveSmartList({ id, name: `${list.id === 'finished' ? 'Watched' : list.name} (filtered)`, rules: status && !rules.status?.length ? { ...rules, status: [status] } : rules, createdAt: Date.now() });
+            showToast('Saved as a smart list');
+            navigate({ name: 'list', id });
+          }}
+        >
+          Save these rules as a Smart List
+        </button>
+      )}
+      {sheet === 'filter' && <SmartListSheet mode={{ kind: 'filter', ids: list.showIds, rules, onApply: setRules }} onClose={() => setSheet(null)} />}
+      {sheet === 'edit' && list.rules && <SmartListSheet mode={{ kind: 'edit', list: list.rules }} onClose={() => setSheet(null)} />}
       {editing && custom && (
         <button
           type="button"

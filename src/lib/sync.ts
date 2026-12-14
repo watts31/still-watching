@@ -72,6 +72,8 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     epRatedAt: { ...(other.epRatedAt ?? {}), ...(preferred.epRatedAt ?? {}) },
     theme: preferred.theme ?? other.theme,
     background: preferred.background ?? other.background,
+    // Same smart list on both sides: keep the preferred version.
+    smartLists: [...(preferred.smartLists ?? []), ...(other.smartLists ?? []).filter((l) => !(preferred.smartLists ?? []).some((x) => x.id === l.id))],
   };
 }
 

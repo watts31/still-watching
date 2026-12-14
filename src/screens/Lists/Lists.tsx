@@ -14,6 +14,8 @@ import { useFriends } from '../../state/friends';
 import { useSwaps } from '../../state/swaps';
 import { NewSharedListSheet } from '../Shared/NewSharedListSheet';
 import { ListMosaic } from './ListMosaic';
+import { SmartListSheet } from './SmartListSheet';
+import { PremiumTag, openPremium } from '../../components/Premium';
 import { NewListSheet } from './NewListSheet';
 import { SMART, useAllLists, type ListContents } from './useListContents';
 
@@ -26,7 +28,9 @@ export function Lists() {
   const account = useAccount();
   const shared = useSharedLists();
   const { get } = useCatalog();
-  const { builtIn, custom, smart } = useAllLists();
+  const { builtIn, custom, smart, ruled } = useAllLists();
+  const canSmart = account.premium || account.isAdmin;
+  const [newSmart, setNewSmart] = useState(false);
   const [creating, setCreating] = useState<'menu' | 'list' | 'shared' | null>(null);
   const [actions, setActions] = useState<ListContents | null>(null);
 
@@ -137,6 +141,27 @@ export function Lists() {
               </button>
             );
           })}
+          {canSmart &&
+            ruled.map((l) => (
+              <button key={l.id} type="button" className="smart-card is-yours" onClick={() => open(l.id)}>
+                <span className="smart-card__icon" aria-hidden="true">
+                  <Icon name="discover" size={18} />
+                </span>
+                <span className="smart-card__name">{l.name}</span>
+                <span className="smart-card__n">{l.showIds.length ? countTitles(l.showIds).replace(' · ', ', ') : 'None right now'}</span>
+              </button>
+            ))}
+          {canSmart && (
+            <button type="button" className="smart-card smart-card--new" onClick={() => (account.premium ? setNewSmart(true) : openPremium())}>
+              <span className="smart-card__icon" aria-hidden="true">
+                <Icon name="plus" size={18} />
+              </span>
+              <span className="smart-card__name">
+                Smart List <PremiumTag />
+              </span>
+              <span className="smart-card__n">Fills itself from rules you pick</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -155,6 +180,7 @@ export function Lists() {
         </Sheet>
       )}
       {creating === 'list' && <NewListSheet onClose={() => setCreating(null)} />}
+      {newSmart && <SmartListSheet mode={{ kind: 'create' }} onClose={() => setNewSmart(false)} onSaved={(id) => open(id)} />}
       {creating === 'shared' && <NewSharedListSheet onClose={() => setCreating(null)} />}
       {actions && <ListActions list={actions} onClose={() => setActions(null)} />}
     </main>

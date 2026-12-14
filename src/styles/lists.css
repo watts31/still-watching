@@ -1054,3 +1054,107 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Smart lists (Premium) */
+.smart-card.is-yours .smart-card__icon {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+.smart-card--new {
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  background: none;
+}
+.smart-card--new .smart-card__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.list-detail__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.list-detail__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.list-detail__filter.is-on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.list-detail__filtered {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.list-detail__filtered span {
+  flex: 1;
+}
+.list-detail__filtered button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+}
+.list-detail__save-smart {
+  display: block;
+  margin: var(--space-6) auto 0;
+}
+.smart-sheet {
+  display: flex;
+  flex-direction: column;
+}
+.smart-sheet .ins-sub {
+  margin: var(--space-4) 0 var(--space-2);
+}
+.smart-sheet .ins-sub:first-child {
+  margin-top: 0;
+}
+.smart-sheet__chips {
+  padding: 0;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0 var(--space-5);
+}
+.smart-sheet__wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.smart-sheet__toggle {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-4);
+}
+.smart-sheet__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-3) 0 var(--space-2);
+  background: linear-gradient(transparent, var(--surface-1) 30%);
+}
+.smart-sheet__foot .btn {
+  width: 100%;
+}

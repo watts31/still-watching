@@ -30,7 +30,7 @@ const FEATURES: { title: string; body: string; ready?: boolean }[] = [
   { title: 'Insights', body: 'Your rhythm and streaks, taste by genre and decade, you vs. everyone as a critic, your people, your best episodes. On your profile.', ready: true },
   { title: 'Chrono Collections', body: 'Hand-built story-order watch lists for big franchises, tracked as you go.' },
   { title: 'Themes', body: 'Seven accent colors and three backgrounds for the whole app. Settings → Appearance.', ready: true },
-  { title: 'Smart lists and filters', body: 'Lists that fill themselves, and finer filters everywhere.' },
+  { title: 'Smart lists and filters', body: 'Lists that fill themselves from rules you pick, and Filter & Sort on every list. In Lists.', ready: true },
   { title: 'Year in Review', body: 'Your year in watching, slide by slide, ready to share. On your profile.', ready: true },
   { title: 'Premium badge', body: 'A gold mark on your profile.', ready: true },
   { title: 'Early access', body: 'Try new features before everyone else.' },

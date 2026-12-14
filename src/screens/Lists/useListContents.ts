@@ -1,3 +1,4 @@
+import { applyRules, describeRules, libraryIds, type SmartList } from '../../lib/smartRules';
 import { isStatusList, statusLists, statusOf } from '../../lib/status';
 import { isMine } from '../../lib/services';
 import { kindOf, useCatalog } from '../../state/catalog';
@@ -14,6 +15,8 @@ export interface ListContents {
   smart?: boolean;
   /** One line about it, for smart lists. */
   blurb?: string;
+  /** Your own rule-based smart list (Premium). */
+  rules?: SmartList;
 }
 
 export const SMART = [
@@ -55,8 +58,11 @@ export function useAllLists() {
   const onServices = lib.services.length ? want.filter((id) => (catalog.get(id)?.watch?.stream ?? []).some((p) => isMine(p, lib.services))) : [];
   const smartIds: Record<string, string[]> = { 'smart-rated': rated, 'smart-friends': friendsLoved, 'smart-services': onServices };
   const smart: ListContents[] = SMART.map((s) => ({ id: s.id, name: s.name, showIds: smartIds[s.id], smart: true, blurb: s.blurb }));
+  // Your own smart lists (Premium): worked out from their rules every time.
+  const pool = libraryIds(lib);
+  const ruled: ListContents[] = lib.smartLists.map((l) => ({ id: l.id, name: l.name, showIds: applyRules(pool, l.rules, lib, catalog.get), smart: true, blurb: describeRules(l.rules), rules: l }));
 
   const find = (id: string) =>
-    isStatusList(id) ? builtIn.find((l) => l.id === id) : isSmartList(id) ? smart.find((l) => l.id === id) : custom.find((l) => l.id === id);
-  return { builtIn, custom, smart, find };
+    isStatusList(id) ? builtIn.find((l) => l.id === id) : isSmartList(id) ? smart.find((l) => l.id === id) : id.startsWith('rule-') ? ruled.find((l) => l.id === id) : custom.find((l) => l.id === id);
+  return { builtIn, custom, smart, ruled, find };
 }
