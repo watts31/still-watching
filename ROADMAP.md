@@ -27,11 +27,10 @@
 - Themes and app icons
 - Profile extras + badge
 - Advanced filters + smart lists
-- **Chrono Watch**: guided story-order runs with tracking and Thoughts.
-  - Single series: TMDB "episode groups" (Story Arc orders) where they exist, labeled fan-made.
-  - Franchises (MCU, Star Wars, Star Trek…): hand-curated lists, official orders where published (e.g. Disney+ MCU timeline), source named on every list.
-  - Marking a step marks it watched everywhere; Thoughts prompt as you go; spoiler warning for first-timers.
-  - Keep one franchise free as a taste.
+- **Chrono Collections** (definitely wanted): pick a collection we've curated (e.g. MCU, Star Wars, Star Trek) and get the exact story-order watch list — movies and episodes — with tracking and Thoughts as you go.
+  - Lists are made and checked by us; official orders where published (e.g. Disney+ MCU timeline), source named on each.
+  - Marking a step marks it watched everywhere; spoiler note for first-time viewers.
+  - Later, maybe: single-series story orders from TMDB "episode groups" (fan-made, labeled as such).
 - Early access
 - Founding Member lifetime price
 
