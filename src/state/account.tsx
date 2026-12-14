@@ -40,6 +40,10 @@ interface AccountApi {
   saveWithGoogle: () => Promise<string | null>;
   /** Keep a guest's account for good by adding an email (they confirm with a link). */
   saveWithEmail: (email: string) => Promise<string | null>;
+  /** Can open the Admin screen (decided by the server; the app just hides the door). */
+  isAdmin: boolean;
+  /** Premium is on for this account (set by an admin for now). */
+  premium: boolean;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -288,8 +292,34 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return null;
   }, [userId, replaceAll]);
 
+  // Admin and Premium come from the server whenever who's signed in changes.
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [premium, setPremium] = useState(false);
+  const flagUser = session?.user.id;
+  useEffect(() => {
+    setIsAdmin(false);
+    setPremium(false);
+    if (!flagUser) return;
+    let alive = true;
+    supabase.rpc('is_admin').then(({ data, error }) => alive && !error && setIsAdmin(data === true));
+    supabase
+      .from('account_flags')
+      .select('premium, premium_until')
+      .eq('user_id', flagUser)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        const f = data as { premium: boolean; premium_until: string | null } | null;
+        if (alive && !error && f) setPremium(f.premium && (!f.premium_until || Date.parse(f.premium_until) > Date.now()));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [flagUser]);
+
   const api = useMemo<AccountApi>(
     () => ({
+      isAdmin,
+      premium,
       session,
       email: session?.user.email || undefined,
       userId,
@@ -305,7 +335,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       saveWithGoogle,
       saveWithEmail,
     }),
-    [session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount, signInAsGuest, saveWithGoogle, saveWithEmail],
+    [isAdmin, premium, session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount, signInAsGuest, saveWithGoogle, saveWithEmail],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }

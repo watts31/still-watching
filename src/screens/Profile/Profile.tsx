@@ -278,6 +278,13 @@ function SettingsPage() {
         )}
         {account.session ? (
           <>
+            {account.isAdmin && (
+              <button type="button" className="me-row" onClick={() => navigate({ name: 'admin' })}>
+                <span className="me-row__label">Admin</span>
+                <span className="me-row__value">People, Premium</span>
+                <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+              </button>
+            )}
             <button type="button" className="me-row" onClick={() => go('account')}>
               <span className="me-row__label">Account & Privacy</span>
               <span className="me-row__value me-row__value--clip">{account.email ?? 'Guest'}</span>

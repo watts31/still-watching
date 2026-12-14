@@ -16,6 +16,7 @@ import './styles/chat.css';
 import './styles/tour.css';
 import './styles/setup.css';
 import './styles/pick.css';
+import './styles/admin.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

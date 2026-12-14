@@ -1,5 +1,6 @@
 import { RateMoreHost } from './components/RateMore';
 import { PersonPage } from './screens/Person/PersonPage';
+import { AdminPage } from './screens/Admin/AdminPage';
 import { useEffect } from 'react';
 import { RewatchReveal } from './screens/Show/RewatchReveal';
 import { RatePrompt } from './screens/Show/RatePrompt';
@@ -109,6 +110,7 @@ export function App() {
           {route.name === 'search' && <Search />}
           {route.name === 'show' && <ShowPage key={route.id} id={route.id} />}
           {route.name === 'person' && <PersonPage key={route.id} id={route.id} />}
+          {route.name === 'admin' && <AdminPage />}
           {route.name === 'lists' && <Lists />}
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
           {route.name === 'discover' && <Discover />}
