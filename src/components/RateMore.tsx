@@ -152,7 +152,7 @@ function RateMore({ start, onClose }: { start: Start; onClose: () => void }) {
     catalog.ensure({ kind: item.kind, tmdbId: item.tmdbId, title: item.title, posterPath: item.posterPath });
     if (item.kind === 'movie') {
       lib.addShow(id);
-      lib.markWatched(id, MOVIE_KEY);
+      lib.markWatched(id, MOVIE_KEY, { at: null }); // rating past watches: no date
     }
     lib.rate(id, toStored(stars));
     setRated((n) => n + 1);

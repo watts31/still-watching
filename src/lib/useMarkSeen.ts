@@ -15,7 +15,7 @@ export function useMarkSeen() {
   ref.current = { lib, catalog };
   return async (id: string): Promise<boolean> => {
     if (id.startsWith('movie-')) {
-      ref.current.lib.markWatched(id, MOVIE_KEY, { quiet: true });
+      ref.current.lib.markWatched(id, MOVIE_KEY, { quiet: true, at: null }); // seen it before: no date
       return true;
     }
     const parsed = parseTitleId(id);
@@ -25,7 +25,7 @@ export function useMarkSeen() {
       if (show?.loaded) {
         const keys = show.episodes.filter((e) => hasAired(e)).map(episodeKey);
         if (!keys.length) return false;
-        ref.current.lib.markWatched(id, keys, { quiet: true });
+        ref.current.lib.markWatched(id, keys, { quiet: true, at: null });
         return true;
       }
       await new Promise((r) => setTimeout(r, 150));

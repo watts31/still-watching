@@ -61,7 +61,24 @@ export interface LibraryState {
   rewatch?: Record<string, Rewatch>;
   /** Your ratings from earlier watches, oldest first (the current ones live in ratings/episodeRatings). */
   history?: Record<string, PastWatch[]>;
+  /** Diary: when you watched each episode or movie (catch-up marks have no date). */
+  diary?: DiaryEntry[];
+  /** When you rated each title (ISO). */
+  ratedAt?: Record<string, string>;
 }
+
+/** One watch, with its date. */
+export interface DiaryEntry {
+  /** Title id ("tv-1399", "movie-27205"). */
+  t: string;
+  /** Episode key ("s1e3") or MOVIE_KEY. */
+  k: string;
+  /** When (ISO). */
+  at: string;
+  /** Which time through (2+ for rewatches; missing = first). */
+  r?: number;
+}
+const sameWatch = (e: DiaryEntry, t: string, k: string, r?: number) => e.t === t && e.k === k && (e.r ?? 1) === (r ?? 1);
 
 export interface Rewatch {
   /** 2 for the second time through, 3 for the third… */
@@ -111,7 +128,8 @@ export type LibraryEvent =
 type Action =
   | { type: 'add'; showId: string }
   | { type: 'remove'; showId: string }
-  | { type: 'mark'; showId: string; keys: string[] }
+  | { type: 'mark'; showId: string; keys: string[]; at: string | null }
+  | { type: 'setWatchDate'; showId: string; key: string; at: string | null; round?: number }
   | { type: 'unmark'; showId: string; keys: string[] }
   | { type: 'rate'; showId: string; rating: number | null }
   | { type: 'rateEpisode'; showId: string; key: string; rating: number | null }
@@ -210,6 +228,7 @@ function reducer(state: LibraryState, action: Action): LibraryState {
         if (!fresh.length) return state;
         return {
           ...withRewatch(noteQuiet(state, action.showId), action.showId, { ...rw, watched: [...rw.watched, ...fresh] }),
+          diary: action.at ? [...(state.diary ?? []), ...fresh.map((k) => ({ t: action.showId, k, at: action.at!, r: rw.round }))] : state.diary,
           recent: toFront(state.recent, action.showId),
           dropped: without(state.dropped, action.showId),
         };
@@ -220,23 +239,36 @@ function reducer(state: LibraryState, action: Action): LibraryState {
         // Logging an episode adds the show to Your Shows and un-drops it.
         shows: state.shows.includes(action.showId) ? state.shows : [...state.shows, action.showId],
         watched: { ...state.watched, [action.showId]: [...current, ...added] },
+        diary: action.at ? [...(state.diary ?? []), ...added.map((k) => ({ t: action.showId, k, at: action.at! }))] : state.diary,
         recent: toFront(state.recent, action.showId),
         dropped: without(state.dropped, action.showId),
       };
     }
     case 'unmark': {
       const rw = state.rewatch?.[action.showId];
-      if (rw) return withRewatch(state, action.showId, { ...rw, watched: rw.watched.filter((k) => !action.keys.includes(k)) });
+      const round = rw?.round;
+      const diary = state.diary?.filter((e) => !action.keys.some((k) => sameWatch(e, action.showId, k, round)));
+      if (rw) return { ...withRewatch(state, action.showId, { ...rw, watched: rw.watched.filter((k) => !action.keys.includes(k)) }), diary };
       const current = state.watched[action.showId] ?? [];
-      return { ...state, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
+      return { ...state, diary, watched: { ...state.watched, [action.showId]: current.filter((k) => !action.keys.includes(k)) } };
+    }
+    case 'setWatchDate': {
+      const rest = (state.diary ?? []).filter((e) => !sameWatch(e, action.showId, action.key, action.round));
+      return { ...state, diary: action.at ? [...rest, { t: action.showId, k: action.key, at: action.at, ...(action.round && action.round > 1 ? { r: action.round } : {}) }] : rest };
     }
     case 'rate': {
       const rw = state.rewatch?.[action.showId];
       if (rw) return withRewatch(state, action.showId, { ...rw, rating: action.rating === null ? undefined : cleanStored(action.rating) });
       const ratings = { ...state.ratings };
-      if (action.rating === null) delete ratings[action.showId];
-      else ratings[action.showId] = cleanStored(action.rating);
-      return { ...(action.rating === null ? state : noteQuiet(state, action.showId)), ratings };
+      const ratedAt = { ...(state.ratedAt ?? {}) };
+      if (action.rating === null) {
+        delete ratings[action.showId];
+        delete ratedAt[action.showId];
+      } else {
+        ratings[action.showId] = cleanStored(action.rating);
+        ratedAt[action.showId] = new Date().toISOString();
+      }
+      return { ...(action.rating === null ? state : noteQuiet(state, action.showId)), ratings, ratedAt };
     }
     case 'rateEpisode': {
       const rw = state.rewatch?.[action.showId];
@@ -358,7 +390,12 @@ export interface LibraryApi {
   addShow: (showId: string) => void;
   removeShow: (showId: string) => void;
   /** quiet: back-filling what you've already seen (no feed posts, no rating prompt). */
-  markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean }) => void;
+  /** Marks watched. One episode/movie gets today's date; several at once are catch-up and stay undated (pass `at` to override). */
+  markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean; at?: string | null }) => void;
+  /** When you watched it (first time, or the given rewatch round). */
+  watchDate: (showId: string, key: string, round?: number) => string | undefined;
+  /** Change or clear when you watched it. */
+  setWatchDate: (showId: string, key: string, at: string | null, round?: number) => void;
   unmarkWatched: (showId: string, key: string | string[]) => void;
   rate: (showId: string, rating: number | null) => void;
   rateEpisode: (showId: string, key: string, rating: number | null) => void;
@@ -450,12 +487,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'remove', showId });
         emit({ type: 'listed', showId, added: false });
       },
-      markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean }) => {
+      markWatched: (showId: string, key: string | string[], opts?: { quiet?: boolean; at?: string | null }) => {
         const before = current.current.rewatch?.[showId]?.watched ?? current.current.watched[showId] ?? [];
-        dispatch({ type: 'mark', showId, keys: asList(key) });
+        const keys = asList(key);
+        const at = opts?.at !== undefined ? opts.at : keys.length === 1 ? new Date().toISOString() : null;
+        dispatch({ type: 'mark', showId, keys, at });
         emit({ type: 'mark', showId, keys: asList(key), before, rewatch: Boolean(current.current.rewatch?.[showId]), quiet: opts?.quiet });
       },
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
+      setWatchDate: (showId: string, key: string, at: string | null, round?: number) => dispatch({ type: 'setWatchDate', showId, key, at, round }),
       rate: (showId: string, rating: number | null) => {
         const rewatch = Boolean(current.current.rewatch?.[showId]);
         dispatch({ type: 'rate', showId, rating });
@@ -532,6 +572,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       episodeRatings: shown.episodeRatings,
       episodeRating: (showId, key) => shown.episodeRatings[showId]?.[key],
       rewatchOf: (id) => state.rewatch?.[id],
+      watchDate: (showId, key, round) => state.diary?.find((e) => sameWatch(e, showId, key, round))?.at,
       seasonRating: (showId, season) => state.seasonRatings?.[showId]?.[String(season)],
       historyOf: (id) => state.history?.[id] ?? [],
       has,

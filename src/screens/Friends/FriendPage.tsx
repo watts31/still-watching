@@ -1,4 +1,5 @@
 import { titleHold } from '../../components/TitleActions';
+import { PremiumTag } from '../../components/Premium';
 import { useEffect, useMemo, useState } from 'react';
 import { Artwork } from '../../components/Artwork';
 import { Avatar } from '../../components/Avatar';
@@ -78,6 +79,7 @@ export function FriendPage({ id }: { id: string }) {
         <Avatar person={person} size={72} />
         <div className="profile__who">
           <h1 className="t-page-title">{person.name}</h1>
+          {fr.isPremium(person.id) && <PremiumTag />}
           {person.username && <span className="profile__handle">@{person.username}</span>}
           <span className="t-caption">{lib?.bio || 'Friend'}</span>
         </div>

@@ -1350,3 +1350,35 @@ button.thought-card:active {
 .ep-sheet__friend-thought p.t-caption {
   margin: 0 0 4px;
 }
+
+/* Watched on (diary date) */
+.watched-on {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.watched-on__add {
+  color: var(--accent);
+}
+.watched-on__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.watched-on--movie {
+  margin: calc(-1 * var(--space-2)) var(--space-5) var(--space-4);
+}
+.ep-sheet__watched {
+  margin-top: var(--space-3);
+}

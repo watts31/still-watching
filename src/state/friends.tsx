@@ -83,6 +83,8 @@ interface FriendsApi {
   ratingsFor: (titleId: string) => FriendRating[];
   /** Friends' shared thoughts on a title (and its episodes), newest first. */
   thoughtsFor: (titleId: string) => FriendThought[];
+  /** Does this friend have Premium (for their badge)? */
+  isPremium: (userId: string) => boolean;
   search: (q: string) => Promise<Person[]>;
   request: (id: string) => Promise<string | null>;
   accept: (id: string) => Promise<string | null>;
@@ -165,6 +167,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [libs, setLibs] = useState<Record<string, LibraryState>>({});
   const [feed, setFeed] = useState<ActivityItem[]>([]);
   const [thoughts, setThoughts] = useState<FriendThought[]>([]);
+  const [premiumIds, setPremiumIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [mine, setMine] = useState<{ ready: boolean; username?: string; discoverable: boolean; suggestable: boolean }>({ ready: false, discoverable: true, suggestable: true });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -244,6 +247,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     items.push(...thoughtItems);
     items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     setThoughts(ft);
+    // Friends with Premium (21_premium.sql). Missing function: just no badges.
+    supabase.rpc('premium_friends').then(({ data, error }) => setPremiumIds(error ? [] : ((data ?? []) as unknown[]).map((x) => (typeof x === 'string' ? x : String((x as Record<string, unknown>).premium_friends ?? '')))));
     setRows(list);
     setBlockedIds(blockedIds);
     setPeople(ppl);
@@ -384,6 +389,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
           const r = libs[p.id]?.ratings[titleId];
           return r ? [{ person: p, rating: r }] : [];
         }),
+      isPremium: (userId) => premiumIds.includes(userId),
       thoughtsFor: (titleId) => thoughts.filter((t) => t.titleId === titleId && !blockedIds.includes(t.person.id)),
       search: async (q) => {
         const term = q.trim().replace(/[%,()]/g, '');
@@ -483,7 +489,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         }
       },
     };
-  }, [me, rows, people, libs, feed, thoughts, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine, blockedIds]);
+  }, [me, rows, people, libs, feed, thoughts, premiumIds, ready, refresh, acceptInvite, mine, suggestions, dismissed, loadMine, blockedIds]);
 
   return <FriendsContext.Provider value={api}>{children}</FriendsContext.Provider>;
 }

@@ -33,7 +33,7 @@ export function MoreSheet({ show, onClose, onLists, onShare }: { show: Show; onC
         return (
           <div className="me-menu more-gap">
             {row('I’ve Seen It All', 'check', () => {
-              lib.markWatched(show.id, left.map(episodeKey), { quiet: true });
+              lib.markWatched(show.id, left.map(episodeKey), { quiet: true, at: null });
               showToast(`Marked all of ${show.title} watched`);
               onClose();
             })}

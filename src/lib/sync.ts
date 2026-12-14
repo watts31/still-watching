@@ -1,6 +1,17 @@
 /** Combining the library on this phone with the one saved in your account. Nothing logged is ever lost. */
 import type { LibraryState } from '../state/library';
 
+type Diary = NonNullable<LibraryState['diary']>;
+/** Both sides' watch dates; where both dated the same watch, the preferred side's date wins. */
+function mergeDiary(preferred?: Diary, other?: Diary): Diary | undefined {
+  if (!preferred && !other) return undefined;
+  const key = (e: Diary[number]) => `${e.t}|${e.k}|${e.r ?? 1}`;
+  const out = new Map<string, Diary[number]>();
+  for (const e of other ?? []) out.set(key(e), e);
+  for (const e of preferred ?? []) out.set(key(e), e);
+  return [...out.values()];
+}
+
 const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
 
 /** True if this phone has nothing of yours yet (just the starter shows). */
@@ -56,6 +67,8 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     history: preferred.history ?? other.history,
     quietTitles: union(preferred.quietTitles ?? [], other.quietTitles ?? []),
     hiddenRecs: union(preferred.hiddenRecs ?? [], other.hiddenRecs ?? []),
+    diary: mergeDiary(preferred.diary, other.diary),
+    ratedAt: { ...(other.ratedAt ?? {}), ...(preferred.ratedAt ?? {}) },
   };
 }
 

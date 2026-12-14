@@ -1,4 +1,5 @@
 import { RateMoreHost } from './components/RateMore';
+import { PremiumHost } from './components/Premium';
 import { PersonPage } from './screens/Person/PersonPage';
 import { AdminPage } from './screens/Admin/AdminPage';
 import { useEffect } from 'react';
@@ -136,6 +137,7 @@ export function App() {
           <PushSync />
           <TitleActions />
           <RateMoreHost />
+          <PremiumHost />
           <AvatarSync />
           <Toaster />
           <Tour />

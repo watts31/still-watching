@@ -1,4 +1,5 @@
 import { Artwork } from '../../components/Artwork';
+import { WatchedOn } from '../../components/WatchedOn';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { useState } from 'react';
@@ -53,6 +54,7 @@ export function EpisodeSheet({ show, ep, onToggle, onClose }: EpisodeSheetProps)
         </button>
       )}
 
+      {watched && <WatchedOn showId={show.id} watchKey={key} round={lib.rewatchOf(show.id)?.round} className="ep-sheet__watched" />}
       {aired && (
         <button type="button" className="ep-sheet__rate-row ep-sheet__thought-row" onClick={() => setWriting(true)}>
           <span className="t-eyebrow ep-sheet__rate-label">Your thoughts</span>

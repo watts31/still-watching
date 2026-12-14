@@ -1,4 +1,5 @@
 import { titleHold } from '../../components/TitleActions';
+import { PremiumTag, openPremium } from '../../components/Premium';
 import { openRateMore } from '../../components/RateMore';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../../components/Artwork';
@@ -80,6 +81,7 @@ export function Profile() {
           <Avatar person={{ id: 'me', name, initials: initialsOf(lib.name), avatarColor: 'var(--avatar-3)' }} size={116} />
         </button>
         <h1 className="me-hero__name">{name}</h1>
+        {account.premium && <PremiumTag onClick={openPremium} />}
         {fr.myUsername && <p className="me-hero__handle">@{fr.myUsername}</p>}
         {lib.bio && <p className="me-hero__bio">{lib.bio}</p>}
         <div className="me-hero__actions">
@@ -278,6 +280,14 @@ function SettingsPage() {
         )}
         {account.session ? (
           <>
+            {/* Only shown to Premium accounts and admins until Premium is announced. */}
+            {(account.premium || account.isAdmin) && (
+              <button type="button" className="me-row" onClick={openPremium}>
+                <span className="me-row__label">Premium</span>
+                <span className="me-row__value">{account.premium ? 'On' : 'Not on'}</span>
+                <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+              </button>
+            )}
             {account.isAdmin && (
               <button type="button" className="me-row" onClick={() => navigate({ name: 'admin' })}>
                 <span className="me-row__label">Admin</span>
