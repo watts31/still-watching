@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(120% 50% at 50% 0%, rgba(47, 123, 240, 0.16) 0%, rgba(47, 123, 240, 0) 60%),
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, color-mix(in srgb, var(--accent) 0%, transparent) 60%),
     var(--bg);
   padding-top: env(safe-area-inset-top);
 }
@@ -30,7 +30,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #2f7bf0;
+  background: var(--accent);
   transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .setup__skip,
@@ -85,7 +85,7 @@
   height: 76px;
   border-radius: 22px;
   margin-bottom: var(--space-5);
-  box-shadow: 0 16px 50px rgba(47, 123, 240, 0.4);
+  box-shadow: 0 16px 50px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .setup__perks {
   list-style: none;
@@ -150,8 +150,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #2f7bf0;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   box-shadow: 0 0 0 3px var(--bg);
 }
 .setup__note {
@@ -234,7 +234,7 @@
   transform: scale(0.96);
 }
 .title-grid__item.is-on .title-grid__poster {
-  box-shadow: 0 0 0 3px #2f7bf0;
+  box-shadow: 0 0 0 3px var(--accent);
 }
 .title-grid__check {
   position: absolute;
@@ -245,8 +245,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #2f7bf0;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   transform: scale(0);
   transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -267,7 +267,7 @@
   margin: 0 var(--space-5) var(--space-6);
   padding: var(--space-4);
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(47, 123, 240, 0.16), rgba(47, 123, 240, 0.04)), var(--surface-1);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 4%, transparent)), var(--surface-1);
   box-shadow: 0 0 0 1px rgba(93, 155, 255, 0.25);
 }
 .setup-card__head {
@@ -301,7 +301,7 @@
 .setup-card__bar span {
   display: block;
   height: 100%;
-  background: #2f7bf0;
+  background: var(--accent);
   border-radius: inherit;
 }
 .setup-card__list {
@@ -359,8 +359,8 @@
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
 .focus-option.is-on {
-  background: rgba(47, 123, 240, 0.12);
-  box-shadow: 0 0 0 2px #2f7bf0;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .focus-option__icon {
   display: grid;
@@ -373,7 +373,7 @@
   color: var(--text-secondary);
 }
 .focus-option.is-on .focus-option__icon {
-  background: rgba(47, 123, 240, 0.2);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: #8fb6ff;
 }
 .focus-option__text {
@@ -401,7 +401,7 @@
   color: #fff;
 }
 .focus-option.is-on .focus-option__radio {
-  background: #2f7bf0;
+  background: var(--accent);
   box-shadow: none;
 }
 .me-row__value {

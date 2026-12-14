@@ -154,6 +154,6 @@
   vertical-align: 1px;
 }
 .kind-tag--movie {
-  background: rgba(79, 125, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #9db6ff;
 }

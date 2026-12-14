@@ -158,7 +158,7 @@
 }
 .msg.is-mine .msg__bubble {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 .msg:not(.is-mine):not(.is-last) .msg__bubble {
   border-bottom-left-radius: 6px;
@@ -299,7 +299,7 @@
   outline: none;
 }
 .composer__input:focus {
-  border-color: rgba(79, 125, 255, 0.6);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 .composer__send {
   flex: 0 0 auto;
@@ -310,7 +310,7 @@
   border-radius: 50%;
   border: 0;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   cursor: pointer;
   transition: opacity 140ms ease, transform 120ms ease;
 }
@@ -471,7 +471,7 @@
   width: 11px !important;
   height: 11px !important;
   border-radius: 50% !important;
-  background: var(--accent, #4f7dff);
+  background: var(--accent);
   box-shadow: 0 0 0 2px var(--surface-1);
 }
 .hub-poster__name {
@@ -554,7 +554,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--accent, #4f7dff);
+  background: var(--accent);
 }
 .thread-start {
   display: flex;

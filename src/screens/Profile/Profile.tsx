@@ -1,4 +1,6 @@
 import { epLabelFromKey } from '../../lib/progress';
+import { THEMES } from '../../lib/themes';
+import { Appearance } from './Appearance';
 import { Insights } from './Insights';
 import { titleHold } from '../../components/TitleActions';
 import { RewatchHistory, rewatchData } from './RewatchHistory';
@@ -34,11 +36,12 @@ import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'rewatches' | 'insights' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
+type Section = 'top10' | 'rewatches' | 'insights' | 'appearance' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
 const TITLES: Record<Section, string> = {
   top10: 'Your Top 10',
   rewatches: 'Rewatch History',
   insights: 'Insights',
+  appearance: 'Appearance',
   ratings: 'Ratings',
   badges: 'Badges',
   stats: 'Stats & Taste',
@@ -267,6 +270,13 @@ function SettingsPage() {
           <span className="me-row__value">{lib.focus === 'movie' ? 'Mostly movies' : lib.focus === 'tv' ? 'Mostly shows' : 'Both'}</span>
           <Icon name="chevronRight" size={24} strokeWidth={1.6} />
         </button>
+        {(account.premium || account.isAdmin) && (
+          <button type="button" className="me-row" onClick={() => go('appearance')}>
+            <span className="me-row__label">Appearance</span>
+            <span className="me-row__value">{account.premium ? (THEMES.find((t) => t.id === lib.theme)?.name ?? 'Classic') : 'Premium'}</span>
+            <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+          </button>
+        )}
         <button type="button" className="me-row" onClick={() => go('services')}>
           <span className="me-row__label">Streaming Services</span>
           <span className="me-row__detail">
@@ -433,6 +443,7 @@ export function MePage({ id }: { id: string }) {
       {section === 'top10' && <TopTenPage />}
       {section === 'rewatches' && <RewatchHistory />}
       {section === 'insights' && <Insights />}
+      {section === 'appearance' && <Appearance />}
       {section === 'ratings' && <RatingsTab />}
       {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
       {section === 'stats' && <StatsPage stats={stats} />}

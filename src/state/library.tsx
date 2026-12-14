@@ -67,6 +67,9 @@ export interface LibraryState {
   ratedAt?: Record<string, string>;
   /** When you rated each episode: "showId|s1e3" → ISO. */
   epRatedAt?: Record<string, string>;
+  /** Premium look: theme id and background id (default when Premium is off). */
+  theme?: string;
+  background?: string;
 }
 
 /** One watch, with its date. */
@@ -114,7 +117,7 @@ const withRewatch = (s: LibraryState, id: string, rw: Rewatch | undefined): Libr
 };
 
 export type Focus = 'tv' | 'movie' | 'both';
-export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil' | 'askToRate'>>;
+export type Prefs = Partial<Pick<LibraryState, 'recAlerts' | 'shareRecProgress' | 'quietUntil' | 'askToRate' | 'theme' | 'background'>>;
 
 export const TOP_MAX = 10;
 
@@ -359,6 +362,8 @@ export function normalize(saved: Partial<LibraryState>, starter: string[] = []):
     diary: saved.diary ?? [],
     ratedAt: saved.ratedAt ?? {},
     epRatedAt: saved.epRatedAt ?? {},
+    theme: saved.theme,
+    background: saved.background,
   };
 }
 
@@ -432,6 +437,8 @@ export interface LibraryApi {
   epRatedAt: Record<string, string>;
   /** Titles you've rewatched or are rewatching. */
   rewatchedIds: string[];
+  theme?: string;
+  background?: string;
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -595,6 +602,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       ratedAt: state.ratedAt ?? {},
       epRatedAt: state.epRatedAt ?? {},
       rewatchedIds: [...new Set([...Object.keys(state.history ?? {}), ...Object.keys(state.rewatch ?? {})])],
+      theme: state.theme,
+      background: state.background,
       has,
       isDropped: (id) => state.dropped.includes(id),
       watchedSet: (id) => sets[id] ?? new Set(),

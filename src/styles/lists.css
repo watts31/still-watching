@@ -672,7 +672,7 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: rgba(79, 125, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #9db6ff;
   margin-bottom: auto;
 }
@@ -703,8 +703,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #2f7bf0;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   box-shadow: 0 0 0 2px var(--surface-1);
 }
 .shared-card > svg:last-child {
@@ -887,7 +887,7 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: rgba(47, 123, 240, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #8fb6ff;
 }
 .share-menu__text {
@@ -1022,8 +1022,8 @@
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #2f7bf0;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 11px;
   font-weight: 800;
   line-height: 20px;

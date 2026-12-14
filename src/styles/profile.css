@@ -184,7 +184,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  background: rgba(79, 125, 255, 0.14);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 /* Rank editor: rows are absolutely placed so a lifted row can move freely */
@@ -336,7 +336,7 @@
   background: var(--accent);
 }
 .genre-bars li:not(:first-child) .genre-bars__fill {
-  background: rgba(79, 125, 255, 0.55);
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .genre-bars__count {
   text-align: right;
@@ -363,7 +363,7 @@
 .rating-hist__bar {
   width: 100%;
   border-radius: 3px 3px 0 0;
-  background: rgba(79, 125, 255, 0.5);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .rating-hist__bar.is-top {
   background: var(--accent);
@@ -570,8 +570,8 @@
   margin: 0 var(--space-5) var(--space-6);
   padding: var(--space-5);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(79, 125, 255, 0.18), rgba(79, 125, 255, 0.04));
-  border: 1px solid rgba(79, 125, 255, 0.3);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .account-card .btn {
   align-self: flex-start;
@@ -675,7 +675,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(79, 125, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #9db6ff;
   margin-bottom: var(--space-1);
 }
@@ -993,7 +993,7 @@ button.strip-stat {
   height: 20px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   box-shadow: 0 0 0 2px var(--bg);
 }
 .service__name {
@@ -1115,7 +1115,7 @@ button.strip-stat {
   height: 26px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   box-shadow: 0 0 0 3px var(--bg);
 }
 .edit-profile__pic {
@@ -1158,7 +1158,7 @@ button.strip-stat {
 }
 .avatar-picker__emoji button.is-on {
   border-color: var(--accent);
-  background: rgba(79, 125, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .avatar-picker__colors {
   display: flex;
@@ -1521,7 +1521,7 @@ button.strip-stat {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2f7bf0, #6fa4ff);
+  background: linear-gradient(90deg, var(--accent), #6fa4ff);
 }
 .me-taste__n {
   text-align: right;
@@ -1898,7 +1898,7 @@ button.strip-stat {
   margin: var(--space-2) var(--space-5) 0;
   padding: var(--space-5);
   border-radius: var(--radius-lg, 20px);
-  background: radial-gradient(120% 90% at 0% 0%, rgba(79, 125, 255, 0.22), transparent 60%), var(--fill-subtle);
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%), var(--fill-subtle);
 }
 .ins-hero__big {
   display: flex;
@@ -2075,7 +2075,7 @@ button.strip-stat {
   width: 100%;
   max-width: 34px;
   border-radius: 4px 4px 0 0;
-  background: #4f7dff;
+  background: var(--accent);
 }
 .ins-week__val,
 .ins-spread__val {
@@ -2116,7 +2116,7 @@ button.strip-stat {
   color: var(--text-secondary);
 }
 .ins-parts__item.is-top {
-  box-shadow: inset 0 0 0 1.5px #4f7dff;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 /* Horizontal genre bars. */
 .ins-bars {
@@ -2149,7 +2149,7 @@ button.strip-stat {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #4f7dff;
+  background: var(--accent);
 }
 .ins-bars__val {
   display: flex;
@@ -2223,4 +2223,130 @@ button.strip-stat {
 }
 .ins-line__val.is-down {
   color: #ff7a7a;
+}
+
+/* Appearance (Premium themes) */
+.appear {
+  padding: var(--space-2) var(--space-5) var(--space-8);
+}
+.appear-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background 0.25s;
+}
+.appear-preview__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.appear-preview__poster {
+  width: 44px;
+  height: 66px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #2d3a55, #11151f);
+}
+.appear-preview__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.appear-preview__lines b {
+  color: var(--text);
+  font-size: 15px;
+}
+.appear-preview__bar {
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+.appear-preview__bar i {
+  display: block;
+  width: 60%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: background 0.25s;
+}
+.appear-preview__chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.appear-preview__chip.is-on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.appear-preview__bubble {
+  margin-left: auto;
+  padding: 7px 12px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.25s;
+}
+.appear-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4) var(--space-2);
+}
+.appear-swatch,
+.appear-bg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+}
+.appear-swatch.is-on,
+.appear-bg.is-on {
+  color: var(--text);
+  font-weight: 700;
+}
+.appear-swatch__dot {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+}
+.appear-swatch.is-on .appear-swatch__dot {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text);
+}
+.appear-bgs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.appear-bg__tile {
+  width: 100%;
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.appear-bg.is-on .appear-bg__tile {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.appear-note {
+  margin: var(--space-6) 0 0;
+  text-align: center;
 }

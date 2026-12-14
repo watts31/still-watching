@@ -70,6 +70,8 @@ export function mergeLibraries(preferred: LibraryState, other: LibraryState): Li
     diary: mergeDiary(preferred.diary, other.diary),
     ratedAt: { ...(other.ratedAt ?? {}), ...(preferred.ratedAt ?? {}) },
     epRatedAt: { ...(other.epRatedAt ?? {}), ...(preferred.epRatedAt ?? {}) },
+    theme: preferred.theme ?? other.theme,
+    background: preferred.background ?? other.background,
   };
 }
 

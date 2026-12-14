@@ -19,6 +19,8 @@
   --text-muted: #9ba0ab;
   --text-disabled: #7d8391;
   --accent: #4f7dff;
+  /* Text on top of the accent color (themes change both). */
+  --accent-ink: #ffffff;
   --on-accent: #07080b;
   --primary: #ffffff;
   --on-primary: #07080b;

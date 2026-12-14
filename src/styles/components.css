@@ -718,10 +718,10 @@
 }
 .coach__finger {
   fill: rgba(255, 255, 255, 0.92);
-  stroke: rgba(79, 125, 255, 0.55);
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
   stroke-width: 8;
   paint-order: stroke;
-  filter: drop-shadow(0 0 10px rgba(79, 125, 255, 0.7));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 70%, transparent));
 }
 .coach--lock circle {
   fill: none;

@@ -663,8 +663,8 @@
   padding: 12px 14px;
   border: 0;
   border-radius: 12px;
-  background: rgba(47, 123, 240, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(47, 123, 240, 0.35);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   color: #9cc2ff;
   font: inherit;
   font-size: 14px;
@@ -779,7 +779,7 @@
   margin-right: 6px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: rgba(47, 123, 240, 0.18);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: #9cc2ff;
   font-size: 11px;
   font-weight: 800;
@@ -870,8 +870,8 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: #2f7bf0;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .rate-prompt__star svg {
   fill: #fff;
@@ -966,7 +966,7 @@ a.wtw-chip {
   opacity: 0.45;
 }
 .related-tile.is-next .related-tile__poster {
-  box-shadow: 0 0 0 2px #2f7bf0;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .related-tile__num {
   position: absolute;
@@ -992,7 +992,7 @@ a.wtw-chip {
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(47, 123, 240, 0.92);
+  background: color-mix(in srgb, var(--accent) 92%, transparent);
   color: #fff;
   font-size: 12px;
   font-weight: 800;

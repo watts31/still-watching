@@ -10,7 +10,7 @@
   margin: var(--space-6) var(--space-5);
   padding: var(--space-8) var(--space-5);
   border-radius: var(--radius-lg);
-  background: radial-gradient(120% 90% at 50% 0%, rgba(79, 125, 255, 0.2), rgba(79, 125, 255, 0) 70%), var(--surface-1);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 0%, transparent) 70%), var(--surface-1);
   border: 1px solid var(--hairline);
   text-align: center;
 }
@@ -37,7 +37,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgba(79, 125, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #9db6ff;
 }
 .invite-card {
@@ -48,8 +48,8 @@
   margin: var(--space-4) var(--space-5) var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(79, 125, 255, 0.18), rgba(79, 125, 255, 0.04));
-  border: 1px solid rgba(79, 125, 255, 0.3);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .invite-card .btn {
   flex: 0 0 auto;
@@ -313,7 +313,7 @@ span.person-row__main {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: rgba(47, 123, 240, 0.18);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: #8fb6ff;
   font-weight: 800;
   font-size: 16px;
@@ -457,7 +457,7 @@ span.person-row__main {
   gap: var(--space-3);
   padding: 10px 6px 10px 12px;
   border-radius: 16px;
-  background: rgba(47, 123, 240, 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   box-shadow: 0 0 0 1px rgba(93, 155, 255, 0.25);
 }
 .req-banner__text {
@@ -589,7 +589,7 @@ span.person-row__main {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgba(47, 123, 240, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: #8fb6ff;
 }
 .add-friends__invite-text {
@@ -643,8 +643,8 @@ span.person-row__main {
   cursor: pointer;
 }
 .report__reason.is-on {
-  background: rgba(47, 123, 240, 0.14);
-  box-shadow: 0 0 0 2px #2f7bf0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .report__note {
   min-height: 64px;
