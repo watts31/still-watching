@@ -112,6 +112,7 @@ export function ListDetail({ id }: { id: string }) {
           <h1 className="t-page-title">{list.name}</h1>
         )}
         <p className="t-caption">
+          {list.rules ? 'Smart list · ' : ''}
           {countText}
           {custom ? '' : ' · updates automatically'}
         </p>

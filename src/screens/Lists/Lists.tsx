@@ -121,6 +121,39 @@ export function Lists() {
         {custom.length > 0 && <p className="lists__hint">Hold a list to rename, share or delete it.</p>}
       </section>
 
+      {canSmart && (
+        <section className="lists__section" aria-labelledby="smart-lists">
+          <div className="lists__head">
+            <h2 id="smart-lists" className="t-section-title">
+              Your Smart Lists
+            </h2>
+            <PremiumTag />
+          </div>
+          <p className="lists__hint lists__hint--top">They fill themselves from rules you pick, and stay up to date.</p>
+          <div className="smart-cards">
+            {canSmart &&
+              ruled.map((l) => (
+                <button key={l.id} type="button" className="smart-card is-yours" onClick={() => open(l.id)}>
+                  <span className="smart-card__icon" aria-hidden="true">
+                    <Icon name="discover" size={18} />
+                  </span>
+                  <span className="smart-card__name">{l.name}</span>
+                  <span className="smart-card__n">{l.showIds.length ? countTitles(l.showIds).replace(' · ', ', ') : 'None right now'}</span>
+                </button>
+              ))}
+            {canSmart && (
+              <button type="button" className="smart-card smart-card--new" onClick={() => (account.premium ? setNewSmart(true) : openPremium())}>
+                <span className="smart-card__icon" aria-hidden="true">
+                  <Icon name="plus" size={18} />
+                </span>
+                <span className="smart-card__name">New Smart List</span>
+                <span className="smart-card__n">Pick a few rules</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
       {account.session && <SwapStrip />}
 
       {/* Made for you */}
@@ -141,27 +174,7 @@ export function Lists() {
               </button>
             );
           })}
-          {canSmart &&
-            ruled.map((l) => (
-              <button key={l.id} type="button" className="smart-card is-yours" onClick={() => open(l.id)}>
-                <span className="smart-card__icon" aria-hidden="true">
-                  <Icon name="discover" size={18} />
-                </span>
-                <span className="smart-card__name">{l.name}</span>
-                <span className="smart-card__n">{l.showIds.length ? countTitles(l.showIds).replace(' · ', ', ') : 'None right now'}</span>
-              </button>
-            ))}
-          {canSmart && (
-            <button type="button" className="smart-card smart-card--new" onClick={() => (account.premium ? setNewSmart(true) : openPremium())}>
-              <span className="smart-card__icon" aria-hidden="true">
-                <Icon name="plus" size={18} />
-              </span>
-              <span className="smart-card__name">
-                Smart List <PremiumTag />
-              </span>
-              <span className="smart-card__n">Fills itself from rules you pick</span>
-            </button>
-          )}
+
         </div>
       </section>
 

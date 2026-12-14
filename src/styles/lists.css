@@ -1158,3 +1158,15 @@
 .smart-sheet__foot .btn {
   width: 100%;
 }
+.lists__head .premium-tag {
+  margin-left: auto;
+}
+.lists__section .lists__hint--top {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  padding: 0 var(--space-5);
+  font-size: 13px;
+  white-space: normal;
+  text-align: left;
+  align-self: stretch;
+  max-width: 100%;
+}
