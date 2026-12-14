@@ -96,7 +96,7 @@ const SEEN_KEY = 'still-watching.tourSeen';
  * - To release: bump RELEASE. Everyone who's used the app sees what's new since the last one THEY saw (batches stack,
  *   so missing one doesn't lose it; capped to the newest MAX_NEW slides). New people get the full tour.
  * Released 3: Notifications, Quick Actions, Series, People.
- * Released 4: Thoughts, Rate More. Nothing queued.
+ * Released 4: Thoughts, Rate More. Queued for 5: Import.
  */
 const RELEASE = 4;
 const NEW_KEY = `still-watching.whatsNew.${RELEASE}`;
@@ -305,6 +305,27 @@ const slides: Slide[] = [
           ))}
         </div>
         <div className="tour-chip tour-float tour-float--a">With Zendaya</div>
+      </div>
+    ),
+  },
+  {
+    eyebrow: 'Import',
+    release: RELEASE + 1,
+    title: 'Bring your history with you.',
+    body: 'Coming from Letterboxd or IMDb? Bring over what you’ve watched, your ratings and your watchlist in one go. Settings → Import from Another App.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-import">
+          <span className="tour-import__app" style={{ background: '#00c030' }}>L</span>
+          <span className="tour-import__app" style={{ background: '#f5c518' }}>I</span>
+          <span className="tour-import__arrow" aria-hidden="true">→</span>
+          <div className="tour-import__posters">
+            {[T.dune, T.interstellar].map((id) => (
+              <Poster key={id} id={id} className="tour-import__poster" />
+            ))}
+          </div>
+        </div>
+        <div className="tour-chip tour-float tour-float--a">812 films imported</div>
       </div>
     ),
   },

@@ -4,6 +4,8 @@ import { cleanServices } from '../lib/services';
  * Updates instantly (optimistic) and saves on this device.
  * Later this syncs to your account; components won't need to change.
  */
+import { applyImport, type ImportOptions, type ImportResult } from '../lib/importApply';
+import type { Matched } from '../lib/importer';
 import type { SmartList } from '../lib/smartRules';
 import { safeSet } from '../lib/storage';
 import { cleanStored } from '../lib/rating';
@@ -162,7 +164,8 @@ type Action =
   | { type: 'rewatchBlind'; showId: string; blind: boolean }
   | { type: 'setPrefs'; prefs: Prefs }
   | { type: 'setFocus'; focus: Focus }
-  | { type: 'replace'; state: LibraryState };
+  | { type: 'replace'; state: LibraryState }
+  | { type: 'import'; items: Matched[]; opts: ImportOptions };
 
 // v3: starts fresh (earlier versions saved sample progress).
 const STORAGE_KEY = 'still-watching.library.v3';
@@ -338,6 +341,8 @@ function reducer(state: LibraryState, action: Action): LibraryState {
       return { ...state, avatar: action.avatar };
     case 'replace':
       return normalize(action.state);
+    case 'import':
+      return applyImport(state, action.items, action.opts).state;
   }
 }
 
@@ -452,6 +457,8 @@ export interface LibraryApi {
   smartLists: SmartList[];
   saveSmartList: (list: SmartList) => void;
   deleteSmartList: (id: string) => void;
+  /** Bring in matched titles from another app, quietly. Returns what it did. */
+  importTitles: (items: Matched[], opts: ImportOptions, preview?: boolean) => ImportResult;
   /** Mostly shows, mostly movies, or both. */
   setFocus: (focus: Focus) => void;
   createList: (name: string, firstShowId?: string) => string;
@@ -533,6 +540,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       unmarkWatched: (showId: string, key: string | string[]) => dispatch({ type: 'unmark', showId, keys: asList(key) }),
       saveSmartList: (list: SmartList) => dispatch({ type: 'saveSmartList', list }),
       deleteSmartList: (id: string) => dispatch({ type: 'deleteSmartList', id }),
+      importTitles: (items: Matched[], opts: ImportOptions, preview?: boolean) => {
+        // Counted on the current library; the reducer does the same work, so the numbers match.
+        const { result } = applyImport(current.current, items, opts);
+        if (preview) return result;
+        dispatch({ type: 'import', items, opts });
+        return result;
+      },
       setWatchDate: (showId: string, key: string, at: string | null, round?: number) => dispatch({ type: 'setWatchDate', showId, key, at, round }),
       rate: (showId: string, rating: number | null) => {
         const rewatch = Boolean(current.current.rewatch?.[showId]);

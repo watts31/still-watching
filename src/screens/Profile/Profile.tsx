@@ -35,10 +35,12 @@ import { QuietButton, QuietSheet } from '../../components/QuietSheet';
 import { TopTen } from './TopTen';
 import { AvatarPicker } from './AvatarPicker';
 import { SaveAccountSheet } from './SaveAccountSheet';
+import { Importer } from './Importer';
 import { UsernameSheet } from '../Friends/UsernameSheet';
 
-type Section = 'top10' | 'rewatches' | 'insights' | 'appearance' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
+type Section = 'import' | 'top10' | 'rewatches' | 'insights' | 'appearance' | 'ratings' | 'badges' | 'stats' | 'activity' | 'settings' | 'focus' | 'services' | 'account' | 'alerts';
 const TITLES: Record<Section, string> = {
+  import: 'Import',
   top10: 'Your Top 10',
   rewatches: 'Rewatch History',
   insights: 'Insights',
@@ -321,6 +323,11 @@ function SettingsPage() {
             <Icon name="chevronRight" size={24} strokeWidth={1.6} />
           </button>
         )}
+        <button type="button" className="me-row" onClick={() => go('import')}>
+          <span className="me-row__label">Import from Another App</span>
+          <span className="me-row__value">Letterboxd, IMDb</span>
+          <Icon name="chevronRight" size={24} strokeWidth={1.6} />
+        </button>
         {account.session ? (
           <>
             {/* Only shown to Premium accounts and admins until Premium is announced. */}
@@ -455,6 +462,7 @@ export function MePage({ id }: { id: string }) {
       {section === 'rewatches' && <RewatchHistory />}
       {section === 'insights' && <Insights />}
       {section === 'appearance' && <Appearance />}
+      {section === 'import' && <Importer />}
       {section === 'ratings' && <RatingsTab />}
       {section === 'badges' && <Badges states={badgeStates(stats, lib)} />}
       {section === 'stats' && <StatsPage stats={stats} />}

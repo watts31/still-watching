@@ -1,7 +1,7 @@
 # Still Watching? — Roadmap
 
 ## Main (free)
-1. **Importer**: Letterboxd, IMDb, TV Time first; then Trakt, Netflix.
+1. **Importer**: ✅ Letterboxd + IMDb (Settings → Import from Another App; What's New slide queued for release 5). Next: TV Time, then Trakt, Netflix.
 2. ~~Push notifications~~ — done.
 3. ~~Diary dates~~ — done (recorded automatically; editable on episodes and movies).
 4. ~~Thoughts~~ — done (private notes + shared reviews, spoiler blur).

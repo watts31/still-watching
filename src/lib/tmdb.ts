@@ -4,13 +4,12 @@
  *
  * Title details are cached on the device so repeat visits are instant and TMDB isn't asked twice.
  */
-import { freeSpace } from './storage';
+import { readTitle, ready as cacheReady, writeTitle } from './titleCache';
 import type { Episode, Kind, Provider, Show, WatchOptions } from '../data/types';
 
 const TOKEN = import.meta.env.VITE_TMDB_TOKEN as string | undefined;
 const API = 'https://api.themoviedb.org/3';
 const REGION = 'US';
-const CACHE_PREFIX = 'still-watching.tmdb.v6.'; // v6 adds movies (titles carry a kind)
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 export const tmdbEnabled = Boolean(TOKEN);
@@ -20,13 +19,36 @@ export type ImageSize = 'w92' | 'w154' | 'w300' | 'w342' | 'w500' | 'w780' | 'w1
 export const imageUrl = (path: string | undefined, size: ImageSize) =>
   path ? `https://image.tmdb.org/t/p/${size}${path}` : undefined;
 
+// At most this many TMDB requests at once (a big library or an import would otherwise fire hundreds).
+const MAX_IN_FLIGHT = 8;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+const slot = () => (inFlight < MAX_IN_FLIGHT ? (inFlight++, Promise.resolve()) : new Promise<void>((r) => waiting.push(() => (inFlight++, r()))));
+const release = () => {
+  inFlight--;
+  waiting.shift()?.();
+};
+
 async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   if (!TOKEN) throw new Error('TMDB token missing');
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`TMDB ${res.status} for ${path}`);
-  return (await res.json()) as T;
+  for (let attempt = 0; ; attempt++) {
+    await slot();
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' } });
+    } finally {
+      release();
+    }
+    // "Slow down": wait a moment and try again.
+    if (res.status === 429 && attempt < 4) {
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(`TMDB ${res.status} for ${path}`);
+    return (await res.json()) as T;
+  }
 }
 
 /* ---------- Raw TMDB shapes (only the fields we use) ---------- */
@@ -220,40 +242,21 @@ async function fetchMovie(id: string, tmdbId: number, tone: string): Promise<Sho
   return toMovie(id, tone, m);
 }
 
-interface CacheEntry {
-  at: number;
-  show: Show;
-}
-
-function readCache(id: string): CacheEntry | null {
-  try {
-    const raw = localStorage.getItem(CACHE_PREFIX + id);
-    return raw ? (JSON.parse(raw) as CacheEntry) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(id: string, show: Show) {
-  try {
-    localStorage.setItem(CACHE_PREFIX + id, JSON.stringify({ at: Date.now(), show } satisfies CacheEntry));
-  } catch {
-    // Storage full: clear old saved titles so the important things (sign-in, settings) still fit.
-    freeSpace();
-  }
-}
+/** How long a saved copy is fresh: running shows change (new episodes), movies and ended shows rarely do. */
+const freshFor = (s: Show) => (s.kind === 'movie' || s.ended ? 14 * 864e5 : CACHE_TTL_MS);
 
 /**
  * Loads a show or movie: hands back a cached copy right away (if any), then a fresh one when the
  * cache is stale. `onShow` may be called twice: cached, then fresh.
  */
 export async function loadShow(id: string, kind: Kind, tmdbId: number, tone: string, onShow: (s: Show) => void) {
-  const cached = readCache(id);
+  await cacheReady;
+  const cached = readTitle(id);
   if (cached) onShow({ ...cached.show, artwork: { ...cached.show.artwork, tone } });
   // Copies saved before cast & crew existed get refreshed right away.
-  if (cached && cached.show.people && Date.now() - cached.at < CACHE_TTL_MS) return;
+  if (cached && cached.show.people && Date.now() - cached.at < freshFor(cached.show)) return;
   const fresh = kind === 'movie' ? await fetchMovie(id, tmdbId, tone) : await fetchShow(id, tmdbId, tone);
-  writeCache(id, fresh);
+  writeTitle(id, fresh);
   onShow(fresh);
 }
 
@@ -617,4 +620,51 @@ export function personDetails(id: number): Promise<PersonDetails> {
 export async function personIdByName(name: string): Promise<number | null> {
   const r = await searchPeople(name).catch(() => [] as PersonResult[]);
   return r.find((p) => p.name.toLowerCase() === name.toLowerCase())?.id ?? r[0]?.id ?? null;
+}
+
+/* ---------- Importer lookups ---------- */
+
+/** A match for an imported row: a title, or (for IMDb episode rows) one episode of a show. */
+export interface ImportMatch {
+  kind: Kind;
+  tmdbId: number;
+  title: string;
+  year?: number;
+  posterPath?: string;
+  /** Episode rows: which episode. */
+  season?: number;
+  episode?: number;
+}
+
+interface RawFind {
+  movie_results: { id: number; title?: string; release_date?: string; poster_path?: string | null }[];
+  tv_results: { id: number; name?: string; first_air_date?: string; poster_path?: string | null }[];
+  tv_episode_results: { show_id: number; season_number: number; episode_number: number; name?: string }[];
+}
+
+/** Find a title by its IMDb id ("tt0111161"): exact. */
+export async function findByImdb(imdbId: string): Promise<ImportMatch | null> {
+  const r = await get<RawFind>(`/find/${imdbId}`, { external_source: 'imdb_id', language: 'en-US' });
+  const m = r.movie_results[0];
+  if (m) return { kind: 'movie', tmdbId: m.id, title: m.title ?? '', year: yearOf(m.release_date), posterPath: m.poster_path ?? undefined };
+  const t = r.tv_results[0];
+  if (t) return { kind: 'tv', tmdbId: t.id, title: t.name ?? '', year: yearOf(t.first_air_date), posterPath: t.poster_path ?? undefined };
+  const e = r.tv_episode_results[0];
+  if (e) return { kind: 'tv', tmdbId: e.show_id, title: e.name ?? '', season: e.season_number, episode: e.episode_number };
+  return null;
+}
+
+/** Find a movie by name and year (Letterboxd rows): the best match from TMDB's search. */
+export async function findMovie(name: string, year?: number): Promise<ImportMatch | null> {
+  const tryYear = async (y?: number) => {
+    const r = await get<RawSearch>('/search/movie', { query: name, include_adult: 'false', language: 'en-US', page: '1', ...(y ? { primary_release_year: String(y) } : {}) });
+    return toResults(r, 'movie');
+  };
+  let results = await tryYear(year);
+  // Release years differ between sites now and then (festival vs. wide release).
+  if (!results.length && year) results = [...(await tryYear(year - 1)), ...(await tryYear(year + 1))];
+  if (!results.length && year) results = await tryYear(undefined);
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const best = results.find((r) => norm(r.title) === norm(name)) ?? results[0];
+  return best ? { kind: 'movie', tmdbId: best.tmdbId, title: best.title, year: best.year, posterPath: best.posterPath } : null;
 }
