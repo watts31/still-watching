@@ -1,4 +1,5 @@
 import { RateMoreHost } from './components/RateMore';
+import { ChronoPage } from './screens/Lists/ChronoPage';
 import { PremiumWelcome } from './components/PremiumWelcome';
 import { PremiumHost } from './components/Premium';
 import { ThemeSync } from './state/ThemeSync';
@@ -92,7 +93,7 @@ export function App() {
   }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeTab: TabId =
-    route.name === 'list' || route.name === 'shared' || route.name === 'swap' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
+    route.name === 'list' || route.name === 'chrono' || route.name === 'shared' || route.name === 'swap' ? 'lists' : route.name === 'friend' || route.name === 'invite' || route.name === 'chat' || route.name === 'chats' ? 'friends' : route.name === 'discover' || route.name === 'lists' || route.name === 'friends' ? route.name : 'home';
 
   return (
     <LibraryProvider>
@@ -117,6 +118,7 @@ export function App() {
           {route.name === 'admin' && <AdminPage />}
           {route.name === 'lists' && <Lists />}
           {route.name === 'list' && <ListDetail key={route.id} id={route.id} />}
+          {route.name === 'chrono' && <ChronoPage key={route.id} id={route.id} />}
           {route.name === 'discover' && <Discover />}
           {route.name === 'profile' && <Profile />}
           {route.name === 'upcoming' && <Upcoming />}

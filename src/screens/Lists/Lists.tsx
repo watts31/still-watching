@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ChronoCard } from './ChronoCard';
+import { CHRONO } from '../../data/chrono';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -150,6 +152,23 @@ export function Lists() {
                 <span className="smart-card__n">Pick a few rules</span>
               </button>
             )}
+          </div>
+        </section>
+      )}
+
+      {canSmart && (
+        <section className="lists__section" aria-labelledby="chrono">
+          <div className="lists__head">
+            <h2 id="chrono" className="t-section-title">
+              Chrono Collections
+            </h2>
+            <PremiumTag />
+          </div>
+          <p className="lists__hint lists__hint--top">Whole franchises in story order, with your progress.</p>
+          <div className="chrono-cards">
+            {CHRONO.map((c) => (
+              <ChronoCard key={c.id} c={c} />
+            ))}
           </div>
         </section>
       )}

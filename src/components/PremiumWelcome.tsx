@@ -127,6 +127,30 @@ const slides: Slide[] = [
     ),
   },
   {
+    eyebrow: 'Chrono Collections',
+    title: 'Watch it in story order.',
+    body: 'Whole franchises lined up the way the story happens, not the way they came out, with your progress as you go. Starting with Fast & Furious. In Lists.',
+    art: (
+      <div className="tour-art">
+        <div className="tour-card pw-rewatch">
+          <span className="pw-rewatch__row">
+            <span>5 · Fast &amp; Furious 6</span>
+            <b>✓</b>
+          </span>
+          <span className="pw-rewatch__row is-now">
+            <span>6 · Tokyo Drift</span>
+            <b>Up next</b>
+          </span>
+          <span className="pw-rewatch__row">
+            <span>7 · Furious 7</span>
+            <b> </b>
+          </span>
+        </div>
+        <div className="tour-chip tour-float tour-float--a">Released 3rd, set 6th</div>
+      </div>
+    ),
+  },
+  {
     eyebrow: 'Appearance',
     title: 'Make it yours.',
     body: 'Seven accent colors and three backgrounds for the whole app. It follows your account to any phone. Settings → Appearance.',
@@ -148,8 +172,8 @@ const slides: Slide[] = [
       <div className="tour-art">
         <div className="tour-card pw-soon">
           <span className="pw-soon__row">
-            <b>Chrono Collections</b>
-            <span>Watch a whole franchise in story order, with your progress</span>
+            <b>More Chrono Collections</b>
+            <span>More franchises in story order, shows and all</span>
           </span>
           <span className="pw-soon__row">
             <b>Discover filters</b>

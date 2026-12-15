@@ -34,7 +34,8 @@ export type Route =
   | { name: 'invite'; id: string }
   | { name: 'show'; id: string }
   | { name: 'person'; id: string }
-  | { name: 'list'; id: string };
+  | { name: 'list'; id: string }
+  | { name: 'chrono'; id: string };
 
 export function parse(hash: string): Route {
   // Returning from a sign-in link: back into setup if that's where they were, else to the profile.
@@ -53,6 +54,7 @@ export function parse(hash: string): Route {
     case 'show':
     case 'person':
     case 'list':
+    case 'chrono':
     case 'friend':
     case 'invite':
     case 'shared':
@@ -71,7 +73,7 @@ export function parse(hash: string): Route {
 }
 
 export const href = (r: Route) =>
-  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'person' || r.name === 'list' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'chats' || r.name === 'swap' || r.name === 'setup' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
+  r.name === 'pickNew' ? '#/pick/new' : r.name === 'home' ? '#/' : r.name === 'show' || r.name === 'person' || r.name === 'list' || r.name === 'chrono' || r.name === 'friend' || r.name === 'invite' || r.name === 'shared' || r.name === 'chat' || r.name === 'chats' || r.name === 'swap' || r.name === 'setup' || r.name === 'pick' || r.name === 'me' ? `#/${r.name}/${encodeURIComponent(r.id)}` : `#/${r.name}`;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);

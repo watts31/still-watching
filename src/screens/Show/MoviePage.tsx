@@ -1,4 +1,5 @@
 import { ratedToast } from '../../components/RateMore';
+import { ChronoLink } from '../Lists/ChronoLink';
 import { WatchedOn } from '../../components/WatchedOn';
 import { useCallback, useState } from 'react';
 import { Button } from '../../components/Button';
@@ -102,6 +103,7 @@ export function MovieDetail({ show: movie, lib }: { show: Show; lib: ReturnType<
         <RatingTrio mine={myRating} everyone={movie.rating} friends={friendRatings} title={movie.title} onRate={() => setSheet('rate')} />
         {watched && <WatchedOn showId={movie.id} watchKey={MOVIE_KEY} className="watched-on--movie" />}
         <WatchHistory id={movie.id} fmt={(r) => fmtStars(toStars(r))} />
+        <ChronoLink id={movie.id} />
 
         <WhereToWatchSection show={movie} onOpen={() => setSheet('watch')} />
 
