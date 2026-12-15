@@ -68,6 +68,53 @@ export const CHRONO: ChronoCollection[] = [
       { id: 'movie-12445', title: 'Harry Potter and the Deathly Hallows: Part 2', year: 2011 },
     ],
   },
+  {
+    id: 'alien',
+    name: 'Alien',
+    tagline: 'The Alien films in story order',
+    why: 'Prometheus and Covenant came out decades after Alien but are set before it, and Romulus slots in between Alien and Aliens. In this order, the story builds toward the ship that started it all.',
+    source: 'Order follows the years each film is set in.',
+    steps: [
+      { id: 'movie-70981', title: 'Prometheus', year: 2012, note: 'Set in 2093' },
+      { id: 'movie-126889', title: 'Alien: Covenant', year: 2017, note: 'Set in 2104' },
+      { id: 'movie-348', title: 'Alien', year: 1979, note: 'Set in 2122' },
+      { id: 'movie-945961', title: 'Alien: Romulus', year: 2024, note: 'Set between Alien and Aliens' },
+      { id: 'movie-679', title: 'Aliens', year: 1986, note: 'Set in 2179' },
+      { id: 'movie-8077', title: 'Alien³', year: 1992 },
+      { id: 'movie-8078', title: 'Alien Resurrection', year: 1997, note: '200 years later' },
+    ],
+  },
+  {
+    id: 'middle-earth',
+    name: 'Middle-earth',
+    tagline: 'Rohirrim, The Hobbit and The Lord of the Rings in story order',
+    why: 'The Hobbit films came out after The Lord of the Rings but are set 60 years before it, and The War of the Rohirrim goes back nearly two centuries further. Watched this way, it’s one long history of Middle-earth.',
+    source: 'Order follows Middle-earth’s own timeline.',
+    steps: [
+      { id: 'movie-839033', title: 'The Lord of the Rings: The War of the Rohirrim', year: 2024, note: 'Animated · about 180 years earlier' },
+      { id: 'movie-49051', title: 'The Hobbit: An Unexpected Journey', year: 2012, note: '60 years before The Lord of the Rings' },
+      { id: 'movie-57158', title: 'The Hobbit: The Desolation of Smaug', year: 2013 },
+      { id: 'movie-122917', title: 'The Hobbit: The Battle of the Five Armies', year: 2014 },
+      { id: 'movie-120', title: 'The Lord of the Rings: The Fellowship of the Ring', year: 2001 },
+      { id: 'movie-121', title: 'The Lord of the Rings: The Two Towers', year: 2002 },
+      { id: 'movie-122', title: 'The Lord of the Rings: The Return of the King', year: 2003 },
+    ],
+  },
+  {
+    id: 'hunger-games',
+    name: 'The Hunger Games',
+    tagline: 'Panem in story order',
+    why: 'The two prequels came out years after the original films, but they’re set at the 10th and 50th Games. Seeing them first shows how Panem got to where Katniss finds it.',
+    source: 'Order follows which Hunger Games each film is set at.',
+    steps: [
+      { id: 'movie-695721', title: 'The Hunger Games: The Ballad of Songbirds & Snakes', year: 2023, note: 'The 10th Games' },
+      { id: 'movie-1300968', title: 'The Hunger Games: Sunrise on the Reaping', year: 2026, note: 'The 50th Games' },
+      { id: 'movie-70160', title: 'The Hunger Games', year: 2012, note: 'The 74th Games' },
+      { id: 'movie-101299', title: 'The Hunger Games: Catching Fire', year: 2013 },
+      { id: 'movie-131631', title: 'The Hunger Games: Mockingjay - Part 1', year: 2014 },
+      { id: 'movie-131634', title: 'The Hunger Games: Mockingjay - Part 2', year: 2015 },
+    ],
+  },
 ];
 
 export const chronoById = (id: string) => CHRONO.find((c) => c.id === id);

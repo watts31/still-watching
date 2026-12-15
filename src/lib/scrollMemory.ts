@@ -36,7 +36,7 @@ const spot = (): Spot => {
 };
 
 /** The app's sideways rows. */
-const ROWS = '.rail, .related__row, .related__next, .hpicks, .top10__rail, .cover-rail, .friend-rail, .friend-strip, .hub-rail, .me-top, .season-tabs, .genre-chips, .feed-group__posters, .search__chips';
+const ROWS = '.rail, .related__row, .related__next, .hpicks, .top10__rail, .cover-rail, .friend-rail, .friend-strip, .hub-rail, .me-top, .season-tabs, .genre-chips, .feed-group__posters, .search__chips, .chrono-cards';
 
 /** A row's name: its section's heading (stable across visits), else its position on the page. */
 function rowKey(el: Element): string {

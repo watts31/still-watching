@@ -129,7 +129,7 @@ const slides: Slide[] = [
   {
     eyebrow: 'Chrono Collections',
     title: 'Watch it in story order.',
-    body: 'Whole franchises lined up the way the story happens, not the way they came out, with your progress as you go. Fast & Furious and the Wizarding World so far. In Lists.',
+    body: 'Whole franchises lined up the way the story happens, not the way they came out, with your progress as you go. Five so far, from Middle-earth to Panem. In Lists.',
     art: (
       <div className="tour-art">
         <div className="tour-card pw-rewatch">

@@ -1497,3 +1497,19 @@
 .chrono-link > svg {
   color: var(--text-secondary);
 }
+/* Collections scroll sideways once there are a few */
+.chrono-cards {
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--space-5);
+  scrollbar-width: none;
+}
+.chrono-cards::-webkit-scrollbar {
+  display: none;
+}
+.chrono-card {
+  flex: 0 0 78%;
+  max-width: 340px;
+  scroll-snap-align: start;
+}
