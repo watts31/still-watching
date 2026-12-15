@@ -1513,3 +1513,24 @@
   max-width: 340px;
   scroll-snap-align: start;
 }
+/* TV steps: a season you're partway through */
+.chrono-step__mini {
+  display: block;
+  width: 96px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--fill);
+}
+.chrono-step__mini i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.chrono-step__check.is-partial {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.chrono-step__check:disabled {
+  opacity: 0.35;
+}

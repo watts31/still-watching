@@ -1,14 +1,19 @@
 /**
  * CHRONO COLLECTIONS (Premium): franchises in story order, picked and checked by us.
- * Each step is a title (movie for now; episodes later). Notes stay spoiler-free:
+ * Each step is a movie, a whole show, one season, or a single episode. Notes stay spoiler-free:
  * they say where something sits, never why.
  */
 export interface ChronoStep {
-  /** Title id in the app ("movie-9799"). TMDB ids checked against themoviedb.org. */
+  /** Title id in the app ("movie-9799", "tv-83867"). TMDB ids checked against themoviedb.org. */
   id: string;
   /** Used only until the real details load. */
   title: string;
+  /** Year it came out (for a season or episode: the year it aired). */
   year: number;
+  /** TV only: just this season. Leave out for the whole show. */
+  season?: number;
+  /** TV only, with season: just this one episode. */
+  episode?: number;
   /** Short, spoiler-free placement note. */
   note?: string;
   /** Not essential to the main story (a spin-off). Still counted. */
@@ -119,11 +124,11 @@ export const CHRONO: ChronoCollection[] = [
 
 export const chronoById = (id: string) => CHRONO.find((c) => c.id === id);
 
-/** Collections a title is part of, with its step number (1-based). */
+/** Collections a title is part of, with its step numbers (1-based; a show can appear more than once). */
 export const chronoFor = (titleId: string) =>
   CHRONO.flatMap((c) => {
-    const i = c.steps.findIndex((s) => s.id === titleId);
-    return i >= 0 ? [{ c, step: i + 1 }] : [];
+    const steps = c.steps.flatMap((s, i) => (s.id === titleId ? [i + 1] : []));
+    return steps.length ? [{ c, steps }] : [];
   });
 
 export const ordinal = (n: number) => {

@@ -1,4 +1,5 @@
 import { ratedToast } from '../../components/RateMore';
+import { ChronoLink } from '../Lists/ChronoLink';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { TalkSheet } from '../Chat/TalkSheet';
@@ -178,6 +179,7 @@ function ShowDetail({ show, lib }: { show: Show; lib: ReturnType<typeof useLibra
 
         <RatingTrio mine={myRating} everyone={show.rating} friends={friendRatings} title={show.title} onRate={() => setSheet({ kind: 'rate' })} />
         <WatchHistory id={show.id} fmt={(r) => fmtStars(toStars(r))} />
+        <ChronoLink id={show.id} />
 
         {aired.length > 0 && (
           <div className="show__progress">
