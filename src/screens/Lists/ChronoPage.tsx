@@ -62,7 +62,7 @@ export function ChronoPage({ id }: { id: string }) {
       showToast(`Unmarked ${name}`, 3000, { label: 'Undo', run: () => lib.markWatched(s.id, MOVIE_KEY) });
     } else {
       lib.markWatched(s.id, MOVIE_KEY);
-      showToast(done + 1 === total ? `That’s the whole saga, in story order` : `Marked ${name} watched`, 3000, {
+      showToast(done + 1 === total ? `That’s all ${total}, in story order` : `Marked ${name} watched`, 3000, {
         label: 'Undo',
         run: () => lib.unmarkWatched(s.id, MOVIE_KEY),
       });

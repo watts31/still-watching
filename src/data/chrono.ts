@@ -48,6 +48,26 @@ export const CHRONO: ChronoCollection[] = [
       { id: 'movie-385687', title: 'Fast X', year: 2023 },
     ],
   },
+  {
+    id: 'wizarding-world',
+    name: 'Wizarding World',
+    tagline: 'Fantastic Beasts and Harry Potter in story order',
+    why: 'The Fantastic Beasts films came out after Harry Potter but are set about 65 years earlier, starting in 1926. First time through? Many people prefer Harry Potter first. This order is for following the timeline.',
+    source: 'Order follows the years each film is set in.',
+    steps: [
+      { id: 'movie-259316', title: 'Fantastic Beasts and Where to Find Them', year: 2016, note: 'Set in 1926' },
+      { id: 'movie-338952', title: 'Fantastic Beasts: The Crimes of Grindelwald', year: 2018, note: 'Set in 1927' },
+      { id: 'movie-338953', title: 'Fantastic Beasts: The Secrets of Dumbledore', year: 2022, note: 'Set in the 1930s' },
+      { id: 'movie-671', title: 'Harry Potter and the Philosopher’s Stone', year: 2001, note: 'Set in 1991' },
+      { id: 'movie-672', title: 'Harry Potter and the Chamber of Secrets', year: 2002 },
+      { id: 'movie-673', title: 'Harry Potter and the Prisoner of Azkaban', year: 2004 },
+      { id: 'movie-674', title: 'Harry Potter and the Goblet of Fire', year: 2005 },
+      { id: 'movie-675', title: 'Harry Potter and the Order of the Phoenix', year: 2007 },
+      { id: 'movie-767', title: 'Harry Potter and the Half-Blood Prince', year: 2009 },
+      { id: 'movie-12444', title: 'Harry Potter and the Deathly Hallows: Part 1', year: 2010 },
+      { id: 'movie-12445', title: 'Harry Potter and the Deathly Hallows: Part 2', year: 2011 },
+    ],
+  },
 ];
 
 export const chronoById = (id: string) => CHRONO.find((c) => c.id === id);

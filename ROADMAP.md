@@ -27,7 +27,7 @@
 - ~~Themes~~ — done (Settings → Appearance: 7 accents × 3 backgrounds). App icons need the Play Store version.
 - Profile extras + ~~badge~~ (badge done)
 - ~~Advanced filters + smart lists~~ — done (Lists → Made for You → Smart List; Filter & Sort on every list). Idea: Discover filters next.
-- **Chrono Collections** — ✅ first one live: Fast & Furious (11 films; Lists → Chrono Collections; link on each film's page; data in `src/data/chrono.ts`). Next: more collections, then ones with TV episodes (Star Wars, MCU). Original plan: pick a collection we've curated (e.g. MCU, Star Wars, Star Trek) and get the exact story-order watch list — movies and episodes — with tracking and Thoughts as you go.
+- **Chrono Collections** — ✅ live: Fast & Furious, Wizarding World (11 films each; Lists → Chrono Collections; link on each film's page; data in `src/data/chrono.ts`). Next: more collections, then ones with TV episodes (Star Wars, MCU). Original plan: pick a collection we've curated (e.g. MCU, Star Wars, Star Trek) and get the exact story-order watch list — movies and episodes — with tracking and Thoughts as you go.
   - Lists are made and checked by us; official orders where published (e.g. Disney+ MCU timeline), source named on each.
   - Marking a step marks it watched everywhere; spoiler note for first-time viewers.
   - Later, maybe: single-series story orders from TMDB "episode groups" (fan-made, labeled as such).
