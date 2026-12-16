@@ -2,8 +2,9 @@
  * Swap Lists: shows and movies friends recommend to each other. One per friend, split into
  * "For you" (what they suggested) and "For them" (what you suggested). Needs sign-in.
  */
+import { clearSnap, readSnap, writeSnap } from '../lib/snapshot';
 import { notify } from '../lib/push';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAccount } from './account';
 import { parseTitleId, useCatalog } from './catalog';
@@ -38,11 +39,16 @@ const Ctx = createContext<SwapsApi | null>(null);
 const oops = 'Couldn’t send it. Check your connection and try again.';
 
 export function SwapsProvider({ children }: { children: ReactNode }) {
-  const me = useAccount().userId;
+  const account = useAccount();
+  const me = account.userId;
+  const meNow = useRef(me);
+  meNow.current = me;
   const fr = useFriends();
   const { ensure, get } = useCatalog();
-  const [recs, setRecs] = useState<Rec[]>([]);
-  const [ready, setReady] = useState(false);
+  // Start from last time's copy so Home draws instantly; the server's answer replaces it.
+  const [snap] = useState(() => readSnap<Rec[]>('recs'));
+  const [recs, setRecs] = useState<Rec[]>(() => snap?.data ?? []);
+  const [ready, setReady] = useState(() => !!snap);
   const [available, setAvailable] = useState(true);
   const [problem, setProblem] = useState<string>();
 
@@ -57,22 +63,29 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
       setProblem((error as { message?: string }).message);
       return setReady(true);
     }
+    if (meNow.current !== me) return; // signed out while loading
     setAvailable(true);
     setProblem(undefined);
-    setRecs(
-      ((data ?? []) as { id: string; from_user: string; to_user: string; title_id: string; note: string | null; created_at: string }[]).map((r) => ({
+    const list = ((data ?? []) as { id: string; from_user: string; to_user: string; title_id: string; note: string | null; created_at: string }[]).map((r) => ({
         id: r.id,
         from: r.from_user,
         to: r.to_user,
         titleId: r.title_id,
         note: r.note ?? undefined,
         at: r.created_at,
-      })),
-    );
+      }));
+    setRecs(list);
+    writeSnap('recs', me, list.slice(0, 100));
     setReady(true);
   }, [me]);
 
   useEffect(() => {
+    if (account.session === undefined) return; // still checking who's signed in
+    if (snap && snap.user !== me) {
+      clearSnap('recs');
+      setRecs([]);
+      setReady(false);
+    }
     if (!me) {
       setRecs([]);
       setReady(false);
@@ -82,7 +95,7 @@ export function SwapsProvider({ children }: { children: ReactNode }) {
     const onVisible = () => document.visibilityState === 'visible' && refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [me, refresh]);
+  }, [me, refresh, account.session === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const friendCount = fr.friends.length;
   useEffect(() => {

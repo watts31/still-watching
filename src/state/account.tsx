@@ -5,6 +5,7 @@
  * Signed in, every change is saved online a moment later, and opening the app on another device
  * picks up where you left off. With no signal, changes wait and save once you're back online.
  */
+import { clearSnap } from '../lib/snapshot';
 import { safeSet } from '../lib/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -273,6 +274,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     // Your library stays in your account; this phone goes back to a fresh start.
     writeMeta(null);
+    clearSnap('friends');
+    clearSnap('recs');
     synced.current = null;
     ready.current = false;
     replaceAll(starterLibrary());
@@ -284,6 +287,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.rpc('delete_my_account');
     if (error) return /function|does not exist|schema cache/i.test(error.message) ? 'Deleting accounts isn’t set up yet (11_delete_account.sql).' : 'Couldn’t delete your account. Try again.';
     // Nothing left to save: sign out locally and start this phone fresh.
+    clearSnap('friends');
+    clearSnap('recs');
     writeMeta(null);
     synced.current = null;
     ready.current = false;

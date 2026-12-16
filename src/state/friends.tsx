@@ -3,6 +3,7 @@
  * Everything here needs an account; signed out, it's simply empty.
  * Your own activity (rated, watched, started, finished) is posted as you log it.
  */
+import { clearSnap, readSnap, writeSnap } from '../lib/snapshot';
 import { notify } from '../lib/push';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MOVIE_KEY } from '../data/types';
@@ -151,6 +152,16 @@ export const rememberInvite = (code: string) => {
   }
 };
 
+/** What's kept from last time so Home can draw before the server answers. */
+interface FriendsSnap {
+  rows: Row[];
+  people: Record<string, Person>;
+  feed: ActivityItem[];
+  thoughts: FriendThought[];
+  premiumIds: string[];
+  blockedIds: string[];
+}
+
 interface Row {
   requester: string;
   addressee: string;
@@ -162,16 +173,21 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const lib = useLibrary();
   const { get } = useCatalog();
   const me = account.userId;
-  const [rows, setRows] = useState<Row[]>([]);
-  const [people, setPeople] = useState<Record<string, Person>>({});
+  const meNow = useRef(me);
+  meNow.current = me;
+  // Start from what you saw last time (drawn instantly), then refresh from the server.
+  const [snap] = useState(() => readSnap<FriendsSnap>('friends'));
+  const [rows, setRows] = useState<Row[]>(() => snap?.data.rows ?? []);
+  const [people, setPeople] = useState<Record<string, Person>>(() => snap?.data.people ?? {});
   const [libs, setLibs] = useState<Record<string, LibraryState>>({});
-  const [feed, setFeed] = useState<ActivityItem[]>([]);
-  const [thoughts, setThoughts] = useState<FriendThought[]>([]);
-  const [premiumIds, setPremiumIds] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
+  const [feed, setFeed] = useState<ActivityItem[]>(() => snap?.data.feed ?? []);
+  const [thoughts, setThoughts] = useState<FriendThought[]>(() => snap?.data.thoughts ?? []);
+  const [premiumIds, setPremiumIds] = useState<string[]>(() => snap?.data.premiumIds ?? []);
+  const [ready, setReady] = useState(() => !!snap);
+  const premiumRef = useRef<string[]>(snap?.data.premiumIds ?? []);
   const [mine, setMine] = useState<{ ready: boolean; username?: string; discoverable: boolean; suggestable: boolean }>({ ready: false, discoverable: true, suggestable: true });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [blockedIds, setBlockedIds] = useState<string[]>(() => snap?.data.blockedIds ?? []);
   const [dismissed, setDismissed] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('still-watching.dismissedSuggestions') ?? '[]');
@@ -233,6 +249,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     const sharedRows = (shared.error ? [] : (shared.data ?? [])) as { user_id: string; title_id: string; ep: string; title: string; body: string; spoiler: boolean; updated_at: string }[];
     const ft: FriendThought[] = sharedRows.map((t) => ({ person: ppl[t.user_id] ?? toPerson(t.user_id), titleId: t.title_id, ep: t.ep, body: t.body, spoiler: t.spoiler, at: t.updated_at }));
     // Thoughts show up in the feed too, mixed in by time.
+    // Signed out or switched accounts while this was loading: throw it away.
+    if (meNow.current !== me) return;
     const thoughtItems: ActivityItem[] = sharedRows.map((t, i) => ({
       id: -(i + 1),
       person: ppl[t.user_id] ?? toPerson(t.user_id),
@@ -248,17 +266,26 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     setThoughts(ft);
     // Friends with Premium (21_premium.sql). Missing function: just no badges.
-    supabase.rpc('premium_friends').then(({ data, error }) => setPremiumIds(error ? [] : ((data ?? []) as unknown[]).map((x) => (typeof x === 'string' ? x : String((x as Record<string, unknown>).premium_friends ?? '')))));
+    supabase.rpc('premium_friends').then(({ data, error }) => {
+      const ids = error ? [] : ((data ?? []) as unknown[]).map((x) => (typeof x === 'string' ? x : String((x as Record<string, unknown>).premium_friends ?? '')));
+      premiumRef.current = ids;
+      setPremiumIds(ids);
+    });
     setRows(list);
     setBlockedIds(blockedIds);
     setPeople(ppl);
     setLibs(lb);
     setFeed(items);
     setReady(true);
+    writeSnap<FriendsSnap>('friends', me, { rows: list, people: ppl, feed: items.slice(0, 80), thoughts: ft.slice(0, 60), premiumIds: premiumRef.current, blockedIds });
   }, [me]);
 
   // Load when signed in; refresh when you come back to the app.
   useEffect(() => {
+    // Still checking who's signed in: keep showing last time's copy.
+    if (account.session === undefined) return;
+    // Signed out, or a different account: drop the old copy.
+    if (snap && snap.user !== me) clearSnap('friends');
     if (!me) {
       setRows([]);
       setPeople({});
@@ -268,11 +295,18 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       setReady(false);
       return;
     }
+    if (snap && snap.user !== me) {
+      setRows([]);
+      setPeople({});
+      setFeed([]);
+      setThoughts([]);
+      setReady(false);
+    }
     refresh();
     const onVisible = () => document.visibilityState === 'visible' && refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [me, refresh]);
+  }, [me, refresh, account.session === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opened someone's invite link before signing in: accept it now.
   const acceptInvite = useCallback(
