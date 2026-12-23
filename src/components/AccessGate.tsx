@@ -5,12 +5,19 @@
  *  - Moving (old address only): saves any unsaved changes, then takes you and your sign-in to the new address.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MOVED_TO, moveToNewHome, supabase } from '../lib/supabase';
+import { MOVED_TO, arrivedFromOld, moveToNewHome, supabase } from '../lib/supabase';
+import { SignInSheet } from '../screens/Profile/SignInSheet';
+import { markToursSeen } from './Tour';
 import { readMeta, useAccount } from '../state/account';
+
+// People arriving from the old address already know the app: skip the welcome tour.
+if (arrivedFromOld && !MOVED_TO) markToursSeen();
 
 export function AccessGate({ children }: { children: ReactNode }) {
   const account = useAccount();
+  const [welcomed, setWelcomed] = useState(false);
   if (MOVED_TO) return <Moving to={MOVED_TO} />;
+  if (arrivedFromOld && account.session === null && !welcomed) return <NewHome onDone={() => setWelcomed(true)} />;
   if (account.session && (account.access === 'pending' || account.access === 'denied')) return <Waiting />;
   return <>{children}</>;
 }
@@ -104,6 +111,26 @@ function Moving({ to }: { to: string }) {
       <h1 className="gate__title">Still Watching has moved</h1>
       <p className="gate__body">{stuck ? 'Still saving your latest changes. Check your connection; we’ll carry on as soon as they’re saved.' : 'Bringing you and your library to the new home…'}</p>
       <p className="gate__body gate__body--soft">{to.replace(/^https?:\/\//, '')}</p>
+    </main>
+  );
+}
+
+/** Arrived from the old address but the sign-in didn't come with it: one tap to get the library back. */
+function NewHome({ onDone }: { onDone: () => void }) {
+  const [signingIn, setSigningIn] = useState(false);
+  return (
+    <main className="gate" aria-live="polite">
+      <img className="gate__logo" src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" width={72} height={72} />
+      <h1 className="gate__title">Welcome to the new home</h1>
+      <p className="gate__body">Still Watching lives here now. Sign in once and your shows, lists and friends come right back. They’re all saved in your account.</p>
+      <p className="gate__body gate__body--soft">Tip: add this page to your home screen, then remove the old icon.</p>
+      <button type="button" className="btn btn--primary gate__btn" onClick={() => setSigningIn(true)}>
+        Sign In
+      </button>
+      <button type="button" className="gate__link" onClick={onDone}>
+        Not now
+      </button>
+      {signingIn && <SignInSheet onClose={() => setSigningIn(false)} />}
     </main>
   );
 }

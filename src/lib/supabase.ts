@@ -24,9 +24,14 @@ export const signInLinkError =
  * Taken out of the address straight away, before anything else reads it.
  */
 let handoffToken: string | null = null;
-if (typeof window !== 'undefined' && window.location.hash.startsWith('#handoff=')) {
+/** Came here from the old address (signed in there or not). */
+export let arrivedFromOld = false;
+let oldHadSession = false;
+if (typeof window !== 'undefined' && /^#(handoff|moved)=/.test(window.location.hash)) {
   const params = new URLSearchParams(window.location.hash.slice(1));
+  arrivedFromOld = true;
   handoffToken = params.get('handoff');
+  oldHadSession = Boolean(handoffToken);
   const to = params.get('to') ?? '';
   window.history.replaceState(null, '', `${window.location.pathname}${to.startsWith('#') ? to : ''}`);
 }
@@ -116,9 +121,22 @@ export const supabase: SupabaseClient = createClient(URL, KEY, {
 export async function takeHandoff(): Promise<void> {
   const token = handoffToken;
   handoffToken = null;
+  if (arrivedFromOld && !oldHadSession && !moveReported) reportMove('not signed in on the old address');
   if (!token) return;
   const { error } = await supabase.auth.refreshSession({ refresh_token: token });
   authLog(error ? `handoff from old address failed: ${error.message}` : 'signed in from the old address');
+  reportMove(error ? `sign-in refused: ${error.message}` : 'signed in');
+}
+
+/** Tells the server how the move went (no tokens or personal details), so problems show up in the logs. */
+let moveReported = false;
+function reportMove(result: string) {
+  moveReported = true;
+  try {
+    void fetch('/api/moved', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ result: result.slice(0, 200) }), keepalive: true }).catch(() => {});
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -137,7 +155,8 @@ export async function moveToNewHome(to: string) {
   const route = window.location.hash.startsWith('#/') ? window.location.hash : '';
   const params = new URLSearchParams();
   if (token) params.set('handoff', token);
+  else params.set('moved', '1');
   if (route) params.set('to', route);
   const q = params.toString();
-  window.location.replace(`${to.replace(/\/$/, '')}/${q ? `#${q}` : route}`);
+  window.location.replace(`${to.replace(/\/$/, '')}/#${q}`);
 }

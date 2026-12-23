@@ -109,6 +109,11 @@ function lastSeenRelease(): number {
 const OPEN_EVENT = 'still-watching:tour';
 
 /** Replay the tour from anywhere (Profile has a row for it). */
+/** Someone who already uses the app (arriving from the old address): no welcome tour or old What's New. */
+export function markToursSeen() {
+  safeSet(SEEN_KEY, '1');
+  for (let n = 2; n <= RELEASE; n++) safeSet(`still-watching.whatsNew.${n}`, '1');
+}
 export const openTour = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 interface Slide {
