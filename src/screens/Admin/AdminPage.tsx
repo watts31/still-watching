@@ -134,6 +134,8 @@ export function AdminPage() {
       <AdminBar onRefresh={load} />
       {error && <p className="admin__error">{error}</p>}
 
+      <PendingAccess onDecided={load} />
+
       <section className="admin__stats" aria-label="At a glance">
         <Stat n={stats.people} label="People" hint={stats.guests ? `+${stats.guests} guest${stats.guests === 1 ? '' : 's'}` : undefined} onClick={() => setFilter('all')} />
         <Stat n={stats.active} label="Active this week" onClick={() => setFilter('active')} />
@@ -420,5 +422,57 @@ function UserSheet({ u, onClose, onChanged, onOpen, me }: { u: AdminUser; onClos
         )}
       </div>
     </Sheet>
+  );
+}
+
+interface Pending {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  guest: boolean;
+  requested_at: string;
+}
+
+/** New people waiting for approval (the same choice as the email's Approve / Deny buttons). */
+function PendingAccess({ onDecided }: { onDecided: () => void }) {
+  const [list, setList] = useState<Pending[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('pending_access');
+    setList(error ? [] : ((data ?? []) as Pending[]));
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  if (!list.length) return null;
+  const decide = async (p: Pending, approve: boolean) => {
+    setBusy(p.user_id);
+    const { error } = await supabase.rpc('decide_access', { who: p.user_id, approve });
+    setBusy(null);
+    if (error) return showToast(`Couldn’t save that: ${error.message}`);
+    showToast(`${p.guest ? 'Guest' : p.name || p.email} ${approve ? 'approved' : 'denied'}`);
+    void load();
+    onDecided();
+  };
+  return (
+    <section className="admin-pending" aria-label="Waiting for approval">
+      <h2 className="t-section-title">Waiting for approval · {list.length}</h2>
+      {list.map((p) => (
+        <div key={p.user_id} className="admin-pending__row">
+          <span className="admin-pending__text">
+            <b>{p.guest ? 'Guest' : p.name || 'No name'}</b>
+            <span>
+              {p.email || (p.guest ? 'Trying it as a guest' : '')} · {new Date(p.requested_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+          </span>
+          <button type="button" className="admin-btn" disabled={busy === p.user_id} onClick={() => void decide(p, false)}>
+            Deny
+          </button>
+          <button type="button" className="admin-btn is-primary" disabled={busy === p.user_id} onClick={() => void decide(p, true)}>
+            Approve
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }

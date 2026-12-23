@@ -1,4 +1,5 @@
 import { RateMoreHost } from './components/RateMore';
+import { AccessGate } from './components/AccessGate';
 import { ChronoPage } from './screens/Lists/ChronoPage';
 import { PremiumWelcome } from './components/PremiumWelcome';
 import { PremiumHost } from './components/Premium';
@@ -105,6 +106,7 @@ export function App() {
       <PicksProvider>
       <SwapsProvider>
       <ThoughtsProvider>
+        <AccessGate>
         <div className="app">
           {!online && (
             <p className="offline-pill" role="status">
@@ -151,6 +153,7 @@ export function App() {
           <PremiumWelcome />
           {route.name !== 'chat' && route.name !== 'pick' && route.name !== 'setup' && <FriendsTabBar active={activeTab} />}
         </div>
+        </AccessGate>
       </ThoughtsProvider>
       </SwapsProvider>
       </PicksProvider>

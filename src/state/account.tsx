@@ -12,10 +12,11 @@ import type { Session } from '@supabase/supabase-js';
 import { navigate } from '../lib/router';
 import { setupInProgress } from '../lib/setup';
 import { showToast } from '../lib/toast';
-import { appUrl, authLog, openedFromSignInLink, signInLinkError, supabase } from '../lib/supabase';
+import { appUrl, authLog, openedFromSignInLink, signInLinkError, supabase, takeHandoff } from '../lib/supabase';
 import { fingerprint, isPristine, mergeLibraries } from '../lib/sync';
 import { normalize, starterLibrary, useLibrary, type LibraryState } from './library';
 
+export type AccessStatus = 'approved' | 'pending' | 'denied';
 export type SyncStatus = 'off' | 'loading' | 'saved' | 'saving' | 'offline' | 'error';
 
 interface AccountApi {
@@ -43,6 +44,10 @@ interface AccountApi {
   saveWithEmail: (email: string) => Promise<string | null>;
   /** Can open the Admin screen (decided by the server; the app just hides the door). */
   isAdmin: boolean;
+  /** Invite-only access: 'pending' / 'denied' block the app until you approve them. Unknown while loading. */
+  access: AccessStatus | undefined;
+  /** Look again (after an approval, or after accepting an invite). */
+  checkAccess: () => Promise<AccessStatus | undefined>;
   /** Premium is on for this account (set by an admin for now). */
   premium: boolean;
 }
@@ -55,7 +60,7 @@ interface SyncMeta {
   dirty: boolean;
 }
 const META_KEY = 'still-watching.sync';
-const readMeta = (): SyncMeta | null => {
+export const readMeta = (): SyncMeta | null => {
   try {
     return JSON.parse(localStorage.getItem(META_KEY) ?? 'null') as SyncMeta | null;
   } catch {
@@ -101,7 +106,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const pushing = useRef(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data, error }) => {
+    // Arrived from the old address? Use the sign-in it handed over first.
+    takeHandoff().then(() => supabase.auth.getSession()).then(({ data, error }) => {
       authLog(`startup: ${data.session ? `signed in (${data.session.user.email ?? 'guest'})` : 'NOT signed in'}${error ? ` · error: ${error.message}` : ''}`);
       setSession(data.session);
       if (openedFromSignInLink) {
@@ -297,6 +303,26 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return null;
   }, [userId, replaceAll]);
 
+  // Invite-only access: are you approved? (Everyone who joined before the lock is.)
+  const [access, setAccess] = useState<AccessStatus | undefined>();
+  const accessUser = session?.user.id;
+  const checkAccess = useCallback(async (): Promise<AccessStatus | undefined> => {
+    if (!accessUser) return undefined;
+    const { data, error } = await supabase.from('access').select('status').eq('user_id', accessUser).maybeSingle();
+    // No lock set up yet, or no row (shouldn't happen): let them in; the database is the real gate anyway.
+    const status: AccessStatus = error || !data ? 'approved' : ((data as { status: AccessStatus }).status ?? 'approved');
+    setAccess((old) => {
+      // Just approved: start fresh so everything loads now that the door is open.
+      if (old && old !== 'approved' && status === 'approved') window.setTimeout(() => window.location.reload(), 50);
+      return status;
+    });
+    return status;
+  }, [accessUser]);
+  useEffect(() => {
+    setAccess(undefined);
+    if (accessUser) void checkAccess();
+  }, [accessUser, checkAccess]);
+
   // Admin and Premium come from the server whenever who's signed in changes.
   const [isAdmin, setIsAdmin] = useState(false);
   const [premium, setPremium] = useState(false);
@@ -324,6 +350,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const api = useMemo<AccountApi>(
     () => ({
       isAdmin,
+      access: session === null ? undefined : access,
+      checkAccess,
       premium,
       session,
       email: session?.user.email || undefined,
@@ -340,7 +368,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       saveWithGoogle,
       saveWithEmail,
     }),
-    [isAdmin, premium, session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount, signInAsGuest, saveWithGoogle, saveWithEmail],
+    [isAdmin, access, checkAccess, premium, session, userId, sync, syncError, sendCode, signInWithGoogle, verifyCode, signOut, deleteAccount, signInAsGuest, saveWithGoogle, saveWithEmail],
   );
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>;
 }

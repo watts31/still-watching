@@ -17,6 +17,23 @@ export const signInLinkError =
     ? decodeURIComponent((/error_description=([^&]*)/.exec(window.location.hash)?.[1] ?? '').replace(/\+/g, ' '))
     : null;
 
+/**
+ * MOVING HOUSE (Dec 2026): the app moved from watts31.github.io/still-watching to
+ * stillwatching.ravenwirelabs.com. The old address hands over its sign-in in the link
+ * (#handoff=<refresh token>&to=<screen>) so nobody has to sign in again, guests included.
+ * Taken out of the address straight away, before anything else reads it.
+ */
+let handoffToken: string | null = null;
+if (typeof window !== 'undefined' && window.location.hash.startsWith('#handoff=')) {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  handoffToken = params.get('handoff');
+  const to = params.get('to') ?? '';
+  window.history.replaceState(null, '', `${window.location.pathname}${to.startsWith('#') ? to : ''}`);
+}
+
+/** The old address's build: where the app lives now. Unset in the real app. */
+export const MOVED_TO = (import.meta.env.VITE_MOVED_TO as string | undefined) || null;
+
 /** Where sign-in links send you back to: this app. */
 export const appUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 
@@ -94,3 +111,33 @@ export const supabase: SupabaseClient = createClient(URL, KEY, {
     detectSessionInUrl: true,
   },
 });
+
+/** Sign in with the sign-in handed over from the old address, if there was one. */
+export async function takeHandoff(): Promise<void> {
+  const token = handoffToken;
+  handoffToken = null;
+  if (!token) return;
+  const { error } = await supabase.auth.refreshSession({ refresh_token: token });
+  authLog(error ? `handoff from old address failed: ${error.message}` : 'signed in from the old address');
+}
+
+/**
+ * Old address only: hand this phone's sign-in to the new address and go there.
+ * The saved sign-in is removed here WITHOUT signing out on the server (that would end it
+ * for the new address too), so the two can never both use it.
+ */
+export async function moveToNewHome(to: string) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.refresh_token;
+  try {
+    localStorage.removeItem('still-watching.auth');
+  } catch {
+    /* ignore */
+  }
+  const route = window.location.hash.startsWith('#/') ? window.location.hash : '';
+  const params = new URLSearchParams();
+  if (token) params.set('handoff', token);
+  if (route) params.set('to', route);
+  const q = params.toString();
+  window.location.replace(`${to.replace(/\/$/, '')}/${q ? `#${q}` : route}`);
+}
